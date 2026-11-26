@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ListingController as AdminListingController;
 use App\Http\Controllers\Admin\ListingImportParserController as AdminListingImportParserController;
+use App\Http\Controllers\Admin\ListingImportTermController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Admin\PhoneModelController as AdminPhoneModelController;
@@ -117,6 +118,9 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::post('/listing-imports', [AdminListingImportParserController::class, 'store'])->name('admin.listing-imports.store');
     Route::get('/listing-imports/{parser}/edit', [AdminListingImportParserController::class, 'edit'])->name('admin.listing-imports.edit');
     Route::put('/listing-imports/{parser}', [AdminListingImportParserController::class, 'update'])->name('admin.listing-imports.update');
+    Route::resource('listing-imports/terms', ListingImportTermController::class)
+        ->only(['index', 'store', 'edit', 'update', 'destroy'])
+        ->names('admin.listing-imports.terms');
     Route::post('/media', [MediaController::class, 'store'])->name('admin.media.store');
     Route::delete('/media/{media}', [MediaController::class, 'destroy'])->name('admin.media.destroy');
     Route::get('/listings/{listing}/edit', [AdminListingController::class, 'edit'])->name('admin.listings.edit');

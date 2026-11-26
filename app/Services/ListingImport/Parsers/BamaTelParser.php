@@ -12,7 +12,7 @@ class BamaTelParser extends AbstractListingImportParser
         $items = [];
         for ($i = 0; $i < count($lines); $i++) {
             $line = $lines[$i];
-            if (! preg_match('/^(?:📱\s*)?(?<model>(?:iphone\s*)?\d{1,2}.*|iphone.*)$/iu', $line, $match)) {
+            if (! preg_match('/^(?<prefix>[^\pL\pN]+)?(?<model>(?:iphone\s*)?\d{1,2}.*|iphone.*)$/iu', $line, $match)) {
                 continue;
             }
             $rawLines = [$line];
@@ -37,7 +37,7 @@ class BamaTelParser extends AbstractListingImportParser
             $positive = (bool) preg_match('/✅|رجیستر(?:ی)?\s+شده/u', $details);
             $negative = (bool) preg_match('/❌|🚫|رجیستر(?:ی)?\s+نشده/u', $details);
             $registered = $positive === $negative ? null : $positive;
-            $items[] = $this->row(implode("\n", $rawLines), $modelText, $this->color($details), $price, $this->battery($details), [
+            $items[] = $this->row(implode("\n", $rawLines), $modelText, $this->color($details) ?? $this->color($match['prefix'] ?? ''), $price, $this->battery($details), [
                 'registered' => $registered,
                 'registration_status' => match ($registered) {
                     true => 'رجیستر شده',

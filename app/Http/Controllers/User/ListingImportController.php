@@ -17,6 +17,7 @@ use App\Services\ListingImport\ListingImportParserRegistry;
 use App\Services\ListingMediaService;
 use App\Services\ListingRules;
 use App\Services\SystemOptions;
+use App\Support\PersianDate;
 use App\Support\PersianDigits;
 use App\Support\RegistrationStatus;
 use Illuminate\Contracts\View\View;
@@ -100,9 +101,22 @@ class ListingImportController extends Controller
             return redirect()->route('home')->with('status', 'ثبت آگهی برای این حساب در حال حاضر فعال نیست.');
         }
 
-        $date = PersianDigits::toEnglish((string) $request->input('listing_date'));
-        if (Validator::make(['listing_date' => $date], ['listing_date' => ['required', 'date_format:Y-m-d']])->fails()) {
-            return redirect()->route('listings.import.create', ['preview' => $token])->withErrors(['listing_date' => 'تاریخ معتبر آگهی را وارد کنید.'])->withInput();
+        $submittedDate = PersianDigits::toEnglish(trim($request->string('listing_date')->toString()));
+        $date = null;
+        if (preg_match('~^\d{4}/\d{1,2}/\d{1,2}$~D', $submittedDate)) {
+            $canonicalDate = PersianDate::fromParts(...explode('/', $submittedDate));
+            $parsedDate = PersianDate::parseDate($canonicalDate);
+            if ($parsedDate && PersianDigits::toEnglish(PersianDate::format($parsedDate)) === $canonicalDate) {
+                $date = $parsedDate->toDateString();
+            }
+        } elseif (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $submittedDate, $parts)
+            && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+            $date = $submittedDate;
+        }
+        if ($date === null) {
+            return redirect()->route('listings.import.create', ['preview' => $token])
+                ->withErrors(['listing_date' => 'تاریخ آگهی را به صورت شمسی و با قالب سال/ماه/روز وارد کنید.'])
+                ->withInput();
         }
         $rows = $request->input('rows', []);
         $originalRows = $preview['rows'] ?? [];
@@ -274,7 +288,7 @@ class ListingImportController extends Controller
 
             $definitions = collect($row['attribute_definitions']);
             $color = $definitions->firstWhere('slug', 'color');
-            if ($color) {
+            if ($color && ! in_array($color['id'], $row['term_attribute_ids'] ?? [], true)) {
                 $selected = $colors->match($row['raw'], $row['color'], $color['options'], $row['configured_color'] ?? null);
                 if ($selected !== null) {
                     $row['attributes'][$color['id']] = $row['color'] = $selected;
@@ -287,7 +301,8 @@ class ListingImportController extends Controller
             }
 
             $part = $definitions->firstWhere('slug', 'part_number');
-            if ($part && filled($row['part_number'] ?? null) && $part['options'] !== []) {
+            if ($part && ! in_array($part['id'], $row['term_attribute_ids'] ?? [], true)
+                && filled($row['part_number'] ?? null) && $part['options'] !== []) {
                 $code = strtoupper($row['part_number']);
                 $normalize = static fn ($option) => strtoupper(str_replace('/', '', $option));
                 $options = collect($part['options']);
@@ -299,7 +314,8 @@ class ListingImportController extends Controller
             }
 
             $activation = $definitions->first(fn ($attribute) => $attribute['slug'] === 'activation_status' || $attribute['name'] === 'وضعیت(ACT/NOT)');
-            if ($activation && filled($row['activation_status'] ?? null)) {
+            if ($activation && ! in_array($activation['id'], $row['term_attribute_ids'] ?? [], true)
+                && filled($row['activation_status'] ?? null)) {
                 $aliases = $row['activation_status'] === 'Active' ? ['active'] : ['notact', 'notactive'];
                 $match = collect($activation['options'])->first(fn ($option) => in_array(preg_replace('/[^a-z]/', '', strtolower($option)), $aliases, true));
                 if ($match !== null) {
