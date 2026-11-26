@@ -150,7 +150,7 @@
                                                             :class="isAttributeSelected(rows[{{ $index }}], attribute, option) ? 'border-primary bg-primary text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-primary/50 hover:bg-primary-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200'"
                                                             class="rounded-lg border px-2.5 py-1.5 text-xs font-bold transition">
                                                             <span x-text="option"></span>
-                                                            <span x-show="attribute.unit && attribute.slug !== 'color'" x-text="attribute.unit"></span>
+                                                            <span x-show="attribute.unit && attribute.slug !== 'color' && (attribute.slug !== 'storage' || /^\d+$/.test(option))" x-text="attribute.unit"></span>
                                                         </button>
                                                     </template>
                                                 </div>
@@ -196,11 +196,16 @@
                     rows: initialRows.map(row => ({...row, attributes: row.attributes || {}, attribute_definitions: row.attribute_definitions || [], media_id: row.media_id || null, media_url: row.media_url || '', upload_name: ''})),
                     colorOptions, mediaEndpoint, mediaItems: [], mediaOpen: false, activeRow: null,
                     previewTitle(row) {
+                        const storage = row.attribute_definitions.find(attribute => attribute.slug === 'storage');
+                        const values = {...row.attributes};
+                        const terabytes = storage && /^(\d+)\s*(?:tb?|ترابایت)$/i.exec(values[storage.id]);
+                        if (terabytes) values[storage.id] = Number(terabytes[1]) * 1024;
+
                         return window.listingTitleGenerator.generate({
                             models: [{id: row.phone_model_id, label: row.model_name, secondary: row.model_name}],
                             modelId: row.phone_model_id,
                             definitions: row.attribute_definitions,
-                            rows: Object.entries(row.attributes).map(([attributeId, value]) => ({attributeId, value})),
+                            rows: Object.entries(values).map(([attributeId, value]) => ({attributeId, value})),
                             language: @js(app(\App\Services\SystemOptions::class)->listingTitleLanguage()),
                             brandName: row.brand_name,
                             partNumber: row.part_number || '',

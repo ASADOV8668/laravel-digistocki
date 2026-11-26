@@ -20,6 +20,7 @@ use App\Services\SystemOptions;
 use App\Support\PersianDate;
 use App\Support\PersianDigits;
 use App\Support\RegistrationStatus;
+use App\Support\StorageCapacity;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -148,10 +149,25 @@ class ListingImportController extends Controller
                 $row['price'] = $this->normalizePrice($submitted['price'] ?? $source['price'] ?? null, (int) ($source['price'] ?? 0));
                 $row['description'] = trim((string) ($submitted['description'] ?? $source['description'] ?? ''));
                 $row['attributes'] = (array) ($source['attributes'] ?? []);
+                $submittedAttributes = (array) ($submitted['attributes'] ?? []);
+                $storage = collect($source['attribute_definitions'] ?? [])->firstWhere('slug', 'storage');
+                if ($storage) {
+                    $id = $storage['id'];
+                    $value = array_key_exists($id, $submittedAttributes) ? $submittedAttributes[$id] : ($row['attributes'][$id] ?? null);
+                    unset($submittedAttributes[$id], $row['attributes'][$id]);
+                    if ($value !== null && $value !== '') {
+                        $capacity = StorageCapacity::forAttribute($value, $storage);
+                        if ($capacity === null) {
+                            throw ValidationException::withMessages([
+                                'rows.'.$index.'.attributes.'.$id => 'حافظه ردیف '.($index + 1).' معتبر نیست. گزینه حافظه مدل یا مقداری مانند 512GB یا 1TB را وارد کنید.',
+                            ]);
+                        }
+                        $row['attributes'][$id] = $capacity;
+                    }
+                }
                 $attributeSlugs = array_column($source['attribute_definitions'] ?? [], 'slug', 'id');
-                foreach ((array) ($submitted['attributes'] ?? []) as $attributeId => $attributeValue) {
+                foreach ($submittedAttributes as $attributeId => $attributeValue) {
                     $rulesForValue = match ($attributeSlugs[$attributeId] ?? null) {
-                        'storage' => ['nullable', 'integer', 'between:1,9999'],
                         'battery_health' => ['nullable', 'integer', 'between:0,100'],
                         'color' => ['nullable', 'string', 'max:40'],
                         'registered' => ['nullable', 'boolean'],
@@ -277,6 +293,11 @@ class ListingImportController extends Controller
                 ])
                 ->values()
                 ->all() ?? [];
+
+            $storage = collect($row['attribute_definitions'])->firstWhere('slug', 'storage');
+            if ($storage && isset($row['attributes'][$storage['id']])) {
+                $row['attributes'][$storage['id']] = StorageCapacity::forAttribute($row['attributes'][$storage['id']], $storage);
+            }
 
             $registration = collect($row['attribute_definitions'])->firstWhere('slug', 'registration_status');
             if ($registration !== null) {

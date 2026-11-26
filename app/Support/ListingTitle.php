@@ -34,6 +34,7 @@ final class ListingTitle
 
         $color = self::value($values, $attributes->get('color'));
         $storage = self::value($values, $attributes->get('storage'));
+        $storage = StorageCapacity::gigabytes($storage) ?? $storage;
         $partNumber = self::value($values, $attributes->get('part_number')) ?? $partNumber;
         $battery = self::value($values, $attributes->get('battery_health'));
         if (filled($partNumber)) {

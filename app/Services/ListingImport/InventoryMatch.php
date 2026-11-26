@@ -6,6 +6,7 @@ use App\Models\Attribute;
 use App\Models\Listing;
 use App\Models\User;
 use App\Support\PersianDigits;
+use App\Support\StorageCapacity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 
@@ -104,6 +105,9 @@ class InventoryMatch
             $value = $values[$this->attributeIds[$field] ?? 0] ?? null;
             if (! is_scalar($value) || trim((string) $value) === '') {
                 return null;
+            }
+            if ($field === 'storage') {
+                $value = StorageCapacity::gigabytes($value) ?? $value;
             }
             $value = mb_strtolower(trim(PersianDigits::toEnglish((string) $value)));
             $parts[$field] = $field === 'color'
