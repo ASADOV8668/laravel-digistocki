@@ -288,7 +288,8 @@ class ListingImportController extends Controller
 
             $definitions = collect($row['attribute_definitions']);
             $color = $definitions->firstWhere('slug', 'color');
-            if ($color && ! in_array($color['id'], $row['term_attribute_ids'] ?? [], true)) {
+            if ($color && empty($row['color_candidates_matched'])
+                && ! in_array($color['id'], $row['term_attribute_ids'] ?? [], true)) {
                 $selected = $colors->match($row['raw'], $row['color'], $color['options'], $row['configured_color'] ?? null);
                 if ($selected !== null) {
                     $row['attributes'][$color['id']] = $row['color'] = $selected;

@@ -118,6 +118,8 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::post('/listing-imports', [AdminListingImportParserController::class, 'store'])->name('admin.listing-imports.store');
     Route::get('/listing-imports/{parser}/edit', [AdminListingImportParserController::class, 'edit'])->name('admin.listing-imports.edit');
     Route::put('/listing-imports/{parser}', [AdminListingImportParserController::class, 'update'])->name('admin.listing-imports.update');
+    Route::post('/listing-imports/terms/bulk', [ListingImportTermController::class, 'storeBulk'])
+        ->name('admin.listing-imports.terms.bulk.store');
     Route::resource('listing-imports/terms', ListingImportTermController::class)
         ->only(['index', 'store', 'edit', 'update', 'destroy'])
         ->names('admin.listing-imports.terms');
