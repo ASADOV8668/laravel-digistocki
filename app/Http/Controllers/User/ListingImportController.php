@@ -66,8 +66,15 @@ class ListingImportController extends Controller
     public function preview(Request $request, ListingImportParserRegistry $registry, InventoryMatch $inventory, CatalogColorMatcher $colors): RedirectResponse|View
     {
         $parser = $this->parser($request);
-        $validated = $request->validate(['text' => ['required', 'string', 'min:10', 'max:200000'], 'listing_date' => ['nullable', 'date_format:Y-m-d']]);
-        $listingDate = $validated['listing_date'] ?? today('Asia/Tehran')->toDateString();
+        $validated = $request->validate(['text' => ['required', 'string', 'min:10', 'max:200000'], 'listing_date' => ['nullable', 'string']]);
+        $inputDate = $validated['listing_date'] ?? null;
+        $listingDate = $inputDate === null ? today('Asia/Tehran')->toDateString() : $this->parseImportDate($inputDate);
+        if ($listingDate === null) {
+            return redirect()->route('listings.import.create')
+                ->withErrors(['listing_date' => 'تاریخ آگهی معتبر نیست. یک تاریخ شمسی با قالب سال/ماه/روز وارد کنید.'])
+                ->withInput();
+        }
+
         $result = $registry->make($parser)->parse($validated['text'], $listingDate);
         $rows = $result['items'];
         if ($rows === []) {
@@ -102,18 +109,7 @@ class ListingImportController extends Controller
             return redirect()->route('home')->with('status', 'ثبت آگهی برای این حساب در حال حاضر فعال نیست.');
         }
 
-        $submittedDate = PersianDigits::toEnglish(trim($request->string('listing_date')->toString()));
-        $date = null;
-        if (preg_match('~^\d{4}/\d{1,2}/\d{1,2}$~D', $submittedDate)) {
-            $canonicalDate = PersianDate::fromParts(...explode('/', $submittedDate));
-            $parsedDate = PersianDate::parseDate($canonicalDate);
-            if ($parsedDate && PersianDigits::toEnglish(PersianDate::format($parsedDate)) === $canonicalDate) {
-                $date = $parsedDate->toDateString();
-            }
-        } elseif (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $submittedDate, $parts)
-            && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
-            $date = $submittedDate;
-        }
+        $date = $this->parseImportDate($request->string('listing_date')->toString());
         if ($date === null) {
             return redirect()->route('listings.import.create', ['preview' => $token])
                 ->withErrors(['listing_date' => 'تاریخ آگهی را به صورت شمسی و با قالب سال/ماه/روز وارد کنید.'])
@@ -143,7 +139,7 @@ class ListingImportController extends Controller
                     continue;
                 }
                 if (! in_array($action, ['new', 'update'], true)) {
-                    throw ValidationException::withMessages(['rows.'.$index.'.action' => 'عملیات انتخاب‌شده معتبر نیست.']);
+                    throw ValidationException::withMessages(['rows.'.$index.'.action' => 'عملیات این ردیف را دوباره انتخاب کنید.']);
                 }
                 $row = $source;
                 $row['price'] = $this->normalizePrice($submitted['price'] ?? $source['price'] ?? null, (int) ($source['price'] ?? 0));
@@ -177,7 +173,12 @@ class ListingImportController extends Controller
                         $attributeValue = PersianDigits::toEnglish($attributeValue);
                         $key = 'rows.'.$index.'.attributes.'.$attributeId;
                         if (Validator::make(['value' => $attributeValue], ['value' => $rulesForValue])->fails()) {
-                            throw ValidationException::withMessages([$key => 'مقدار واردشده برای این ویژگی معتبر نیست.']);
+                            $message = match ($attributeSlugs[$attributeId]) {
+                                'battery_health' => 'سلامت باتری باید عددی بین ۰ تا ۱۰۰ باشد.',
+                                'color' => 'رنگ را از گزینه‌های مدل انتخاب کنید یا نام آن را با حداکثر ۴۰ نویسه وارد کنید.',
+                                'registered' => 'وضعیت رجیستری را از گزینه‌های همین ردیف انتخاب کنید.',
+                            };
+                            throw ValidationException::withMessages([$key => $message]);
                         }
                         if ($attributeValue === '' || $attributeValue === null) {
                             unset($row['attributes'][(int) $attributeId]);
@@ -208,7 +209,7 @@ class ListingImportController extends Controller
                     }
                 }
                 if ($row['price'] === null) {
-                    throw ValidationException::withMessages(['rows.'.$index.'.price' => 'قیمت این ردیف نامعتبر است.']);
+                    throw ValidationException::withMessages(['rows.'.$index.'.price' => 'در فیلد قیمت این ردیف مبلغ را به تومان وارد کنید.']);
                 }
                 if ($action === 'update') {
                     $updated += (int) $inventory->updatePrice($request->user(), $source, $row, 'rows.'.$index.'.action');
@@ -352,6 +353,24 @@ class ListingImportController extends Controller
 
             return $row;
         }, $rows);
+    }
+
+    private function parseImportDate(string $value): ?string
+    {
+        $submittedDate = PersianDigits::toEnglish(trim($value));
+        $date = null;
+        if (preg_match('~^\d{4}/\d{1,2}/\d{1,2}$~D', $submittedDate)) {
+            $canonicalDate = PersianDate::fromParts(...explode('/', $submittedDate));
+            $parsedDate = PersianDate::parseDate($canonicalDate);
+            if ($parsedDate && PersianDigits::toEnglish(PersianDate::format($parsedDate)) === $canonicalDate) {
+                $date = $parsedDate->toDateString();
+            }
+        } elseif (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $submittedDate, $parts)
+            && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+            $date = $submittedDate;
+        }
+
+        return $date;
     }
 
     private function normalizePrice(mixed $value, ?int $sourcePrice = null): ?int

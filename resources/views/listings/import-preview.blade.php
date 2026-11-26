@@ -67,6 +67,17 @@
                         <input type="hidden" name="rows[{{ $index }}][price]" :value="rows[{{ $index }}].price">
                         <input type="hidden" name="rows[{{ $index }}][color]" :value="rows[{{ $index }}].color || ''">
                         <input type="hidden" name="media_ids[{{ $index }}]" :value="rows[{{ $index }}].media_id || ''">
+                        @php
+                            $rowErrors = collect($errors->get("rows.$index.*"))->flatten()->merge($errors->get("uploads.$index"))->unique();
+                        @endphp
+                        @if ($rowErrors->isNotEmpty())
+                            <div role="alert" class="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                                <p class="font-bold">ردیف {{ \App\Support\PersianNumber::digits($index + 1) }} · {{ $row['model_name'] }}</p>
+                                @foreach ($rowErrors as $rowError)
+                                    <p class="mt-1">{{ $rowError }}</p>
+                                @endforeach
+                            </div>
+                        @endif
                         <div class="min-w-0">
                             <div class="flex items-start gap-3">
                                 <div class="flex w-20 shrink-0 flex-col items-center gap-1.5">
@@ -93,7 +104,7 @@
                                     if (isset($row['inventory_match'])) {
                                         $actions['update'] = 'به‌روزرسانی قیمت آگهی موجود';
                                     }
-                                    $selectedAction = old("rows.$index.action", $state === 'new' ? 'new' : 'skip');
+                                    $selectedAction = old("rows.$index.action", 'new');
                                 @endphp
                                 <fieldset class="mt-3 flex flex-wrap gap-3 text-sm">
                                     <legend class="mb-1 text-xs font-bold text-slate-500">عملیات این ردیف</legend>
