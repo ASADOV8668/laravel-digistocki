@@ -12,7 +12,13 @@ div:has(> .listing-card--grid) {
 }
 
 div:has(> .listing-card--list) {
+    display: grid;
+    gap: 0.75rem;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 29rem), 1fr));
+}
+
+.mobile-shell div:has(> .listing-card--list) > .listing-card--list {
+    margin-block: 0;
 }
 
 .listing-card--grid > div:first-child > a:first-child {
