@@ -6,3 +6,23 @@
 #public-bottom-navigation > div {
     max-width: 64rem;
 }
+
+div:has(> .listing-card--grid) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+
+div:has(> .listing-card--list) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 29rem), 1fr));
+}
+
+.listing-card--grid > div:first-child > a:first-child {
+    height: 100%;
+}
+
+.listing-card--grid > div:first-child > a:first-child > img,
+.listing-card--list > div:first-child > a:first-child > img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform: none;
+}
