@@ -70,6 +70,15 @@ class User extends Authenticatable implements HasMedia
         };
     }
 
+    public function administrationRoleLabel(): string
+    {
+        return match ($this->role ?? 'user') {
+            'super_admin', 'admin' => 'مدیر ارشد',
+            'technical_admin' => 'مدیر فنی',
+            default => 'کاربر',
+        };
+    }
+
     public function isTechnicalAdmin(): bool
     {
         return ($this->role ?? 'user') === 'technical_admin';

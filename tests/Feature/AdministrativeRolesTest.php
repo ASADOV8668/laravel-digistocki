@@ -19,10 +19,12 @@ class AdministrativeRolesTest extends TestCase
 
         $this->assertTrue($senior->isSeniorAdmin());
         $this->assertSame('admin', $senior->administrationRole());
+        $this->assertSame('مدیر ارشد', $senior->administrationRoleLabel());
         $this->assertTrue($modules->allows($senior, 'finance'));
         $this->assertTrue($modules->allows($senior, 'listing-packages'));
 
         $this->assertFalse($technical->isSeniorAdmin());
         $this->assertSame('technical', $technical->administrationRole());
+        $this->assertSame('مدیر فنی', $technical->administrationRoleLabel());
     }
 }
