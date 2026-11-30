@@ -6,7 +6,7 @@ return [
     ['داشبورد', 'home', 'admin.dashboard'],
     ['کاربران', 'users', [
         ['همهٔ کاربران', 'admin.users.index', 'admin.users.*'],
-        ['نقش‌ها و مجوزها'],
+        ['نقش‌ها و مجوزها', 'admin.roles.index', 'admin.roles.*'],
         ['سوابق فعالیت'],
     ]],
     ['فروشگاه‌ها', 'building-storefront', [
