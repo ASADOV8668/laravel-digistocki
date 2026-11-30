@@ -27,28 +27,35 @@
                 role="status"><x-heroicon-o-check-circle class="h-5 w-5 shrink-0" />{{ session('status') }}</div>
         @endif
         @php($cardQuery = request()->only(['q', 'per_page']))
-        <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <a href="{{ route('admin.users.index', $cardQuery) }}"
-                @if (! $activeOnly && $role === null) aria-current="true" @endif
-                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-info/30 focus-visible:ring-2 focus-visible:ring-info', 'ring-2 ring-info' => ! $activeOnly && $role === null])><span
+                @if (! $activeOnly && $role === null && $filter === null) aria-current="true" @endif
+                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-info/30 focus-visible:ring-2 focus-visible:ring-info', 'ring-2 ring-info' => ! $activeOnly && $role === null && $filter === null])><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-info/10 text-info"><x-heroicon-o-users
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['total']) }}</strong><span
                         class="text-[11px] font-bold text-slate-500">کل کاربران</span></span></a>
-            <a href="{{ route('admin.users.index', $cardQuery + ['active' => '1']) }}"
-                @if ($activeOnly && $role === null) aria-current="true" @endif
-                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-info/30 focus-visible:ring-2 focus-visible:ring-info', 'ring-2 ring-info' => $activeOnly && $role === null])><span
+            <a href="{{ $cardQuery ? route('admin.users.index', $cardQuery + ['filter' => 'active']) : route('admin.users.index', ['filter' => 'active']) }}"
+                @if ($activeOnly && $filter === 'active' && $role === null) aria-current="true" @endif
+                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-success/30 focus-visible:ring-2 focus-visible:ring-success', 'ring-2 ring-success' => $activeOnly && $filter === 'active' && $role === null])><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-success/10 text-success"><x-heroicon-o-check-circle
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['active']) }}</strong><span
                         class="text-[11px] font-bold text-slate-500">حساب فعال</span></span></a>
-            <a href="{{ route('admin.users.index', $cardQuery + ['role' => 'admin']) }}"
-                @if (! $activeOnly && $role === 'admin') aria-current="true" @endif
-                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-info/30 focus-visible:ring-2 focus-visible:ring-info', 'ring-2 ring-info' => ! $activeOnly && $role === 'admin'])><span
+            <a href="{{ $cardQuery ? route('admin.users.index', $cardQuery + ['filter' => 'admins']) : route('admin.users.index', ['filter' => 'admins']) }}"
+                @if ($filter === 'admins') aria-current="true" @endif
+                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-accent/30 focus-visible:ring-2 focus-visible:ring-accent', 'ring-2 ring-accent' => $filter === 'admins'])><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent/10 text-accent"><x-heroicon-o-shield-check
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['admins']) }}</strong><span
                         class="text-[11px] font-bold text-slate-500">مدیر سیستم</span></span></a>
+            <a href="{{ $cardQuery ? route('admin.users.index', $cardQuery + ['filter' => 'can_post']) : route('admin.users.index', ['filter' => 'can_post']) }}"
+                @if ($filter === 'can_post') aria-current="true" @endif
+                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-primary/30 focus-visible:ring-2 focus-visible:ring-primary', 'ring-2 ring-primary' => $filter === 'can_post'])><span
+                    class="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary"><x-heroicon-o-pencil-square
+                        class="h-5 w-5" /></span><span><strong
+                        class="block text-lg font-black text-slate-900">{{ number_format($userStats['can_post']) }}</strong><span
+                        class="text-[11px] font-bold text-slate-500">مجاز به ثبت آگهی</span></span></a>
         </div>
 
         <div class="admin-card p-5">

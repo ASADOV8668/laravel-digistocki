@@ -107,14 +107,18 @@ class UserController extends Controller
         $perPage = $this->adminPerPage($request);
         $perPageOptions = $this->adminPerPageOptions();
         $role = $request->input('role');
-        $role = is_string($role) && array_key_exists($role, User::ADMINISTRABLE_ROLES) ? $role : null;
-
-        $activeOnly = $request->input('active') === '1';
+        $role = is_string($role) && in_array($role, [
+            'user', 'admin', 'technical', 'accounting', 'super_admin', 'technical_admin',
+        ], true) ? $role : null;
+        $filter = $request->input('filter');
+        $filter = is_string($filter) && in_array($filter, ['active', 'admins', 'can_post'], true) ? $filter : null;
+        $activeOnly = $request->input('active') === '1' || $filter === 'active';
 
         $userStats = [
             'total' => User::query()->count(),
             'active' => User::query()->where('is_active', true)->count(),
-            'admins' => User::query()->where('role', 'admin')->where('is_senior_admin', false)->count(),
+            'admins' => User::query()->whereIn('role', ['admin', 'super_admin', 'technical_admin'])->count(),
+            'can_post' => User::query()->where('can_post_listings', true)->count(),
         ];
 
         $users = User::query()
@@ -129,19 +133,24 @@ class UserController extends Controller
             })
             ->when($activeOnly, fn (Builder $query) => $query->where('is_active', true))
             ->when($role !== null, function (Builder $query) use ($role) {
-                $attributes = User::attributesForAdministrationRole($role);
-                $query->where('role', $attributes['role']);
                 if ($role === 'admin') {
-                    $query->where('is_senior_admin', false);
+                    $query->whereIn('role', ['admin', 'super_admin']);
+                } elseif (in_array($role, ['super_admin', 'technical_admin'], true)) {
+                    $query->where('role', $role);
                 } else {
+                    $attributes = User::attributesForAdministrationRole($role);
+                    $query->where('role', $attributes['role']);
                     $query->where('department_role', $attributes['department_role']);
                 }
             })
+            ->when($filter === 'active', fn (Builder $query) => $query->where('is_active', true))
+            ->when($filter === 'admins', fn (Builder $query) => $query->whereIn('role', ['admin', 'super_admin', 'technical_admin']))
+            ->when($filter === 'can_post', fn (Builder $query) => $query->where('can_post_listings', true))
             ->latest()
             ->paginate($perPage)
             ->withQueryString();
 
-        return view('admin.users.index', compact('users', 'userStats', 'perPageOptions', 'activeOnly', 'role'));
+        return view('admin.users.index', compact('users', 'userStats', 'perPageOptions', 'activeOnly', 'role', 'filter'));
     }
 
     public function toggleActive(Request $request, User $user): RedirectResponse|JsonResponse

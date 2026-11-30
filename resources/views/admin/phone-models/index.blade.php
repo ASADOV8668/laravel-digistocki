@@ -92,8 +92,10 @@
                     @forelse ($models as $model)
                         @php($images = $modelImages[$model->id])
                         @php($thumbnail = $images->filter()->first())
+                        @php($colorAttribute = $model->attributes->firstWhere('slug', 'color'))
+                        @php($modelColors = $colorAttribute?->optionsForModel($model->id) ?? [])
                         <div class="p-5 transition hover:bg-slate-50"
-                            x-data="{ preview: '', imageColor: @js(session('image_model') === $model->id ? session('image_color', '') : '') }">
+                            x-data="{ preview: '', imageColor: @js(session('image_model') === $model->id ? session('image_color', '') : ''), selectedColor: '' }">
                             <div class="flex items-center justify-between gap-3">
                                 <div class="flex min-w-0 items-center gap-3">
                                     <button type="button" aria-label="{{ $thumbnail ? 'بزرگ‌نمایی تصویر مدل' : 'افزودن تصویر مدل' }}"
@@ -117,6 +119,21 @@
                                             <span class="font-bold">حافظه</span>
                                             <span>{{ \App\Support\PersianNumber::digits(implode('، ', $modelStorage[$model->id])) }} {{ $storageUnit }}</span>
                                         </p>
+                                    @endif
+                                    @if ($modelColors !== [])
+                                        <div class="mt-3 flex flex-wrap items-center gap-2" aria-label="رنگ‌های مدل">
+                                            <span class="text-[10px] font-bold text-slate-400">رنگ‌ها:</span>
+                                            @foreach ($modelColors as $color)
+                                                <button type="button" @click="selectedColor = @js($color)"
+                                                    :class="selectedColor === @js($color) ? 'ring-2 ring-accent ring-offset-2' : ''"
+                                                    class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-600 transition hover:border-accent"
+                                                    title="انتخاب {{ $color }}" aria-label="انتخاب رنگ {{ $color }}">
+                                                    <span class="h-3.5 w-3.5 rounded-full border border-slate-300 shadow-inner"
+                                                        style="background-color: {{ \App\Support\ColorPalette::hex($color) }}"></span>
+                                                    <span>{{ $color }}</span>
+                                                </button>
+                                            @endforeach
+                                        </div>
                                     @endif
                                     </div>
                                 </div>
