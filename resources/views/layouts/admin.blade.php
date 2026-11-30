@@ -155,6 +155,41 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                         <span x-show="!sidebarCollapsed">ویژگی‌های محصول</span>
                     </a>
 
+                    @php
+                        $developmentGroups = [
+                            ['label' => 'بسته‌ها و اشتراک‌ها', 'items' => ['مدیریت بسته‌ها', 'اشتراک فروشگاه‌ها', 'سهمیه و ظرفیت فعال', 'تمدید و انقضا']],
+                            ['label' => 'مدیریت مالی', 'items' => ['سفارش‌ها و پرداخت‌ها', 'کیف پول و دفتر مالی', 'فاکتورها', 'بازپرداخت و مغایرت']],
+                            ['label' => 'بازاریابی و تبلیغات', 'items' => ['تخفیف و کمپین', 'آگهی ویژه و نردبان', 'بنر و جایگاه نمایش']],
+                            ['label' => 'اعتبار و رتبه‌بندی', 'items' => ['نظرات و امتیازها', 'درجات و نشان‌ها', 'رتبه‌بندی طبیعی']],
+                            ['label' => 'هوش مصنوعی و جستجو', 'items' => ['ثبت آگهی صوتی', 'پیشنهاد و جستجوی هوشمند']],
+                            ['label' => 'مدیریت محتوا', 'items' => ['صفحات و بنرهای محتوایی', 'راهنما و سئو']],
+                            ['label' => 'پشتیبانی و شکایات', 'items' => ['تیکت‌ها و شکایات']],
+                            ['label' => 'مرکز اعلان‌ها', 'items' => ['قالب‌ها و تاریخچهٔ ارسال']],
+                            ['label' => 'گزارش‌ها و تحلیل داده', 'items' => ['گزارش‌های مالی', 'عملکرد فروشگاه‌ها و آگهی‌ها']],
+                            ['label' => 'امنیت و سطح دسترسی', 'items' => ['مدیران و مجوزهای عملیاتی', 'سوابق مدیریتی و امنیتی']],
+                        ];
+                    @endphp
+                    <p x-show="!sidebarCollapsed"
+                        class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">امکانات سامانه</p>
+                    @foreach ($developmentGroups as $group)
+                        <div class="mb-2 rounded-xl border border-gray-100 dark:border-gray-800" x-data="{ expanded: false }">
+                            <button type="button" @click="expanded = !expanded"
+                                class="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5"
+                                :class="sidebarCollapsed ? 'justify-center' : ''" title="{{ $group['label'] }}">
+                                <x-heroicon-o-folder class="h-5 w-5 shrink-0" />
+                                <span x-show="!sidebarCollapsed" class="min-w-0 flex-1 truncate text-right">{{ $group['label'] }}</span>
+                                <x-heroicon-o-chevron-down x-show="!sidebarCollapsed" x-bind:class="expanded ? 'rotate-180' : ''" class="h-4 w-4 shrink-0 transition-transform" />
+                            </button>
+                            <div x-show="expanded && !sidebarCollapsed" x-collapse class="pb-2">
+                                @foreach ($group['items'] as $item)
+                                    <div class="flex items-center justify-between gap-2 px-4 py-1.5 text-xs text-gray-500 dark:text-gray-400">
+                                        <span>{{ $item }}</span><span class="whitespace-nowrap text-[10px] text-gray-400">در حال توسعه</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
+
                     <p x-show="!sidebarCollapsed"
                         class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">سیستم
                     </p>
