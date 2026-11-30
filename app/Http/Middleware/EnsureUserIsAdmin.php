@@ -40,6 +40,10 @@ class EnsureUserIsAdmin
 
     private function authorizeAccountManagement(User $actor, User $target): void
     {
-        abort_if($target->isSeniorAdmin() || ($target->administrationRole() !== 'user' && ! $actor->isSeniorAdmin()), 403);
+        // Regular admins may edit profile fields for department admins. The
+        // controller still prevents changing their role; senior accounts
+        // remain fully protected.
+        $isProfileUpdate = request()->routeIs('admin.users.update');
+        abort_if($target->isSeniorAdmin() || (! $isProfileUpdate && $target->administrationRole() !== 'user' && ! $actor->isSeniorAdmin()), 403);
     }
 }
