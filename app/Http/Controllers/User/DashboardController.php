@@ -46,7 +46,7 @@ class DashboardController extends Controller
 
         $listingQuery = Listing::query()
             ->where('user_id', $user->id)
-            ->with(['brand', 'phoneModel', 'primaryImage'])
+            ->with(['brand', 'phoneModel', 'primaryImage', 'latestRejection.reasons'])
             ->when(in_array($status, $statuses, true), fn ($query) => $query->where('status', $status))
             ->when($selectedBrandId, fn (Builder $query) => $query->where('brand_id', $selectedBrandId))
             ->when($selectedModelId, fn (Builder $query) => $query->where('phone_model_id', $selectedModelId)->where('brand_id', $selectedModel?->brand_id ?? $selectedBrandId))

@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Models\ChatConversation;
 use App\Models\Listing;
+use App\Models\Support\Ticket;
 use App\Policies\ChatConversationPolicy;
 use App\Policies\ListingPolicy;
+use App\Policies\TicketPolicy;
 use App\Services\SystemOptions;
 use App\Support\PersianNumber;
 use Illuminate\Http\UploadedFile;
@@ -68,6 +70,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Listing::class, ListingPolicy::class);
         Gate::policy(ChatConversation::class, ChatConversationPolicy::class);
+        Gate::policy(Ticket::class, TicketPolicy::class);
 
         // Apache serves the local project from /app while Laravel's front
         // controller lives in /app/public. Preserve that base path in route

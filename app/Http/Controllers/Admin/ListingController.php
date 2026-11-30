@@ -11,6 +11,7 @@ use App\Models\Brand;
 use App\Models\Listing;
 use App\Models\ListingAttributeValue;
 use App\Models\ListingImage;
+use App\Models\ListingRejectionReason;
 use App\Models\PhoneModel;
 use App\Models\User;
 use App\Notifications\ListingStatusNotification;
@@ -104,11 +105,16 @@ class ListingController extends Controller
         $createdMedia = [];
 
         try {
-            DB::transaction(function () use ($validated, $listing, $model, $imageService, $mediaService, &$storedFiles, &$createdMedia) {
+            DB::transaction(function () use ($request, $validated, $listing, $model, $imageService, $mediaService, &$storedFiles, &$createdMedia) {
+                $current = Listing::query()->lockForUpdate()->findOrFail($listing->id);
+                abort_unless($current->status === $listing->status, 422, 'وضعیت آگهی تغییر کرده است. صفحه را دوباره بارگذاری کنید.');
                 $data = $validated;
                 unset($data['attributes'], $data['images'], $data['user_id'], $data['status'], $data['primary_image_index'], $data['primary_image_id'], $data['media_ids'], $data['media_primary_id']);
                 $status = $validated['status'];
-                $listing->update([...$data, 'user_id' => $validated['user_id'], 'status' => $status, 'published_at' => $status === 'approved' ? now() : $listing->published_at, 'expires_at' => $status === 'approved' ? app(ListingRules::class)->expiryDate() : ($status === 'expired' ? now()->subSecond() : $listing->expires_at), 'rejection_reason' => $status === 'rejected' ? ($listing->rejection_reason ?: 'رد توسط مدیریت') : null]);
+                if ($status === 'rejected' && $current->status->value !== 'rejected') {
+                    $listing = app(ListingRules::class)->reject($current, 'رد توسط مدیریت', $request->user(), allowManualOverride: true);
+                }
+                $listing->update([...$data, 'user_id' => $validated['user_id'], 'status' => $status, 'published_at' => $status === 'approved' ? now() : $listing->published_at, 'expires_at' => $status === 'approved' ? app(ListingRules::class)->expiryDate() : ($status === 'expired' ? now()->subSecond() : $listing->expires_at), 'rejection_reason' => $status === 'rejected' ? $listing->rejection_reason : null]);
                 $listing->attributeValues()->delete();
                 $this->saveAttributeValues($listing, $model, (array) ($validated['attributes'] ?? []));
                 $this->storeImages($listing, (array) ($validated['images'] ?? []), $imageService, $mediaService, $storedFiles, $createdMedia, $validated['primary_image_index'] ?? null, $validated['primary_image_id'] ?? null, (array) ($validated['media_ids'] ?? []), $validated['media_primary_id'] ?? null);
@@ -185,7 +191,7 @@ class ListingController extends Controller
             ->groupBy('status')
             ->pluck('aggregate', 'status');
 
-        $listings = Listing::with(['user', 'brand', 'phoneModel', 'primaryImage'])
+        $listings = Listing::with(['user', 'brand', 'phoneModel', 'primaryImage', 'latestRejection.reasons'])
             ->when(in_array($status, $statuses, true), fn (Builder $query) => $query->where('status', $status))
             ->when($searchLikes !== [], function (Builder $query) use ($searchLikes) {
                 $query->where(function (Builder $query) use ($searchLikes) {
@@ -203,14 +209,21 @@ class ListingController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
-        return view('admin.listings.index', compact('listings', 'statuses', 'status', 'statusCounts', 'perPageOptions'));
+        $rejectionReasons = ListingRejectionReason::where('active', true)->orderBy('position')->orderBy('id')->get();
+
+        return view('admin.listings.index', compact('listings', 'statuses', 'status', 'statusCounts', 'perPageOptions', 'rejectionReasons'));
     }
 
-    public function approve(Listing $listing, ListingRules $rules): RedirectResponse|JsonResponse
+    public function approve(Request $request, Listing $listing, ListingRules $rules): RedirectResponse|JsonResponse
     {
         $this->authorize('approve', $listing);
-        abort_unless($rules->canPublish($listing), 422, 'این آگهی در وضعیت فعلی قابل تأیید نیست.');
-        $listing = $rules->publish($listing);
+        $expected = $request->validate(['expected_status' => 'nullable|in:pending,rejected'])['expected_status'] ?? $listing->status->value;
+        $listing = DB::transaction(function () use ($listing, $rules, $expected) {
+            $current = Listing::query()->lockForUpdate()->findOrFail($listing->id);
+            abort_unless($current->status->value === $expected && $rules->canPublish($current), 422, 'این آگهی در وضعیت فعلی قابل تأیید نیست.');
+
+            return $rules->publish($current);
+        }, 3);
         $listing->user->notify(new ListingStatusNotification($listing, 'approved'));
         $message = 'آگهی تأیید شد.';
 
@@ -229,9 +242,24 @@ class ListingController extends Controller
     {
         $this->authorize('reject', $listing);
         abort_unless($rules->canReject($listing), 422, 'این آگهی در وضعیت فعلی قابل رد نیست.');
-        $validated = $request->validate(['rejection_reason' => ['required', 'string', 'min:5', 'max:1000']]);
-        $listing = $rules->reject($listing, $validated['rejection_reason']);
-        $listing->user->notify(new ListingStatusNotification($listing, 'rejected', $validated['rejection_reason']));
+        $validated = $request->validateWithBag('reject_'.$listing->id, [
+            'rejection_reason' => ['required_without:reason_ids', 'nullable', 'string', 'min:5', 'max:1000'],
+            'reason_ids' => ['sometimes', 'array', 'list', 'min:1', 'max:100'],
+            'reason_ids.*' => ['required', 'integer', 'distinct'],
+            'expected_status' => ['nullable', 'in:pending,approved'],
+        ]);
+        try {
+            $listing = DB::transaction(function () use ($listing, $request, $rules, $validated) {
+                $listing = $rules->reject($listing, $validated['rejection_reason'] ?? null, $request->user(),
+                    $validated['reason_ids'] ?? [], $validated['expected_status'] ?? null);
+                $reason = $listing->latestRejection->reasons->pluck('pivot.title')->push($listing->rejection_reason)->filter()->implode("\n");
+                $listing->user->notify(new ListingStatusNotification($listing, 'rejected', $reason));
+
+                return $listing;
+            }, 3);
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            throw $exception->errorBag('reject_'.$listing->id);
+        }
         $message = 'آگهی رد شد.';
 
         if ($request->expectsJson()) {

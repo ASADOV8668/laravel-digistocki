@@ -152,6 +152,7 @@ $watch('sidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapse
                         <x-heroicon-o-arrow-top-right-on-square class="menu-item-icon-inactive h-5 w-5 shrink-0" />
                         <span x-show="!sidebarCollapsed">مشاهده سایت</span>
                     </a>
+                    @include('admin.support.menu')
                 </nav>
 
                 <div class="border-t border-gray-100 py-4 dark:border-gray-800">

@@ -1,4 +1,7 @@
 <x-admin-layout title="مدیریت آگهی‌ها">
+    <div class="mb-3">
+        <a class="inline-block rounded-lg border px-4 py-2 text-sm font-bold text-primary" href="{{ route('admin.listings.rejection-reasons.index') }}">مدیریت دلایل آماده رد آگهی</a>
+    </div>
     <x-slot name="header">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-3">
@@ -66,7 +69,7 @@
         @endphp
         <div class="grid grid-cols-2 gap-3 xl:grid-cols-5">
             @foreach ($statusCards as $card)
-                <a href="{{ route('admin.listings.index', ['status' => $card['key']]) }}"
+                <a href="{{ route('admin.listings.index' + ['status' => $card['key']]) }}"
                     class="admin-card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
                     <span
                         class="flex h-10 w-10 items-center justify-center rounded-2xl {{ $card['class'] }}"><x-dynamic-component
@@ -194,22 +197,19 @@
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex min-w-[250px] flex-wrap justify-end gap-2">
+                                        @include('components.listing-rejection', ['showModerator' => true])
                                         @if (in_array($listing->status->value, ['pending', 'rejected'], true))
                                             <form method="POST"
                                                 action="{{ route('admin.listings.approve', $listing) }}">@csrf
-                                                @method('PATCH')<button
+                                                @method('PATCH')
+                                                <input type="hidden" name="expected_status" value="{{ $listing->status->value }}">
+                                                <button
                                                     class="rounded-lg bg-success px-3 py-2 text-xs font-bold text-white transition hover:bg-success/80">تأیید</button>
                                             </form>
                                             @endif @if (in_array($listing->status->value, ['pending', 'approved'], true))
-                                                <form method="POST"
-                                                    action="{{ route('admin.listings.reject', $listing) }}"
-                                                    class="flex gap-1"><label class="sr-only"
-                                                        for="rejection-reason-{{ $listing->id }}">علت رد آگهی</label>
-                                                    <textarea id="rejection-reason-{{ $listing->id }}" name="rejection_reason" required minlength="5"
-                                                        maxlength="1000" rows="2" placeholder="علت رد آگهی"
-                                                        class="w-40 resize-y rounded-lg border-slate-200 text-xs leading-5"></textarea>@csrf @method('PATCH')<button
-                                                        class="rounded-lg bg-error px-3 py-2 text-xs font-bold text-white transition hover:bg-error/80">رد</button>
-                                                </form>
+                                                <button type="button" x-data @click="document.getElementById($el.getAttribute('aria-controls')).showModal()"
+                                                    aria-haspopup="dialog" aria-controls="reject-listing-{{ $listing->id }}"
+                                                    class="rounded-lg border border-error/20 px-3 py-2 text-xs font-bold text-error hover:bg-error/10">رد آگهی</button>
                                             @endif
                                     </div>
                                 </td>
@@ -262,21 +262,19 @@
                                 </p>
                             </div>
                         </div>
-                        <div class="mt-4 flex gap-2">
+                        @include('components.listing-rejection', ['showModerator' => true])
+                        <div class="mt-4 flex flex-wrap gap-2">
                             @if (in_array($listing->status->value, ['pending', 'rejected'], true))
                                 <form method="POST" action="{{ route('admin.listings.approve', $listing) }}">@csrf
-                                    @method('PATCH')<button
+                                    @method('PATCH')
+                                    <input type="hidden" name="expected_status" value="{{ $listing->status->value }}">
+                                    <button
                                         class="rounded-lg bg-success px-3 py-2 text-xs font-bold text-white">تأیید</button>
                                 </form>
                                 @endif @if (in_array($listing->status->value, ['pending', 'approved'], true))
-                                    <form method="POST" action="{{ route('admin.listings.reject', $listing) }}"
-                                        class="flex min-w-0 flex-1 gap-1"><label class="sr-only"
-                                            for="rejection-reason-mobile-{{ $listing->id }}">علت رد آگهی</label>
-                                        <textarea id="rejection-reason-mobile-{{ $listing->id }}" name="rejection_reason" required minlength="5"
-                                            maxlength="1000" rows="2" placeholder="علت رد آگهی"
-                                            class="min-w-0 flex-1 resize-y rounded-lg border-slate-200 text-xs leading-5"></textarea>@csrf @method('PATCH')<button
-                                            class="rounded-lg bg-error px-3 py-2 text-xs font-bold text-white">رد</button>
-                                    </form>
+                                    <button type="button" x-data @click="document.getElementById($el.getAttribute('aria-controls')).showModal()"
+                                        aria-haspopup="dialog" aria-controls="reject-listing-{{ $listing->id }}"
+                                        class="rounded-lg border border-error/20 px-3 py-2 text-xs font-bold text-error hover:bg-error/10">رد آگهی</button>
                                 @endif
                         </div>
                     </article>
@@ -285,6 +283,11 @@
                 @endforelse
             </div>
         </div>
+        @foreach ($listings as $listing)
+            @if (in_array($listing->status->value, ['pending', 'approved'], true))
+                @include('admin.listings.reject-form')
+            @endif
+        @endforeach
         <x-admin.pagination :paginator="$listings" route="admin.listings.index" :per-page-options="$perPageOptions" />
     </section>
 </x-admin-layout>
