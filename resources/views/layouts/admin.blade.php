@@ -171,7 +171,7 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                     @endphp
                     <p x-show="!sidebarCollapsed"
                         class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">امکانات سامانه</p>
-                    @foreach ($developmentGroups as $group)
+                    @foreach (($developmentGroups ?? []) as $group)
                         <div class="mb-2 rounded-xl border border-gray-100 dark:border-gray-800" x-data="{ expanded: false }">
                             <button type="button" @click="expanded = !expanded"
                                 class="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-white/5"
