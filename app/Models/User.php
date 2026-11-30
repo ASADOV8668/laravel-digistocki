@@ -70,6 +70,11 @@ class User extends Authenticatable implements HasMedia
         return $this->isAdmin() && $this->is_senior_admin;
     }
 
+    public function canAccessAdminArea(string $area): bool
+    {
+        return app(\App\Services\AdminPermissions::class)->allows($this, $area);
+    }
+
     public function isUser(): bool
     {
         return ! $this->isAdmin();

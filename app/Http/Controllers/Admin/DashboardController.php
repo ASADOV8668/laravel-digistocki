@@ -6,12 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Models\Listing;
 use App\Models\Report;
 use App\Models\User;
+use App\Services\AdminPermissions;
 use App\Support\PersianDate;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function __invoke()
+    public function __invoke(Request $request, AdminPermissions $permissions)
     {
+        $landing = $permissions->landingRoute($request->user());
+        if ($landing !== 'admin.dashboard') {
+            return redirect()->route($landing);
+        }
+
         $today = now()->startOfDay();
         $trendStart = $today->copy()->subDays(6);
         $trendCounts = Listing::query()

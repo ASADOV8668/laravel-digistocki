@@ -15,7 +15,7 @@ class UpdateStorefrontRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isAdmin() ?? false;
+        return $this->user()?->canAccessAdminArea('storefronts') ?? false;
     }
 
     protected function prepareForValidation(): void

@@ -9,7 +9,7 @@ class UpdateListingRequest extends BaseUpdateListingRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isAdmin() ?? false;
+        return $this->user()?->canAccessAdminArea('listings') ?? false;
     }
 
     public function rules(): array
