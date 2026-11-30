@@ -27,26 +27,26 @@
                 role="status"><x-heroicon-o-check-circle class="h-5 w-5 shrink-0" />{{ session('status') }}</div>
         @endif
         <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <div class="admin-card flex items-center gap-3 p-4"><span
+            <a href="{{ route('admin.users.index') }}" class="admin-card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:border-info/40"><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-info/10 text-info"><x-heroicon-o-users
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['total']) }}</strong><span
-                        class="text-[11px] font-bold text-slate-500">کل کاربران</span></span></div>
-            <div class="admin-card flex items-center gap-3 p-4"><span
+                        class="text-[11px] font-bold text-slate-500">کل کاربران</span></span></a>
+            <a href="{{ route('admin.users.index', ['filter' => 'active']) }}" class="admin-card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:border-success/40"><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-success/10 text-success"><x-heroicon-o-check-circle
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['active']) }}</strong><span
-                        class="text-[11px] font-bold text-slate-500">حساب فعال</span></span></div>
-            <div class="admin-card flex items-center gap-3 p-4"><span
+                        class="text-[11px] font-bold text-slate-500">حساب فعال</span></span></a>
+            <a href="{{ route('admin.users.index', ['filter' => 'admins']) }}" class="admin-card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:border-accent/40"><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent/10 text-accent"><x-heroicon-o-shield-check
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['admins']) }}</strong><span
-                        class="text-[11px] font-bold text-slate-500">مدیر سیستم</span></span></div>
-            <div class="admin-card flex items-center gap-3 p-4"><span
+                        class="text-[11px] font-bold text-slate-500">مدیر سیستم</span></span></a>
+            <a href="{{ route('admin.users.index', ['filter' => 'can_post']) }}" class="admin-card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:border-primary/40"><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary"><x-heroicon-o-pencil-square
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['can_post']) }}</strong><span
-                        class="text-[11px] font-bold text-slate-500">مجاز به ثبت آگهی</span></span></div>
+                        class="text-[11px] font-bold text-slate-500">مجاز به ثبت آگهی</span></span></a>
         </div>
 
         <div class="admin-card p-5">

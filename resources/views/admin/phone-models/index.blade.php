@@ -82,7 +82,9 @@
                 </div>
                 <div class="divide-y divide-slate-100">
                     @forelse ($models as $model)
-                        <div class="p-5 transition hover:bg-slate-50">
+                        @php($colorAttribute = $model->attributes->firstWhere('slug', 'color'))
+                        @php($modelColors = $colorAttribute?->optionsForModel($model->id) ?? [])
+                        <div class="p-5 transition hover:bg-slate-50" x-data="{ selectedColor: '' }">
                             <div class="flex items-center justify-between gap-3">
                                 <div class="min-w-0">
                                     <h2 class="font-black text-slate-800">{{ $model->brand->name }}
@@ -90,6 +92,21 @@
                                     <p class="mt-1 truncate text-xs text-slate-400">
                                         {{ $model->name_en ?: $model->name }} · {{ \App\Models\PhoneModel::DEVICE_TYPES[$model->device_type] ?? '' }} ·
                                         {{ number_format($model->listings_count) }} آگهی</p>
+                                    @if ($modelColors !== [])
+                                        <div class="mt-3 flex flex-wrap items-center gap-2" aria-label="رنگ‌های مدل">
+                                            <span class="text-[10px] font-bold text-slate-400">رنگ‌ها:</span>
+                                            @foreach ($modelColors as $color)
+                                                <button type="button" @click="selectedColor = @js($color)"
+                                                    :class="selectedColor === @js($color) ? 'ring-2 ring-accent ring-offset-2' : ''"
+                                                    class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-600 transition hover:border-accent"
+                                                    title="انتخاب {{ $color }}" aria-label="انتخاب رنگ {{ $color }}">
+                                                    <span class="h-3.5 w-3.5 rounded-full border border-slate-300 shadow-inner"
+                                                        style="background-color: {{ \App\Support\ColorPalette::hex($color) }}"></span>
+                                                    <span>{{ $color }}</span>
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <form method="POST" action="{{ route('admin.phone-models.toggle', $model) }}">
