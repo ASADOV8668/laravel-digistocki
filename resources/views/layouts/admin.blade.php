@@ -172,7 +172,7 @@ $watch('sidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapse
                         <div x-show="!sidebarCollapsed" class="min-w-0">
                             <p class="truncate text-sm font-bold text-gray-800 dark:text-white">
                                 {{ auth()->user()->name }}</p>
-                            <p class="truncate text-xs text-gray-400">مدیر سیستم</p>
+                            <p class="truncate text-xs text-gray-400">{{ auth()->user()->administrationRoleLabel() }}</p>
                         </div>
                         <form x-show="!sidebarCollapsed" method="POST" action="{{ route('logout') }}"
                             class="mr-auto">
