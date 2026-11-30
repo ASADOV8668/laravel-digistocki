@@ -103,6 +103,14 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.users.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">کاربران</span>
                     </a>
+                    @if (auth()->user()->isSeniorAdmin())
+                    <a href="{{ route('admin.roles.index') }}" title="تعریف نقش کاربران"
+                        class="menu-item group {{ request()->routeIs('admin.roles.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
+                        :class="sidebarCollapsed ? 'justify-center' : ''">
+                        <x-heroicon-o-key class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.roles.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
+                        <span x-show="!sidebarCollapsed">تعریف نقش کاربران</span>
+                    </a>
+                    @endif
                     <a href="{{ route('admin.storefronts.index') }}" title="فروشگاه‌ها"
                         class="menu-item group {{ request()->routeIs('admin.storefronts.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
