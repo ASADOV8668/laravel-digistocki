@@ -1,14 +1,12 @@
 @php($systemOptions = app(\App\Services\SystemOptions::class))
 @php($unreadNotifications = auth()->user()->unreadNotifications()->count())
 <!DOCTYPE html>
-<html lang="fa" dir="rtl" x-data="{ loaded: true, darkMode: false, sidebarOpen: false, desktopSidebarCollapsed: false, desktop: matchMedia('(min-width: 1024px)').matches, get sidebarCollapsed() { return this.desktop && this.desktopSidebarCollapsed } }" x-init="const storedTheme = localStorage.getItem('admin-dark-mode');
+<html lang="fa" dir="rtl" x-data="{ loaded: true, darkMode: false, sidebarOpen: false, sidebarCollapsed: false }" x-init="const storedTheme = localStorage.getItem('admin-dark-mode');
 const storedSidebar = localStorage.getItem('admin-sidebar-collapsed');
-darkMode = storedTheme === 'true';
-desktopSidebarCollapsed = storedSidebar === 'true';
+darkMode = storedTheme ? JSON.parse(storedTheme) : false;
+sidebarCollapsed = storedSidebar ? JSON.parse(storedSidebar) : false;
 $watch('darkMode', value => localStorage.setItem('admin-dark-mode', JSON.stringify(value)));
-$watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapsed', JSON.stringify(value)))"
-    @resize.window="desktop = matchMedia('(min-width: 1024px)').matches; if (desktop) sidebarOpen = false"
-    @keydown.escape.window="sidebarOpen = false" :class="darkMode ? 'dark' : ''">
+$watch('sidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapsed', JSON.stringify(value)))" :class="darkMode ? 'dark' : ''">
 
 <head>
     <meta charset="utf-8">
@@ -42,7 +40,7 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                 :class="[sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0', sidebarCollapsed ? 'lg:w-[90px]' :
                     'lg:w-[290px]'
                 ]"
-                class="fixed inset-y-0 right-0 z-[9999] flex w-[290px] max-w-full shrink-0 flex-col overflow-y-auto border-l border-gray-200 bg-white px-5 shadow-xl transition-all duration-300 dark:border-gray-800 dark:bg-gray-900 lg:static lg:shadow-none">
+                class="fixed inset-y-0 right-0 z-[9999] flex w-[290px] flex-col overflow-y-auto border-l border-gray-200 bg-white px-5 shadow-xl transition-all duration-300 dark:border-gray-800 dark:bg-gray-900 lg:static lg:shadow-none">
                 <div
                     class="flex h-20 shrink-0 items-center justify-between border-b border-gray-100 dark:border-gray-800">
                     <a href="{{ route('admin.dashboard') }}" class="flex min-w-0 items-center gap-3"
@@ -62,114 +60,54 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                     </button>
                 </div>
 
-                <nav class="flex-1 overflow-y-auto py-6" aria-label="ناوبری مدیریت">
-                    <p x-show="!sidebarCollapsed"
-                        class="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">نمای کلی</p>
-                    <a href="{{ route('admin.dashboard') }}" title="داشبورد"
-                        class="menu-item group {{ request()->routeIs('admin.dashboard') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                        :class="sidebarCollapsed ? 'justify-center' : ''">
-                        <x-heroicon-o-squares-2x2
-                            class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.dashboard') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">داشبورد</span>
-                    </a>
-                    <p x-show="!sidebarCollapsed"
-                        class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">مدیریت
-                        محتوا</p>
-                    <a href="{{ route('admin.listings.index') }}" title="آگهی‌ها"
-                        class="menu-item group {{ request()->routeIs('admin.listings.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                        :class="sidebarCollapsed ? 'justify-center' : ''">
-                        <x-heroicon-o-rectangle-stack
-                            class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.listings.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">آگهی‌ها</span>
-                    </a>
-                    <a href="{{ route('admin.media.index') }}" title="رسانه‌ها"
-                        class="menu-item group {{ request()->routeIs('admin.media.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                        :class="sidebarCollapsed ? 'justify-center' : ''">
-                        <x-heroicon-o-photo
-                            class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.media.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">رسانه‌ها</span>
-                    </a>
-                    <a href="{{ route('admin.listing-imports.index') }}" title="ایمپورت آگهی"
-                        class="menu-item group {{ request()->routeIs('admin.listing-imports.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                        :class="sidebarCollapsed ? 'justify-center' : ''">
-                        <x-heroicon-o-arrow-down-tray
-                            class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.listing-imports.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">ایمپورت آگهی</span>
-                    </a>
-                    <a href="{{ route('admin.users.index') }}" title="کاربران"
-                        class="menu-item group {{ request()->routeIs('admin.users.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                        :class="sidebarCollapsed ? 'justify-center' : ''">
-                        <x-heroicon-o-users
-                            class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.users.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">کاربران</span>
-                    </a>
-                    @if (auth()->user()->isSeniorAdmin())
-                    <a href="{{ route('admin.roles.index') }}" title="تعریف نقش کاربران"
-                        class="menu-item group {{ request()->routeIs('admin.roles.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                        :class="sidebarCollapsed ? 'justify-center' : ''">
-                        <x-heroicon-o-key class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.roles.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">تعریف نقش کاربران</span>
-                    </a>
-                    @endif
-                    <a href="{{ route('admin.storefronts.index') }}" title="فروشگاه‌ها"
-                        class="menu-item group {{ request()->routeIs('admin.storefronts.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                        :class="sidebarCollapsed ? 'justify-center' : ''">
-                        <x-heroicon-o-building-storefront
-                            class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.storefronts.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">فروشگاه‌ها</span>
-                    </a>
-                    <a href="{{ route('admin.locations.index') }}" title="استان‌ها و شهرها"
-                        class="menu-item group {{ request()->routeIs('admin.locations.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                        :class="sidebarCollapsed ? 'justify-center' : ''"
-                        @if (request()->routeIs('admin.locations.*')) aria-current="page" @endif>
-                        <x-heroicon-o-map-pin
-                            class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.locations.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">استان‌ها و شهرها</span>
-                    </a>
-                    <a href="{{ route('admin.reports.index') }}" title="گزارش‌ها"
-                        class="menu-item group {{ request()->routeIs('admin.reports.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                        :class="sidebarCollapsed ? 'justify-center' : ''">
-                        <x-heroicon-o-flag
-                            class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.reports.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">گزارش‌ها</span>
-                    </a>
+                <nav class="flex-1 space-y-1 overflow-y-auto py-6" aria-label="ناوبری مدیریت">
+                    @foreach (config('admin-menu') as [$label, $icon, $destination])
+                        @if (is_string($destination))
+                            <a href="{{ route($destination) }}" title="{{ $label }}"
+                                class="menu-item {{ request()->routeIs($destination) ? 'menu-item-active' : 'menu-item-inactive' }}"
+                                :class="sidebarCollapsed ? 'justify-center' : ''">
+                                <x-dynamic-component :component="'heroicon-o-'.$icon" class="h-5 w-5 shrink-0" />
+                                <span x-show="!sidebarCollapsed">{{ $label }}</span>
+                            </a>
+                        @else
+                            @php
+                                $currentDevice = $deviceType ?? $brand->device_type ?? 'mobile';
+                                $children = collect($destination)->map(function ($item) use ($currentDevice) {
+                                    $parameters = $item[3] ?? [];
+                                    $active = isset($item[1]) && request()->routeIs(...(array) ($item[2] ?? $item[1]))
+                                        && (! isset($parameters['device_type']) || $parameters['device_type'] === $currentDevice);
 
-                    <p x-show="!sidebarCollapsed"
-                        class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">کاتالوگ
-                    </p>
-                    @foreach (\App\Models\PhoneModel::DEVICE_TYPES as $type => $label)
-                        @php($catalogActive = request()->routeIs('admin.brands.*', 'admin.phone-series.*', 'admin.phone-models.*') && ($deviceType ?? $brand->device_type ?? 'mobile') === $type)
-                        <a href="{{ route('admin.brands.index', ['device_type' => $type]) }}" title="کاتالوگ {{ $label }}"
-                            class="menu-item group {{ $catalogActive ? 'menu-item-active' : 'menu-item-inactive' }}"
-                            :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <x-heroicon-o-rectangle-stack
-                                class="h-5 w-5 shrink-0 {{ $catalogActive ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                            <span x-show="!sidebarCollapsed">کاتالوگ {{ $label }}</span>
-                        </a>
+                                    return [$item[0], $item[1] ?? null, $parameters, $active];
+                                });
+                                $activeGroup = $children->contains(fn ($item) => $item[3]);
+                            @endphp
+                            <div x-data="{ expanded: @js($activeGroup) }">
+                                <button type="button" title="{{ $label }}" aria-controls="admin-menu-{{ $loop->index }}"
+                                    :aria-expanded="(!sidebarCollapsed && expanded).toString()"
+                                    @click="if (sidebarCollapsed) { sidebarCollapsed = false; expanded = true } else { expanded = !expanded }"
+                                    class="menu-item w-full {{ $activeGroup ? 'menu-item-active' : 'menu-item-inactive' }}"
+                                    :class="sidebarCollapsed ? 'justify-center' : ''">
+                                    <x-dynamic-component :component="'heroicon-o-'.$icon" class="h-5 w-5 shrink-0" />
+                                    <span x-show="!sidebarCollapsed" class="flex-1 text-start">{{ $label }}</span>
+                                    <x-heroicon-o-chevron-down x-show="!sidebarCollapsed" ::class="expanded ? 'rotate-180' : ''" class="h-4 w-4 shrink-0" />
+                                </button>
+                                <ul id="admin-menu-{{ $loop->index }}" x-show="expanded && !sidebarCollapsed" x-cloak class="space-y-1 py-1 ps-4">
+                                    @foreach ($children as [$childLabel, $childRoute, $parameters, $active])
+                                        <li>
+                                            @if ($childRoute && \Illuminate\Support\Facades\Route::has($childRoute))
+                                                <a href="{{ route($childRoute, $parameters) }}" @if ($active) aria-current="page" @endif
+                                                    class="menu-item {{ $active ? 'menu-item-active' : 'menu-item-inactive' }}">{{ $childLabel }}</a>
+                                            @else
+                                                <div class="flex flex-wrap items-center gap-x-2 px-3 py-2 text-xs text-gray-500 dark:text-gray-400">
+                                                    <span>{{ $childLabel }}</span><span>در حال توسعه</span>
+                                                </div>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
                     @endforeach
-                    <a href="{{ route('admin.attributes.index') }}" title="ویژگی‌های محصول"
-                        class="menu-item group {{ request()->routeIs('admin.attributes.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                        :class="sidebarCollapsed ? 'justify-center' : ''">
-                        <x-heroicon-o-adjustments-horizontal
-                            class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.attributes.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">ویژگی‌های محصول</span>
-                    </a>
-
-                    <p x-show="!sidebarCollapsed"
-                        class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">سیستم
-                    </p>
-                    <a href="{{ route('admin.settings.edit') }}" title="تنظیمات"
-                        class="menu-item group {{ request()->routeIs('admin.settings.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
-                        :class="sidebarCollapsed ? 'justify-center' : ''">
-                        <x-heroicon-o-cog-6-tooth
-                            class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.settings.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">تنظیمات</span>
-                    </a>
-                    <a href="{{ route('home') }}" title="مشاهده سایت" class="menu-item group menu-item-inactive"
-                        :class="sidebarCollapsed ? 'justify-center' : ''">
-                        <x-heroicon-o-arrow-top-right-on-square class="menu-item-icon-inactive h-5 w-5 shrink-0" />
-                        <span x-show="!sidebarCollapsed">مشاهده سایت</span>
-                    </a>
                 </nav>
 
                 <div class="border-t border-gray-100 py-4 dark:border-gray-800">
@@ -192,6 +130,13 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                                     class="h-5 w-5" /></button>
                         </form>
                     </div>
+                    <button type="button" @click="sidebarCollapsed = !sidebarCollapsed"
+                        class="mt-3 hidden w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/5 dark:hover:text-white lg:flex"
+                        :title="sidebarCollapsed ? 'باز کردن منو' : 'جمع کردن منو'">
+                        <x-heroicon-o-chevron-double-left class="h-4 w-4 transition-transform"
+                            x-bind:class="sidebarCollapsed ? 'rotate-180' : ''" />
+                        <span x-show="!sidebarCollapsed">جمع کردن منو</span>
+                    </button>
                 </div>
             </aside>
 
@@ -203,14 +148,6 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                             aria-controls="admin-sidebar"
                             class="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:hover:bg-white/5 dark:hover:text-white lg:hidden"
                             aria-label="باز کردن منو"><x-heroicon-o-bars-3 class="h-5 w-5" /></button>
-                        <button type="button" @click="desktopSidebarCollapsed = !desktopSidebarCollapsed"
-                            :aria-expanded="(!desktopSidebarCollapsed).toString()" aria-controls="admin-sidebar"
-                            :aria-label="desktopSidebarCollapsed ? 'باز کردن منو' : 'جمع کردن منو'"
-                            :title="desktopSidebarCollapsed ? 'باز کردن منو' : 'جمع کردن منو'"
-                            class="hidden shrink-0 rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:hover:bg-white/5 dark:hover:text-white lg:flex">
-                            <x-heroicon-o-chevron-double-right class="h-5 w-5 transition-transform"
-                                x-bind:class="desktopSidebarCollapsed ? 'rotate-180' : ''" />
-                        </button>
                         <div class="hidden min-w-0 md:block">
                             <p class="text-xs font-medium text-gray-400">خوش آمدید، {{ auth()->user()->name }}</p>
                             <h1 class="mt-1 truncate text-lg font-black text-gray-900 dark:text-white">
