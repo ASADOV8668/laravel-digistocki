@@ -27,4 +27,23 @@ class AdministrativeRolesTest extends TestCase
         $this->assertSame('technical', $technical->administrationRole());
         $this->assertSame('مدیر فنی', $technical->administrationRoleLabel());
     }
+
+    public function test_senior_admin_can_be_changed_between_legacy_and_explicit_senior_roles(): void
+    {
+        $senior = User::factory()->create(['role' => 'admin']);
+        $actor = User::factory()->create(['role' => 'super_admin']);
+
+        $this->actingAs($actor)
+            ->put(route('admin.users.update', $senior), [
+                'name' => $senior->name,
+                'mobile' => $senior->mobile,
+                'email' => $senior->email,
+                'role' => 'super_admin',
+                'is_active' => 1,
+                'can_post_listings' => 1,
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $this->assertSame('super_admin', $senior->refresh()->role);
+    }
 }
