@@ -9,6 +9,7 @@ use App\Models\BrandListingWizardStep;
 use App\Models\PhoneModel;
 use App\Services\ImageService;
 use App\Services\SystemOptions;
+use App\Support\PersianSearch;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,12 +30,17 @@ class BrandController extends Controller
         $perPageOptions = $this->adminPerPageOptions();
         $deviceType = $request->query('device_type', 'mobile');
         abort_unless(is_string($deviceType) && isset(PhoneModel::DEVICE_TYPES[$deviceType]), 422);
-        $brands = Brand::withCount('phoneModels')->withExists('listings')
-            ->where('device_type', $deviceType)
-            ->when($request->filled('q'), fn ($query) => $query->where(fn ($search) => $search
-                ->where('name', 'like', '%'.$request->string('q').'%')
-                ->orWhere('name_en', 'like', '%'.$request->string('q').'%')))
-            ->orderBy('name')->paginate($perPage)->withQueryString();
+        $query = Brand::where('device_type', $deviceType)
+            ->when($request->filled('q'), fn ($query) => PersianSearch::filterCatalog($query, $request->string('q')->toString(), ['name', 'name_en']))
+            ->orderBy('name');
+        if ($request->expectsJson()) {
+            return response()->json($query->limit(12)->get()->map(fn (Brand $brand) => [
+                'value' => $brand->name,
+                'label' => $brand->name,
+                'secondary' => $brand->name_en,
+            ]));
+        }
+        $brands = $query->withCount('phoneModels')->withExists('listings')->paginate($perPage)->withQueryString();
 
         return view('admin.brands.index', compact('brands', 'deviceType', 'perPageOptions'));
     }

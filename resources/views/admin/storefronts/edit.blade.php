@@ -118,8 +118,12 @@
                             <option value="{{ $province->id }}">{{ $province->name }}</option>
                         @endforeach
                     </select></div>
-                <div><label for="admin-store-city"
-                        class="mb-2 block text-sm font-bold text-slate-700">شهر</label><select id="admin-store-city"
+                <div x-data="{ cityQuery: '' }" x-init="$watch('provinceId', () => cityQuery = '')">
+                    <label for="admin-store-city" class="mb-2 block text-sm font-bold text-slate-700">شهر</label>
+                    <input type="search" x-model="cityQuery" autocomplete="off" aria-label="جستجوی شهر" placeholder="نام شهر"
+                        :disabled="!provinceId || citiesLoading" class="mb-2 w-full rounded-xl border-slate-200 text-sm">
+                    @include('admin.catalog._city-suggestions')
+                    <select id="admin-store-city"
                         name="city_id" x-model="cityId" :disabled="!provinceId || citiesLoading"
                         class="w-full rounded-xl border-slate-200 text-sm disabled:bg-slate-100">
                         <option value="">انتخاب شهر</option><template x-for="city in cities"

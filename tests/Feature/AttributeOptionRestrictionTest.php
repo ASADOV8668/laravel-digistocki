@@ -58,6 +58,39 @@ class AttributeOptionRestrictionTest extends TestCase
         $this->assertDatabaseMissing('attribute_option_restrictions', ['id' => $rule->id]);
     }
 
+    public function test_catalog_and_attribute_editor_share_model_options_and_image_colors(): void
+    {
+        $model = PhoneModel::where('slug', 'iphone-11-pro')->firstOrFail();
+        $color = Attribute::where('slug', 'color')->firstOrFail();
+        $storage = Attribute::where('slug', 'storage')->firstOrFail();
+        $colors = array_slice($color->options, 0, 3);
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        foreach ([[$color, $colors], [$storage, ['64', '256', '512']]] as [$attribute, $options]) {
+            $this->post(route('admin.attributes.option-restrictions.store', $attribute), [
+                'phone_model_ids' => [$model->id],
+                'options' => $options,
+            ])->assertSessionHasNoErrors();
+        }
+
+        $catalog = route('admin.phone-models.index', ['q' => $model->name_en, 'brand_id' => $model->brand_id]);
+        $this->get($catalog)->assertOk()->assertSee('۶۴، ۲۵۶، ۵۱۲')->assertSee('data-color="'.$colors[0].'"', false)
+            ->assertViewHas('modelImages', fn ($images) => $images[$model->id]->keys()->all() === ['', ...$colors]);
+        $this->patch(route('admin.phone-models.update', $model), [
+            'brand_id' => $model->brand_id,
+            'name' => $model->name,
+            'name_en' => $model->name_en,
+            'attribute_ids' => $model->modelAttributes()->pluck('attribute_id')->all(),
+            'attribute_options' => [$storage->id => '64، 256، 512، 1024'],
+        ])->assertSessionHasNoErrors();
+        $this->get(route('admin.attributes.option-restrictions.index', $storage))
+            ->assertOk()->assertSee('value="64، 256، 512، 1024"', false);
+
+        $this->patch(route('admin.attributes.model-options.update', [$storage, $model]), ['options' => '64، 256'])
+            ->assertSessionHasNoErrors();
+        $this->get($catalog)->assertOk()->assertSee('۶۴، ۲۵۶')->assertDontSee('۶۴، ۲۵۶، ۵۱۲');
+    }
+
     public function test_listing_submission_rejects_an_option_outside_the_model_restriction(): void
     {
         $user = User::factory()->create();

@@ -1,12 +1,14 @@
 @php($systemOptions = app(\App\Services\SystemOptions::class))
 @php($unreadNotifications = auth()->user()->unreadNotifications()->count())
 <!DOCTYPE html>
-<html lang="fa" dir="rtl" x-data="{ loaded: true, darkMode: false, sidebarOpen: false, sidebarCollapsed: false }" x-init="const storedTheme = localStorage.getItem('admin-dark-mode');
+<html lang="fa" dir="rtl" x-data="{ loaded: true, darkMode: false, sidebarOpen: false, desktopSidebarCollapsed: false, desktop: matchMedia('(min-width: 1024px)').matches, get sidebarCollapsed() { return this.desktop && this.desktopSidebarCollapsed } }" x-init="const storedTheme = localStorage.getItem('admin-dark-mode');
 const storedSidebar = localStorage.getItem('admin-sidebar-collapsed');
-darkMode = storedTheme ? JSON.parse(storedTheme) : false;
-sidebarCollapsed = storedSidebar ? JSON.parse(storedSidebar) : false;
+darkMode = storedTheme === 'true';
+desktopSidebarCollapsed = storedSidebar === 'true';
 $watch('darkMode', value => localStorage.setItem('admin-dark-mode', JSON.stringify(value)));
-$watch('sidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapsed', JSON.stringify(value)))" :class="darkMode ? 'dark' : ''">
+$watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapsed', JSON.stringify(value)))"
+    @resize.window="desktop = matchMedia('(min-width: 1024px)').matches; if (desktop) sidebarOpen = false"
+    @keydown.escape.window="sidebarOpen = false" :class="darkMode ? 'dark' : ''">
 
 <head>
     <meta charset="utf-8">
@@ -40,7 +42,7 @@ $watch('sidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapse
                 :class="[sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0', sidebarCollapsed ? 'lg:w-[90px]' :
                     'lg:w-[290px]'
                 ]"
-                class="fixed inset-y-0 right-0 z-[9999] flex w-[290px] flex-col overflow-y-auto border-l border-gray-200 bg-white px-5 shadow-xl transition-all duration-300 dark:border-gray-800 dark:bg-gray-900 lg:static lg:shadow-none">
+                class="fixed inset-y-0 right-0 z-[9999] flex w-[290px] max-w-full shrink-0 flex-col overflow-y-auto border-l border-gray-200 bg-white px-5 shadow-xl transition-all duration-300 dark:border-gray-800 dark:bg-gray-900 lg:static lg:shadow-none">
                 <div
                     class="flex h-20 shrink-0 items-center justify-between border-b border-gray-100 dark:border-gray-800">
                     <a href="{{ route('admin.dashboard') }}" class="flex min-w-0 items-center gap-3"
@@ -209,13 +211,6 @@ $watch('sidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapse
                                     class="h-5 w-5" /></button>
                         </form>
                     </div>
-                    <button type="button" @click="sidebarCollapsed = !sidebarCollapsed"
-                        class="mt-3 hidden w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/5 dark:hover:text-white lg:flex"
-                        :title="sidebarCollapsed ? 'باز کردن منو' : 'جمع کردن منو'">
-                        <x-heroicon-o-chevron-double-left class="h-4 w-4 transition-transform"
-                            x-bind:class="sidebarCollapsed ? 'rotate-180' : ''" />
-                        <span x-show="!sidebarCollapsed">جمع کردن منو</span>
-                    </button>
                 </div>
             </aside>
 
@@ -227,6 +222,14 @@ $watch('sidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapse
                             aria-controls="admin-sidebar"
                             class="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:hover:bg-white/5 dark:hover:text-white lg:hidden"
                             aria-label="باز کردن منو"><x-heroicon-o-bars-3 class="h-5 w-5" /></button>
+                        <button type="button" @click="desktopSidebarCollapsed = !desktopSidebarCollapsed"
+                            :aria-expanded="(!desktopSidebarCollapsed).toString()" aria-controls="admin-sidebar"
+                            :aria-label="desktopSidebarCollapsed ? 'باز کردن منو' : 'جمع کردن منو'"
+                            :title="desktopSidebarCollapsed ? 'باز کردن منو' : 'جمع کردن منو'"
+                            class="hidden shrink-0 rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:hover:bg-white/5 dark:hover:text-white lg:flex">
+                            <x-heroicon-o-chevron-double-right class="h-5 w-5 transition-transform"
+                                x-bind:class="desktopSidebarCollapsed ? 'rotate-180' : ''" />
+                        </button>
                         <div class="hidden min-w-0 md:block">
                             <p class="text-xs font-medium text-gray-400">خوش آمدید، {{ auth()->user()->name }}</p>
                             <h1 class="mt-1 truncate text-lg font-black text-gray-900 dark:text-white">
