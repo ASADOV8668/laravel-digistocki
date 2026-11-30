@@ -132,6 +132,30 @@ $watch('sidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapse
                             </div>
                         @endif
                     @endforeach
+                    <a href="{{ route('admin.attributes.index') }}" title="ویژگی‌های محصول"
+                        class="menu-item group {{ request()->routeIs('admin.attributes.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
+                        :class="sidebarCollapsed ? 'justify-center' : ''">
+                        <x-heroicon-o-adjustments-horizontal
+                            class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.attributes.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
+                        <span x-show="!sidebarCollapsed">ویژگی‌های محصول</span>
+                    </a>
+
+                    <p x-show="!sidebarCollapsed"
+                        class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">سیستم
+                    </p>
+                    <a href="{{ route('admin.settings.edit') }}" title="تنظیمات"
+                        class="menu-item group {{ request()->routeIs('admin.settings.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
+                        :class="sidebarCollapsed ? 'justify-center' : ''">
+                        <x-heroicon-o-cog-6-tooth
+                            class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.settings.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
+                        <span x-show="!sidebarCollapsed">تنظیمات</span>
+                    </a>
+                    <a href="{{ route('home') }}" title="مشاهده سایت" class="menu-item group menu-item-inactive"
+                        :class="sidebarCollapsed ? 'justify-center' : ''">
+                        <x-heroicon-o-arrow-top-right-on-square class="menu-item-icon-inactive h-5 w-5 shrink-0" />
+                        <span x-show="!sidebarCollapsed">مشاهده سایت</span>
+                    </a>
+                    @include('admin.support.menu')
                 </nav>
 
                 <div class="border-t border-gray-100 py-4 dark:border-gray-800">
@@ -242,6 +266,9 @@ $watch('sidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapse
 
                 <main id="main-content" tabindex="-1" aria-label="محتوای اصلی پنل مدیریت"
                     class="tailadmin-main mx-auto w-full max-w-[1600px] p-4 pb-20 sm:p-6 md:pb-6 lg:p-8">
+                    @if (request()->routeIs('admin.bale.mini', 'admin.bale.mini.*'))
+                        @include('admin.partials.bale-mini-navigation')
+                    @endif
                     {{ $slot }}
                 </main>
             </div>

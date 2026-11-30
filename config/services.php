@@ -31,6 +31,16 @@ return [
         ],
     ],
 
+    'bale' => [
+        'token' => env('BALE_BOT_TOKEN'),
+        'webhook_secret' => env('BALE_WEBHOOK_SECRET'),
+        'webhook_origin' => env('BALE_WEBHOOK_ORIGIN'),
+        'admin_mobile' => env('BALE_ADMIN_MOBILE'),
+        'admin_user_id' => env('BALE_ADMIN_USER_ID'),
+        'additional_admins' => env('BALE_ADDITIONAL_ADMINS', ''),
+        'listing_alerts' => env('BALE_LISTING_ALERTS', false),
+    ],
+
     'sms' => [
         'url' => env('SMS_API_URL', 'https://edge.ippanel.com/v1/api/send'),
         'authorization' => env('SMS_AUTHORIZATION', env('SMS_API_TOKEN')),

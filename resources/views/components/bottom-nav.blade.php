@@ -4,13 +4,13 @@
 @php($canPostListings = auth()->check() && app(\App\Services\ListingRules::class)->canCreate(auth()->user()))
 @php($unreadChatLabel = \App\Support\PersianNumber::digits($unreadChats > 99 ? '+99' : $unreadChats))
     <div class="mx-auto grid h-full max-w-lg grid-cols-5 font-medium">
-        <a href="{{ route('listings.index') }}" @class([
+        <a href="{{ route('home') }}" @class([
             'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition focus:outline-none focus:ring-4 focus:ring-primary/20',
-            'bg-primary-50 text-primary' => request()->routeIs('listings.index'),
-                'text-neutral hover:text-primary dark:text-slate-100' => !request()->routeIs('listings.index'),
+            'bg-primary-50 text-primary' => request()->routeIs('home'),
+                'text-neutral hover:text-primary dark:text-slate-100' => !request()->routeIs('home'),
         ])
-            @if (request()->routeIs('listings.index')) aria-current="page" @endif><x-heroicon-o-magnifying-glass
-                class="mb-1 h-6 w-6 group-hover:text-primary" /><span>آگهی‌ها</span></a>
+            @if (request()->routeIs('home')) aria-current="page" @endif><x-heroicon-o-home
+                class="mb-1 h-6 w-6 group-hover:text-primary" /><span>خانه</span></a>
         <a href="{{ auth()->check() ? route('favorites.index') : route('login') }}" @class([
             'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition focus:outline-none focus:ring-4 focus:ring-primary/20',
             'bg-primary-50 text-primary' => request()->routeIs('favorites.index'),

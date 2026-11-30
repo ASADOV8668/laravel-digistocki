@@ -258,13 +258,13 @@
                     </div>
                 </div>
 
-                <div class="admin-card overflow-hidden">
+                <div id="support-contact-settings" class="admin-card overflow-hidden">
                     <div class="flex items-center gap-3 border-b border-slate-100 p-5"><span
                             class="flex h-10 w-10 items-center justify-center rounded-xl bg-info/10 text-info"><x-heroicon-o-lifebuoy
                                 class="h-5 w-5" /></span>
                         <div>
                             <h3 class="text-sm font-black text-slate-900">اطلاعات پشتیبانی</h3>
-                            <p class="mt-1 text-[11px] text-slate-400">این اطلاعات در صفحه ارتباط با پشتیبانی نمایش
+                            <p class="mt-1 text-[11px] text-slate-400">این اطلاعات در صفحه راهنما و پشتیبانی نمایش
                                 داده می‌شوند.</p>
                         </div>
                     </div>

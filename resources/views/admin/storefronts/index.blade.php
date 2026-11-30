@@ -1,3 +1,7 @@
+@php
+    $indexRoute = request()->routeIs('admin.bale.mini.panel') ? 'admin.bale.mini.panel' : 'admin.storefronts.index';
+    $indexParameters = request()->routeIs('admin.bale.mini.panel') ? ['section' => 'stores'] : [];
+@endphp
 <x-admin-layout title="مدیریت فروشگاه‌ها">
     <x-slot name="header">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -18,26 +22,26 @@
 
     <section class="space-y-6">
         <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <a href="{{ route('admin.storefronts.index') }}" class="admin-card p-4 transition hover:-translate-y-0.5">
+            <a href="{{ route($indexRoute, $indexParameters) }}" class="admin-card p-4 transition hover:-translate-y-0.5">
                 <p class="text-xs font-bold text-slate-500">کل فروشگاه‌ها</p>
                 <p class="mt-2 text-2xl font-black text-slate-900">{{ number_format($storeStats['total']) }}</p>
             </a>
-            <a href="{{ route('admin.storefronts.index', ['status' => 'active']) }}"
+            <a href="{{ route($indexRoute, $indexParameters + ['status' => 'active']) }}"
                 class="admin-card p-4 transition hover:-translate-y-0.5">
                 <p class="text-xs font-bold text-success">فعال و قابل مشاهده</p>
                 <p class="mt-2 text-2xl font-black text-success">{{ number_format($storeStats['active']) }}</p>
             </a>
-            <a href="{{ route('admin.storefronts.index', ['status' => 'disabled']) }}"
+            <a href="{{ route($indexRoute, $indexParameters + ['status' => 'disabled']) }}"
                 class="admin-card p-4 transition hover:-translate-y-0.5">
                 <p class="text-xs font-bold text-slate-500">غیرفعال توسط کاربر</p>
                 <p class="mt-2 text-2xl font-black text-slate-500">{{ number_format($storeStats['disabled']) }}</p>
             </a>
-            <a href="{{ route('admin.storefronts.index', ['approval_status' => 'pending']) }}"
+            <a href="{{ route($indexRoute, $indexParameters + ['approval_status' => 'pending']) }}"
                 class="admin-card p-4 transition hover:-translate-y-0.5">
                 <p class="text-xs font-bold text-warning">در انتظار بررسی</p>
                 <p class="mt-2 text-2xl font-black text-warning">{{ number_format($storeStats['pending']) }}</p>
             </a>
-            <a href="{{ route('admin.storefronts.index', ['status' => 'blocked']) }}"
+            <a href="{{ route($indexRoute, $indexParameters + ['status' => 'blocked']) }}"
                 class="admin-card p-4 transition hover:-translate-y-0.5">
                 <p class="text-xs font-bold text-error">مسدود توسط مدیریت</p>
                 <p class="mt-2 text-2xl font-black text-error">{{ number_format($storeStats['blocked']) }}</p>
@@ -55,7 +59,7 @@
                 </select>
                 <button class="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white">جستجو</button>
                 @if (request()->hasAny(['q', 'status', 'approval_status']))
-                    <a href="{{ route('admin.storefronts.index') }}"
+                    <a href="{{ route($indexRoute, $indexParameters) }}"
                         class="rounded-xl bg-slate-100 px-5 py-3 text-center text-sm font-bold text-slate-600">پاک‌کردن</a>
                 @endif
             </form>

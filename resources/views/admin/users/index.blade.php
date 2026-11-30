@@ -67,6 +67,8 @@
                     <option value="">همه نقش‌ها</option>
                     <option value="user" @selected(request('role') === 'user')>کاربر</option>
                     <option value="admin" @selected(request('role') === 'admin')>مدیر</option>
+                    <option value="super_admin" @selected(request('role') === 'super_admin')>مدیر ارشد</option>
+                    <option value="technical_admin" @selected(request('role') === 'technical_admin')>مدیر فنی</option>
                 </select>
                 <div class="flex gap-2"><button
                         class="flex-1 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-info">اعمال
@@ -133,6 +135,11 @@
                                             @method('PATCH')<button
                                                 class="rounded-lg bg-info/10 px-3 py-2 text-xs font-bold text-info transition hover:bg-info/20">{{ $user->can_post_listings ? 'بستن ثبت آگهی' : 'اجازه ثبت آگهی' }}</button>
                                         </form>
+                                        @if (auth()->user()->isSuperAdmin() && $user->isTechnicalAdmin())
+                                            <form method="POST" action="{{ route('admin.users.toggle-attribute-delete-permission', $user) }}">@csrf @method('PATCH')
+                                                <button class="rounded-lg bg-warning/10 px-3 py-2 text-xs font-bold text-warning hover:bg-warning/20">{{ $user->can_delete_attributes ? 'بستن حذف ویژگی' : 'اجازه حذف ویژگی' }}</button>
+                                            </form>
+                                        @endif
                                         <form method="POST" action="{{ route('admin.users.toggle-role', $user) }}">
                                             @csrf @method('PATCH')<button
                                                 class="rounded-lg bg-accent/10 px-3 py-2 text-xs font-bold text-accent transition hover:bg-accent/20">{{ $user->isAdmin() ? 'تبدیل به کاربر' : 'ارتقا به مدیر' }}</button>

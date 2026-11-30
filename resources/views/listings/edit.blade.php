@@ -28,12 +28,7 @@
         <div
             class="flex items-start gap-3 rounded-lg border border-warning/20 bg-warning/10 p-4 text-xs leading-6 text-neutral">
             <x-heroicon-o-information-circle class="mt-0.5 h-5 w-5 shrink-0 text-warning" /><span>{{ $store?->allowsFreeListing() ? 'با ذخیره تغییرات، آگهی بلافاصله به‌روزرسانی و منتشر می‌شود.' : 'با ذخیره تغییرات، آگهی دوباره برای بررسی ادمین ارسال می‌شود.' }}</span></div>
-        @if ($listing->status->value === 'rejected' && $listing->rejection_reason)
-            <x-flowbite-alert type="danger">
-                <p class="font-black">علت رد آگهی</p>
-                <p class="mt-1 font-normal leading-6">{{ $listing->rejection_reason }}</p>
-            </x-flowbite-alert>
-        @endif
+        @include('components.listing-rejection')
         <form method="POST" action="{{ route('listings.update', $listing) }}" enctype="multipart/form-data"
             class="space-y-4 rounded-lg bg-white p-5 shadow-sm border border-slate-200">
             @csrf @method('PUT')

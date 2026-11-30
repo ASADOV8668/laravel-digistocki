@@ -272,6 +272,37 @@ TEXT
         $this->assertDatabaseHas('listing_attribute_values', ['listing_id' => $listing->id, 'attribute_id' => $storage->id, 'value_string' => '1T']);
     }
 
+    public function test_preview_selects_model_color_options_from_emoji_color_words(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $parser = ListingImportParser::query()->where('key', 'at_kala')->firstOrFail();
+        $user = User::factory()->create(['listing_import_parser_id' => $parser->id]);
+        $text = "🤍13Pro 256g CH 92Bt\n💰165/000m\n💙13Pro 256g CH 95Bt\n💰166/000m";
+        $parsed = app(ListingImportParserRegistry::class)->make($parser)->parse($text);
+        $color = Attribute::query()->where('slug', 'color')->firstOrFail();
+        $modelAttribute = $color->modelAttributes()
+            ->where('phone_model_id', $parsed['items'][0]['phone_model_id'])
+            ->firstOrFail();
+
+        foreach (['Night blue', 'Sky blue', 'Midnight blue'] as $blue) {
+            $modelAttribute->update(['custom_options' => ['Night sky', 'Star white', $blue]]);
+
+            $this->actingAs($user)->post(route('listings.import.preview'), ['text' => $text])
+                ->assertOk()
+                ->assertViewHas('rows', fn (array $rows): bool =>
+                    $rows[0]['attributes'][$color->id] === 'Star white'
+                    && $rows[1]['attributes'][$color->id] === $blue);
+        }
+
+        $modelAttribute->update(['custom_options' => ['Star white', 'Sky blue', 'Midnight blue']]);
+
+        $this->actingAs($user)->post(route('listings.import.preview'), ['text' => $text])
+            ->assertOk()
+            ->assertViewHas('rows', fn (array $rows): bool =>
+                $rows[0]['attributes'][$color->id] === 'Star white'
+                && ! array_key_exists($color->id, $rows[1]['attributes']));
+    }
+
     public function test_supported_preview_rows_can_be_created_with_an_uploaded_image(): void
     {
         Storage::fake('public');

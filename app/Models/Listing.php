@@ -69,6 +69,16 @@ class Listing extends Model
         return $this->hasMany(Report::class);
     }
 
+    public function rejections(): HasMany
+    {
+        return $this->hasMany(ListingRejection::class);
+    }
+
+    public function latestRejection(): HasOne
+    {
+        return $this->hasOne(ListingRejection::class)->latestOfMany();
+    }
+
     public function attributeValues(): HasMany
     {
         return $this->hasMany(ListingAttributeValue::class);

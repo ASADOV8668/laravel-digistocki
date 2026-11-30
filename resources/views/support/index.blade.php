@@ -6,12 +6,15 @@
                     class="h-6 w-6" /></span>
             <div>
                 <p class="text-xs font-bold text-primary">راهنمایی و همراهی</p>
-                <h1 class="mt-1 text-xl font-black text-neutral">ارتباط با پشتیبانی</h1>
+                <h1 class="mt-1 text-xl font-black text-neutral">راهنما و پشتیبانی</h1>
             </div>
         </div>
     </x-slot>
 
     <section class="space-y-5 px-4 py-6">
+        @include('support.feedback')
+        @include('support.catalog')
+
         <div class="relative overflow-hidden rounded-lg bg-neutral p-6 text-white shadow-xl shadow-slate-900/10">
             <div class="absolute -left-12 -top-12 h-40 w-40 rounded-full bg-primary/20 blur-3xl"></div>
             <div class="relative">

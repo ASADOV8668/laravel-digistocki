@@ -10,6 +10,7 @@ use App\Models\PhoneModel;
 use App\Models\User;
 use App\Notifications\PendingListingNotification;
 use App\Services\ImageService;
+use App\Services\ListingImport\AbstractListingImportParser;
 use App\Services\ListingImport\ImportedListingService;
 use App\Services\ListingImport\ListingImportParserRegistry;
 use App\Services\ListingMediaService;
@@ -235,6 +236,21 @@ class ListingImportController extends Controller
             $storage = collect($row['attribute_definitions'])->firstWhere('slug', 'storage');
             if ($storage && isset($row['attributes'][$storage['id']])) {
                 $row['attributes'][$storage['id']] = StorageCapacity::forAttribute($row['attributes'][$storage['id']], $storage);
+            }
+
+            foreach ($row['attribute_definitions'] as $definition) {
+                if ($definition['slug'] !== 'color' || $row['color'] === null || $definition['options'] === []) {
+                    continue;
+                }
+
+                $color = AbstractListingImportParser::matchColorOption($row['color'], $definition['options']);
+                if ($color === null) {
+                    unset($row['attributes'][$definition['id']]);
+                    $row['issues'][] = 'لطفاً رنگ را از گزینه‌های پیش‌نمایش انتخاب کنید.';
+                } else {
+                    $row['color'] = $color;
+                    $row['attributes'][$definition['id']] = $color;
+                }
             }
 
             $key = ($row['brand_id'] ?? 0).':'.$modelId;

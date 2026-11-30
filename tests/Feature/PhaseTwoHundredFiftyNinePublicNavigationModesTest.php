@@ -11,12 +11,13 @@ class PhaseTwoHundredFiftyNinePublicNavigationModesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_navigation_contains_ads_favorites_stores_chat_and_profile(): void
+    public function test_guest_navigation_contains_home_favorites_stores_chat_and_profile(): void
     {
         $response = $this->get(route('home'));
 
         $response->assertOk()
-            ->assertSee('آگهی‌ها')
+            ->assertSee('خانه')
+            ->assertSee('href="' . route('home') . '"', false)
             ->assertSee('موردعلاقه')
             ->assertSee('فروشگاه‌ها')
             ->assertSee('چت')

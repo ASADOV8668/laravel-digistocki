@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AttributeController as AdminAttributeController;
+use App\Http\Controllers\Admin\BaleConnectionController;
 use App\Http\Controllers\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ListingController as AdminListingController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StorefrontController as AdminStorefrontController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\BaleWebhookController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\User\ChatController;
@@ -28,10 +30,15 @@ use App\Http\Controllers\User\StorefrontController;
 use App\Http\Controllers\User\SupportController;
 use Illuminate\Support\Facades\Route;
 
+Route::post('/integrations/bale/{secret}', BaleWebhookController::class)
+    ->where('secret', '[a-f0-9]{64}')
+    ->withoutMiddleware('web')
+    ->name('bale.webhook');
+
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
 Route::get('/', [HomeController::class, 'index'])->name('home');
-Route::get('/support', [SupportController::class, 'index'])->name('support.index');
+require __DIR__.'/support.php';
 
 Route::get('/listings', [ListingController::class, 'index'])->name('listings.index');
 Route::get('/listings/autocomplete', [ListingController::class, 'autocomplete'])->middleware('throttle:60,1')->name('listings.autocomplete');
@@ -102,6 +109,19 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::view('/reputation', 'admin.reputation.index')->name('admin.reputation.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':reputation');
     Route::view('/access-records', 'admin.access-records.index')->name('admin.access-records.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':access-records');
     Route::view('/notification-center', 'admin.notification-center.index')->name('admin.notification-center.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':notification-center');
+    Route::get('/bale', [BaleConnectionController::class, 'show'])->name('admin.bale.show');
+    Route::post('/bale', [BaleConnectionController::class, 'store'])->middleware('throttle:10,1')->name('admin.bale.store');
+    Route::delete('/bale', [BaleConnectionController::class, 'destroy'])->name('admin.bale.destroy');
+    Route::get('/bale/mini', [\App\Http\Controllers\Admin\BaleMiniAppController::class, 'dashboard'])->name('admin.bale.mini');
+    Route::get('/bale/mini/queue', [\App\Http\Controllers\Admin\BaleMiniAppController::class, 'index'])->name('admin.bale.mini.queue');
+    Route::get('/bale/mini/panel/{section}', [\App\Http\Controllers\Admin\BaleMiniAppController::class, 'panel'])
+        ->whereIn('section', ['listings', 'reports', 'stores'])->name('admin.bale.mini.panel');
+    Route::get('/bale/mini/reports', [\App\Http\Controllers\Admin\BaleMiniAppController::class, 'reports'])->name('admin.bale.mini.reports');
+    Route::patch('/bale/mini/reports/{report}', [\App\Http\Controllers\Admin\BaleMiniAppController::class, 'updateReport'])
+        ->whereNumber('report')->name('admin.bale.mini.reports.update');
+    Route::get('/bale/mini/stores', [\App\Http\Controllers\Admin\BaleMiniAppController::class, 'stores'])->name('admin.bale.mini.stores');
+    Route::patch('/bale/mini/listings/{listing}/{action}', [\App\Http\Controllers\Admin\BaleMiniAppController::class, 'review'])
+        ->whereNumber('listing')->whereIn('action', ['approve', 'reject'])->name('admin.bale.mini.review');
     Route::get('/listings', [AdminListingController::class, 'index'])->name('admin.listings.index');
     Route::get('/listing-packages', [\App\Http\Controllers\Admin\ListingPackageController::class, 'index'])->name('admin.listing-packages.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':listing-packages');
     Route::post('/listing-packages', [\App\Http\Controllers\Admin\ListingPackageController::class, 'store'])->name('admin.listing-packages.store')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':listing-packages');
@@ -124,6 +144,13 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::get('/users/search', [AdminListingController::class, 'userSearch'])->middleware('throttle:60,1')->name('admin.users.search');
     Route::patch('/listings/{listing}/approve', [AdminListingController::class, 'approve'])->name('admin.listings.approve');
     Route::patch('/listings/{listing}/reject', [AdminListingController::class, 'reject'])->name('admin.listings.reject');
+    Route::controller(\App\Http\Controllers\Admin\ListingRejectionReasonController::class)
+        ->prefix('listings/rejection-reasons')->name('admin.listings.rejection-reasons.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::patch('/{reason}', 'update')->name('update');
+            Route::delete('/{reason}', 'destroy')->name('destroy');
+        });
     Route::get('/users', [AdminUserController::class, 'index'])->name('admin.users.index');
     Route::get('/storefronts', [AdminStorefrontController::class, 'index'])->name('admin.storefronts.index');
     Route::get('/storefronts/create', [AdminStorefrontController::class, 'create'])->name('admin.storefronts.create');
@@ -142,6 +169,7 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::patch('/users/{user}/toggle-active', [AdminUserController::class, 'toggleActive'])->name('admin.users.toggle-active');
     Route::patch('/users/{user}/toggle-role', [AdminUserController::class, 'toggleRole'])->name('admin.users.toggle-role');
     Route::patch('/users/{user}/toggle-listing-permission', [AdminUserController::class, 'toggleListingPermission'])->name('admin.users.toggle-listing-permission');
+    Route::patch('/users/{user}/toggle-attribute-delete-permission', [AdminUserController::class, 'toggleAttributeDeletePermission'])->name('admin.users.toggle-attribute-delete-permission');
     Route::get('/reports', [AdminReportController::class, 'index'])->name('admin.reports.index');
     Route::patch('/reports/{report}/status', [AdminReportController::class, 'updateStatus'])->name('admin.reports.status');
     Route::get('/brands', [AdminBrandController::class, 'index'])->name('admin.brands.index');
@@ -172,6 +200,7 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::delete('/attributes/{attribute}/option-restrictions/{optionRestriction}', [AdminAttributeController::class, 'destroyOptionRestriction'])->name('admin.attributes.option-restrictions.destroy');
     Route::patch('/attributes/{attribute}', [AdminAttributeController::class, 'update'])->name('admin.attributes.update');
     Route::patch('/attributes/{attribute}/toggle', [AdminAttributeController::class, 'toggle'])->name('admin.attributes.toggle');
+    Route::delete('/attributes/{attribute}', [AdminAttributeController::class, 'destroy'])->name('admin.attributes.destroy');
     Route::get('/settings', [SettingsController::class, 'edit'])->name('admin.settings.edit');
     Route::put('/settings', [SettingsController::class, 'update'])->name('admin.settings.update');
     Route::get('/notifications', [AdminNotificationController::class, 'index'])->name('admin.notifications.index');

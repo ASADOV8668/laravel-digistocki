@@ -37,12 +37,28 @@ class User extends Authenticatable implements HasMedia
         'password',
         'password_set_at',
         'can_post_listings',
+        'can_delete_attributes',
         'listing_import_parser_id',
     ];
 
     public function isAdmin(): bool
     {
-        return ($this->role ?? 'user') === 'admin';
+        return in_array($this->role ?? 'user', ['admin', 'super_admin', 'technical_admin'], true);
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return in_array($this->role ?? 'user', ['admin', 'super_admin'], true);
+    }
+
+    public function isTechnicalAdmin(): bool
+    {
+        return ($this->role ?? 'user') === 'technical_admin';
+    }
+
+    public function canDeleteAttributes(): bool
+    {
+        return $this->isSuperAdmin() || ($this->isTechnicalAdmin() && (bool) $this->can_delete_attributes);
     }
 
     public function isUser(): bool
@@ -106,7 +122,9 @@ class User extends Authenticatable implements HasMedia
             'email_verified_at' => 'datetime',
             'mobile_verified_at' => 'datetime',
             'is_active' => 'boolean',
+            'support_operator' => 'boolean',
             'can_post_listings' => 'boolean',
+            'can_delete_attributes' => 'boolean',
             'password' => 'hashed',
             'password_set_at' => 'datetime',
         ];

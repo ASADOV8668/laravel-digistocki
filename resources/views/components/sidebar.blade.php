@@ -1,8 +1,8 @@
 @props(['unreadNotifications' => 0, 'unreadChats' => 0])
 @php($siteTitle = app(\App\Services\SystemOptions::class)->get('site_title'))
 
-<aside id="public-sidebar" data-drawer-backdrop="true" data-drawer-placement="left" role="dialog" aria-modal="true"
-    class="fixed left-0 top-0 z-50 h-screen w-80 max-w-[85vw] -translate-x-full overflow-y-auto bg-white p-5 shadow-2xl transition-transform focus:outline-none dark:bg-slate-900"
+<aside id="public-sidebar" data-drawer-backdrop="true" data-drawer-placement="right" role="dialog" aria-modal="true"
+    class="fixed right-0 top-0 z-50 h-screen w-80 max-w-[85vw] translate-x-full overflow-y-auto bg-white p-5 shadow-2xl transition-transform focus:outline-none dark:bg-slate-900"
     tabindex="-1" aria-labelledby="public-sidebar-title">
     <div class="mb-7 flex items-center justify-between">
         <h2 id="public-sidebar-title" class="sr-only">منوی اصلی</h2>
@@ -50,49 +50,29 @@
                     class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-arrow-down-tray
                         class="h-5 w-5" /> ایمپورت آگهی</a>
             @endif
-            <a href="{{ route('notifications.index') }}"
-                class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-bell
-                    class="h-5 w-5" /> اعلان‌ها @if ($unreadNotifications)
-                    <span data-unread-notifications-badge
-                        class="mr-auto rounded-full bg-primary px-2 py-0.5 text-[10px] font-black text-white">{{ $unreadNotifications }}</span>
-                @endif
-            </a>
-            <a href="{{ route('chats.index') }}"
-                class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10">
-                <span class="relative"><x-heroicon-o-chat-bubble-left-right class="h-5 w-5" />
-                    @if ($unreadChats)
-                        <span class="absolute -right-3 -top-3 min-w-5 rounded-full bg-error px-1.5 py-0.5 text-center text-[9px] font-black text-white">
-                            {{ \App\Support\PersianNumber::digits($unreadChats > 99 ? '+99' : $unreadChats) }}
-                        </span>
-                    @endif
-                </span>
-                چت‌ها
-            </a>
             <a href="{{ route('reports.index') }}"
                 class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-flag
                     class="h-5 w-5" /> گزارش‌های من</a>
-            <a href="{{ route('storefront.edit') }}"
-                class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-building-storefront
-                    class="h-5 w-5" />
-                {{ auth()->user()->storefront?->isApproved() ? 'فروشگاه من' : 'درخواست پنل فروشگاهی' }}</a>
+            @unless (auth()->user()->storefront?->isApproved())
+                <a href="{{ route('storefront.edit') }}"
+                    class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-building-storefront
+                        class="h-5 w-5" /> درخواست پنل فروشگاهی</a>
+            @endunless
         @endauth
-        <a href="{{ auth()->check() ? route('favorites.index') : route('login') }}"
-            class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-heart
-                class="h-5 w-5" /> علاقه‌مندی‌ها</a>
         <a href="{{ url('/profile') }}"
             class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-user-circle
                 class="h-5 w-5" /> پروفایل</a>
         <a href="{{ route('support.index') }}"
             class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-chat-bubble-left-right
-                class="h-5 w-5" /> ارتباط با پشتیبانی</a>
+                class="h-5 w-5" /> راهنما و پشتیبانی</a>
+        @if (auth()->user()?->support_operator && !auth()->user()->isAdmin() && auth()->user()->can('workQueue', \App\Models\Support\Ticket::class))
+            <a href="{{ route('admin.support.tickets.index') }}"
+                class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary dark:text-slate-100">
+                <x-heroicon-o-lifebuoy class="h-5 w-5" /> تیکت‌های واگذارشده
+            </a>
+        @endif
 
         @auth
-            <button type="button" data-theme-toggle aria-pressed="false" aria-label="فعال‌کردن حالت شب"
-                class="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-right text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10">
-                <x-heroicon-o-moon data-theme-icon-light class="h-5 w-5" />
-                <x-heroicon-o-sun data-theme-icon-dark class="hidden h-5 w-5" />
-                <span data-theme-label>حالت شب</span>
-            </button>
             @if (auth()->user()->isAdmin())
                 <div class="my-3 border-t border-slate-100"></div>
                 <a href="{{ route('admin.dashboard') }}"

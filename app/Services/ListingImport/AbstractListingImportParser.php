@@ -39,6 +39,39 @@ abstract class AbstractListingImportParser implements ListingImportParser
         '🍒' => 'قرمز', '🔴' => 'قرمز', '❤️' => 'قرمز',
     ];
 
+    private const COLOR_NAMES = [
+        'blue' => 'آبی', 'black' => 'مشکی', 'white' => 'سفید', 'green' => 'سبز',
+        'pink' => 'صورتی', 'orange' => 'نارنجی', 'purple' => 'بنفش', 'yellow' => 'زرد',
+        'red' => 'قرمز', 'gray' => 'خاکستری', 'grey' => 'خاکستری', 'brown' => 'قهوه‌ای',
+    ];
+
+    /** @param list<string> $options */
+    public static function matchColorOption(string $color, array $options): ?string
+    {
+        if (in_array($color, $options, true)) {
+            return $color;
+        }
+
+        $matches = [];
+        foreach ($options as $option) {
+            $name = Str::lower(trim($option));
+            if ((self::COLOR_NAMES[$name] ?? $name) === $color) {
+                return $option;
+            }
+
+            $words = preg_split('/[^\p{L}\p{M}]+/u', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $families = array_unique(array_intersect(
+                array_map(fn (string $word): string => self::COLOR_NAMES[$word] ?? $word, $words),
+                self::COLOR_NAMES,
+            ));
+            if (count($families) === 1 && in_array($color, $families, true)) {
+                $matches[] = $option;
+            }
+        }
+
+        return count($matches) === 1 ? $matches[0] : null;
+    }
+
     protected function clean(string $text): string
     {
         $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -269,8 +302,7 @@ abstract class AbstractListingImportParser implements ListingImportParser
             }
         }
 
-        $map = ['blue' => 'آبی', 'black' => 'مشکی', 'white' => 'سفید', 'green' => 'سبز', 'pink' => 'صورتی', 'orange' => 'نارنجی', 'purple' => 'بنفش', 'yellow' => 'زرد', 'red' => 'قرمز', 'gray' => 'خاکستری', 'grey' => 'خاکستری', 'brown' => 'قهوه‌ای'];
-        foreach ($map as $needle => $label) {
+        foreach (self::COLOR_NAMES as $needle => $label) {
             if (stripos($value, $needle) !== false) {
                 return $label;
             }

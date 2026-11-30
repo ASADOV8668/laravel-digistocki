@@ -4,9 +4,12 @@ namespace App\Services;
 
 use App\Enums\ListingStatus;
 use App\Models\Listing;
+use App\Models\ListingRejectionReason;
 use App\Models\SellerStore;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ListingRules
 {
@@ -76,11 +79,26 @@ class ListingRules
         return in_array($listing->status, [ListingStatus::Pending, ListingStatus::Rejected], true);
     }
 
-    public function reject(Listing $listing, string $reason): Listing
+    public function reject(Listing $listing, ?string $reason, ?User $actor = null, array $reasonIds = [], ?string $expectedStatus = null, bool $allowManualOverride = false): Listing
     {
-        $listing->forceFill(['status' => ListingStatus::Rejected, 'rejection_reason' => $reason])->save();
+        return DB::transaction(function () use ($listing, $reason, $actor, $reasonIds, $expectedStatus, $allowManualOverride) {
+            $current = Listing::query()->lockForUpdate()->findOrFail($listing->id);
+            $canReject = $allowManualOverride ? $current->status !== ListingStatus::Rejected : $this->canReject($current);
+            abort_unless($canReject && ($expectedStatus ?? $listing->status->value) === $current->status->value,
+                422, 'وضعیت آگهی تغییر کرده است. صفحه را دوباره بارگذاری کنید.');
 
-        return $listing->refresh();
+            $options = ListingRejectionReason::query()->whereKey($reasonIds)->where('active', true)
+                ->orderBy('id')->lockForUpdate()->get();
+            if ($options->count() !== count($reasonIds)) {
+                throw ValidationException::withMessages(['reason_ids' => 'یک یا چند دلیل انتخابی دیگر فعال نیست.']);
+            }
+
+            $current->forceFill(['status' => ListingStatus::Rejected, 'rejection_reason' => $reason])->save();
+            $decision = $current->rejections()->create(['admin_id' => $actor?->id, 'admin_name' => $actor?->name ?? 'سامانه', 'note' => $reason]);
+            $decision->reasons()->attach($options->mapWithKeys(fn ($option) => [$option->id => ['title' => $option->title]])->all());
+
+            return $current->setRelation('latestRejection', $decision->load('reasons'));
+        }, 3);
     }
 
     public function canReject(Listing $listing): bool

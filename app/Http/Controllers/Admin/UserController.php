@@ -27,12 +27,12 @@ class UserController extends Controller
 
     public function update(UpdateUserRequest $request, User $user)
     {
-        abort_if($request->user()->is($user) && $request->input('role') !== 'admin', 422, 'نقش حساب خودتان را نمی‌توانید حذف کنید.');
+        abort_if($request->user()->is($user) && ! in_array($request->input('role'), ['admin', 'super_admin', 'technical_admin'], true), 422, 'نقش حساب خودتان را نمی‌توانید حذف کنید.');
         abort_if($request->user()->is($user) && ! $request->boolean('is_active'), 422, 'حساب خودتان را نمی‌توانید غیرفعال کنید.');
         abort_if($user->isAdmin() && $request->input('role') !== 'admin' && User::query()->where('role', 'admin')->count() <= 1, 422, 'حداقل یک مدیر باید در سیستم باقی بماند.');
 
         $validated = $request->validated();
-        $data = collect($validated)->except(['password', 'role', 'is_active', 'can_post_listings'])->all();
+        $data = collect($validated)->except(['password', 'role', 'is_active', 'can_post_listings', 'can_delete_attributes'])->all();
         if (! empty($validated['password'])) {
             $data['password'] = $validated['password'];
             $data['password_set_at'] = now();
@@ -42,6 +42,7 @@ class UserController extends Controller
             'role' => $validated['role'],
             'is_active' => (bool) ($validated['is_active'] ?? false),
             'can_post_listings' => (bool) ($validated['can_post_listings'] ?? false),
+            'can_delete_attributes' => $request->user()->isSuperAdmin() && $validated['role'] === 'technical_admin' && (bool) ($validated['can_delete_attributes'] ?? false),
             'listing_import_parser_id' => $validated['listing_import_parser_id'] ?? null,
         ])->save();
 
@@ -92,6 +93,7 @@ class UserController extends Controller
             'role' => $validated['role'],
             'is_active' => (bool) ($validated['is_active'] ?? false),
             'can_post_listings' => (bool) ($validated['can_post_listings'] ?? false),
+            'can_delete_attributes' => $request->user()->isSuperAdmin() && $validated['role'] === 'technical_admin' && (bool) ($validated['can_delete_attributes'] ?? false),
             'listing_import_parser_id' => $validated['listing_import_parser_id'] ?? null,
             'mobile_verified_at' => now(),
         ])->save();
@@ -104,7 +106,7 @@ class UserController extends Controller
         $perPage = $this->adminPerPage($request);
         $perPageOptions = $this->adminPerPageOptions();
         $role = $request->input('role');
-        $role = is_string($role) && in_array($role, ['user', 'admin'], true) ? $role : null;
+        $role = is_string($role) && in_array($role, ['user', 'admin', 'super_admin', 'technical_admin'], true) ? $role : null;
 
         $userStats = [
             'total' => User::query()->count(),
@@ -166,6 +168,21 @@ class UserController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message, 'can_post_listings' => $user->can_post_listings]);
+        }
+
+        return back()->with('status', $message);
+    }
+
+    public function toggleAttributeDeletePermission(Request $request, User $user): RedirectResponse|JsonResponse
+    {
+        abort_unless($request->user()->isSuperAdmin(), 403);
+        abort_if(! $user->isTechnicalAdmin(), 422, 'این دسترسی فقط برای مدیر فنی قابل تنظیم است.');
+
+        $user->forceFill(['can_delete_attributes' => ! $user->can_delete_attributes])->save();
+        $message = $user->can_delete_attributes ? 'دسترسی حذف ویژگی برای مدیر فنی فعال شد.' : 'دسترسی حذف ویژگی برای مدیر فنی غیرفعال شد.';
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message, 'can_delete_attributes' => $user->can_delete_attributes]);
         }
 
         return back()->with('status', $message);

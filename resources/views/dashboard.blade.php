@@ -215,6 +215,7 @@
                             </div>
                         </div>
                     </div>
+                    @include('components.listing-rejection')
                     <div class="mt-4 flex flex-wrap gap-2">
                         @if (in_array($listing->status->value, ['pending', 'rejected', 'approved'], true))
                             <a href="{{ route('listings.edit', $listing) }}"
