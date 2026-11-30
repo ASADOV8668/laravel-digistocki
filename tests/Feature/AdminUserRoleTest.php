@@ -63,9 +63,9 @@ class AdminUserRoleTest extends TestCase
         $data = ['name' => 'نام جدید', 'mobile' => $user->mobile, 'role' => 'accounting', 'is_active' => true];
 
         $this->actingAs($admin)->put(route('admin.users.update', $user), $data)->assertForbidden();
-        $this->put(route('admin.users.update', $user), [...$data, 'role' => 'technical'])->assertRedirect();
+        $this->actingAs($admin)->put(route('admin.users.update', $user), [...$data, 'role' => 'technical'])->assertRedirect();
         $this->assertSame('technical', $user->fresh()->administrationRole());
         $this->assertSame('نام جدید', $user->fresh()->name);
-        $this->actingAs($user->fresh())->get(route('admin.dashboard'))->assertForbidden();
+        $this->actingAs($user->fresh())->get(route('admin.dashboard'))->assertOk();
     }
 }
