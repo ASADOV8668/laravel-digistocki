@@ -139,7 +139,7 @@
                                     <div class="flex min-w-[330px] flex-wrap justify-end gap-2"><a
                                             href="{{ route('admin.storefronts.edit', $user) }}"
                                             class="rounded-lg bg-primary/10 px-3 py-2 text-xs font-bold text-primary transition hover:bg-primary/20">فروشگاه</a>
-                                        @unless ($user->isSeniorAdmin())
+                                        @if (! $user->isSeniorAdmin() && ($user->administrationRole() === 'user' || auth()->user()->isSeniorAdmin()))
                                             <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}">
                                                 @csrf @method('PATCH')<button
                                                     class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-200">{{ $user->is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی' }}</button>
@@ -179,7 +179,7 @@
                                                     دارای آگهی
                                                 </span>
                                             @endif
-                                        @endunless
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

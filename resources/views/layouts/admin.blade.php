@@ -75,6 +75,7 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                     <p x-show="!sidebarCollapsed"
                         class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">مدیریت
                         محتوا</p>
+                    @if (auth()->user()->canAccessAdminArea('listings'))
                     <a href="{{ route('admin.listings.index') }}" title="آگهی‌ها"
                         class="menu-item group {{ request()->routeIs('admin.listings.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
@@ -82,6 +83,8 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.listings.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">آگهی‌ها</span>
                     </a>
+                    @endif
+                    @if (auth()->user()->canAccessAdminArea('media'))
                     <a href="{{ route('admin.media.index') }}" title="رسانه‌ها"
                         class="menu-item group {{ request()->routeIs('admin.media.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
@@ -89,6 +92,8 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.media.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">رسانه‌ها</span>
                     </a>
+                    @endif
+                    @if (auth()->user()->canAccessAdminArea('listing-imports'))
                     <a href="{{ route('admin.listing-imports.index') }}" title="ایمپورت آگهی"
                         class="menu-item group {{ request()->routeIs('admin.listing-imports.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
@@ -96,6 +101,8 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.listing-imports.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">ایمپورت آگهی</span>
                     </a>
+                    @endif
+                    @if (auth()->user()->canAccessAdminArea('users'))
                     <a href="{{ route('admin.users.index') }}" title="کاربران"
                         class="menu-item group {{ request()->routeIs('admin.users.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
@@ -103,6 +110,17 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.users.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">کاربران</span>
                     </a>
+                    @endif
+                    @if (auth()->user()->isSeniorAdmin())
+                        <a href="{{ route('admin.roles.index') }}" title="تعریف نقش کاربران"
+                            @if (request()->routeIs('admin.roles.*')) aria-current="page" @endif
+                            class="menu-item group {{ request()->routeIs('admin.roles.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
+                            :class="sidebarCollapsed ? 'justify-center' : 'mr-4'">
+                            <x-heroicon-o-key class="h-5 w-5 shrink-0" />
+                            <span x-show="!sidebarCollapsed">تعریف نقش کاربران</span>
+                        </a>
+                    @endif
+                    @if (auth()->user()->canAccessAdminArea('storefronts'))
                     <a href="{{ route('admin.storefronts.index') }}" title="فروشگاه‌ها"
                         class="menu-item group {{ request()->routeIs('admin.storefronts.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
@@ -110,6 +128,8 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.storefronts.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">فروشگاه‌ها</span>
                     </a>
+                    @endif
+                    @if (auth()->user()->canAccessAdminArea('locations'))
                     <a href="{{ route('admin.locations.index') }}" title="استان‌ها و شهرها"
                         class="menu-item group {{ request()->routeIs('admin.locations.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''"
@@ -118,6 +138,8 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.locations.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">استان‌ها و شهرها</span>
                     </a>
+                    @endif
+                    @if (auth()->user()->canAccessAdminArea('reports'))
                     <a href="{{ route('admin.reports.index') }}" title="گزارش‌ها"
                         class="menu-item group {{ request()->routeIs('admin.reports.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
@@ -125,10 +147,12 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.reports.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">گزارش‌ها</span>
                     </a>
+                    @endif
 
                     <p x-show="!sidebarCollapsed"
                         class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">کاتالوگ
                     </p>
+                    @if (auth()->user()->canAccessAdminArea('catalog'))
                     @foreach (\App\Models\PhoneModel::DEVICE_TYPES as $type => $label)
                         @php($catalogActive = request()->routeIs('admin.brands.*', 'admin.phone-series.*', 'admin.phone-models.*') && ($deviceType ?? $brand->device_type ?? 'mobile') === $type)
                         <a href="{{ route('admin.brands.index', ['device_type' => $type]) }}" title="کاتالوگ {{ $label }}"
@@ -146,10 +170,12 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.attributes.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">ویژگی‌های محصول</span>
                     </a>
+                    @endif
 
                     <p x-show="!sidebarCollapsed"
                         class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">سیستم
                     </p>
+                    @if (auth()->user()->canAccessAdminArea('settings'))
                     <a href="{{ route('admin.settings.edit') }}" title="تنظیمات"
                         class="menu-item group {{ request()->routeIs('admin.settings.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
@@ -157,6 +183,7 @@ $watch('desktopSidebarCollapsed', value => localStorage.setItem('admin-sidebar-c
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.settings.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">تنظیمات</span>
                     </a>
+                    @endif
                     <a href="{{ route('home') }}" title="مشاهده سایت" class="menu-item group menu-item-inactive"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
                         <x-heroicon-o-arrow-top-right-on-square class="menu-item-icon-inactive h-5 w-5 shrink-0" />
