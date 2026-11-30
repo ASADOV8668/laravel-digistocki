@@ -49,7 +49,11 @@ class User extends Authenticatable implements HasMedia
 
     public function administrationRole(): string
     {
-        return $this->isAdmin() ? 'admin' : ($this->department_role ?? 'user');
+        return match ($this->role ?? 'user') {
+            'admin', 'super_admin' => 'admin',
+            'technical_admin' => 'technical',
+            default => $this->department_role ?? 'user',
+        };
     }
 
     public static function attributesForAdministrationRole(string $role): array
@@ -62,12 +66,19 @@ class User extends Authenticatable implements HasMedia
 
     public function isAdmin(): bool
     {
-        return ($this->role ?? 'user') === 'admin';
+        return in_array($this->role ?? 'user', ['admin', 'super_admin'], true);
     }
 
     public function isSeniorAdmin(): bool
     {
-        return $this->isAdmin() && $this->is_senior_admin;
+        return ($this->role ?? 'user') === 'super_admin'
+            || (($this->role ?? 'user') === 'admin' && $this->is_senior_admin);
+    }
+
+    public function isTechnicalAdmin(): bool
+    {
+        return ($this->role ?? 'user') === 'technical_admin'
+            || $this->department_role === 'technical';
     }
 
     public function canAccessAdminArea(string $area): bool
