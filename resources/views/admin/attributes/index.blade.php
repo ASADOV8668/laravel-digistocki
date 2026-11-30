@@ -135,7 +135,7 @@
                                             </div>
                                             <div class="flex items-center justify-between gap-3">
                                                 <label class="text-[11px] font-bold text-slate-600">گزینه‌ها</label>
-                                                @if ($attribute->supportsOptionRestrictions())
+                                                @if ($attribute->supportsCustomOptions())
                                                     <a href="{{ route('admin.attributes.option-restrictions.index', $attribute) }}"
                                                         class="inline-flex items-center gap-1 text-[11px] font-bold text-accent hover:underline">
                                                         <x-heroicon-o-funnel class="h-4 w-4" />

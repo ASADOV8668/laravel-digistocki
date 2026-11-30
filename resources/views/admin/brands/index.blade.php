@@ -13,11 +13,7 @@
         <form method="GET" action="{{ route('admin.brands.index') }}"
             class="admin-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
             <input type="hidden" name="device_type" value="{{ $deviceType }}">
-            <div class="relative flex-1"><x-heroicon-o-magnifying-glass
-                    class="pointer-events-none absolute right-3 top-2.5 h-5 w-5 text-slate-400" /><input name="q"
-                    value="{{ request('q') }}" placeholder="جستجوی نام فارسی یا انگلیسی برند"
-                    class="w-full rounded-xl border-slate-200 py-2.5 pr-10 text-sm focus:border-accent focus:ring-accent">
-            </div>
+            @include('admin.catalog._search', ['placeholder' => 'جستجوی نام فارسی یا انگلیسی برند'])
             <div class="flex gap-2"><button
                     class="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-accent">جستجو</button>
                 @if (request('q'))

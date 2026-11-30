@@ -6,6 +6,7 @@ use App\Models\Attribute;
 use App\Models\Brand;
 use App\Models\Listing;
 use App\Models\PhoneModel;
+use App\Services\DefaultListingImage;
 use App\Services\ListingAttributeValidator;
 use App\Services\ListingRules;
 use App\Services\SystemOptions;
@@ -80,7 +81,8 @@ class StoreListingRequest extends FormRequest
                 ->whereKey($this->integer('clone'))
                 ->whereHas('images')
                 ->exists();
-        if (! $this->user()?->isAdmin() && $store?->province_id && $store?->city_id && ! $cloneHasImages && $mediaCount === 0) {
+        if (! $this->user()?->isAdmin() && $store?->province_id && $store?->city_id && ! $cloneHasImages && $mediaCount === 0
+            && ! $this->hasGalleryImage()) {
             $imageRules = ['required', 'array', 'min:1', 'max:'.app(SystemOptions::class)->maxImageUploadCount()];
         }
         if ($this->boolean('camera_listing')) {
@@ -115,6 +117,17 @@ class StoreListingRequest extends FormRequest
             'media_ids.*' => ['integer', 'distinct', 'exists:media,id'],
             'media_primary_id' => ['nullable', 'integer', 'min:1'],
         ];
+    }
+
+    private function hasGalleryImage(): bool
+    {
+        $model = PhoneModel::query()->find($this->integer('phone_model_id'));
+        $colorId = Attribute::query()->where('slug', 'color')->value('id');
+        $attributes = (array) $this->input('attributes', []);
+        $color = $colorId ? ($attributes[$colorId] ?? null) : null;
+
+        return $model && app(DefaultListingImage::class)
+            ->forModel($model->id, $model->slug, is_string($color) ? $color : null) !== null;
     }
 
     protected function withValidator(Validator $validator): void

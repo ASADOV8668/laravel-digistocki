@@ -13,6 +13,26 @@ use Throwable;
 
 class ImageService
 {
+    public function encodeGalleryImage(UploadedFile $file): string
+    {
+        try {
+            $manager = new ImageManager($this->hasImagick() ? new ImagickDriver : new Driver, autoOrientation: false, decodeAnimation: false);
+            $image = $manager->read($file->getRealPath())->scaleDown(width: DefaultListingImage::SIZE, height: DefaultListingImage::SIZE)
+                ->orient()->pad(DefaultListingImage::SIZE, DefaultListingImage::SIZE, background: '#ffffff');
+
+            foreach ([85, 75, 65, 55, 45, 35, 25, 15, 5] as $quality) {
+                $encoded = (string) $image->toWebp(quality: $quality, strip: true);
+                if (strlen($encoded) <= DefaultListingImage::MAX_BYTES) {
+                    return $encoded;
+                }
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        throw \Illuminate\Validation\ValidationException::withMessages(['image' => 'تبدیل تصویر به WebP در اندازه و حجم گالری انجام نشد.']);
+    }
+
     public function store(UploadedFile $file, string $directory, bool $withThumbnail = true): array
     {
         $name = (string) Str::uuid();

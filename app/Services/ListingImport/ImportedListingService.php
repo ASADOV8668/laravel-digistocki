@@ -60,10 +60,11 @@ class ImportedListingService
                     $media = $mediaService->createFromUpload($user, $upload, $imageService);
                     $createdMedia = $media;
                 }
-                if (! $media instanceof Media) {
-                    throw new \RuntimeException('برای هر ردیف حداقل یک تصویر انتخاب کنید.');
+                if ($media instanceof Media) {
+                    $mediaService->attachToListing($listing, $media, true, 0);
+                } elseif ($mediaId) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['media_ids' => 'تصویر انتخاب‌شده در رسانه‌های حساب شما پیدا نشد.']);
                 }
-                $mediaService->attachToListing($listing, $media, true, 0);
 
                 return $listing;
             });

@@ -1,3 +1,11 @@
+window.matchCityOptions = (cities, query) => {
+    const normalize = (text) => String(text).trim().replace(/[يى]/g, 'ی').replace(/ك/g, 'ک')
+        .replace(/آ/g, 'ا').replace(/[\s\u200c]+/g, '');
+    const term = normalize(query);
+
+    return term ? cities.filter((city) => normalize(city.name).includes(term)) : cities;
+};
+
 window.storefrontLocation = (citiesEndpoint, initialProvinceId = '', initialCityId = '') => ({
     citiesEndpoint,
     provinceId: initialProvinceId || '',

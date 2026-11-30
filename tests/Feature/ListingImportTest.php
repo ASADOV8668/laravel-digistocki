@@ -81,7 +81,9 @@ class ListingImportTest extends TestCase
         $this->actingAs($user)->get(route('listings.import.create'))->assertForbidden();
     }
 
-    public function test_supported_preview_rows_can_be_created_with_an_uploaded_image(): void
+    #[\PHPUnit\Framework\Attributes\TestWith([true])]
+    #[\PHPUnit\Framework\Attributes\TestWith([false])]
+    public function test_supported_preview_rows_can_be_created_with_or_without_an_uploaded_image(bool $withImage): void
     {
         Storage::fake('public');
         $this->seed(CatalogSeeder::class);
@@ -113,11 +115,11 @@ class ListingImportTest extends TestCase
                 'color' => 'آبی',
                 'description' => 'واردشده از موجودی فروشگاه',
             ]],
-            'uploads' => [UploadedFile::fake()->create('phone.webp', 100, 'image/webp')],
+            ...($withImage ? ['uploads' => [UploadedFile::fake()->create('phone.webp', 100, 'image/webp')]] : []),
         ])->assertRedirect(route('dashboard'));
 
         $this->assertDatabaseHas('listings', ['user_id' => $user->id, 'price' => 165000000]);
-        $this->assertDatabaseCount('listing_images', 1);
+        $this->assertDatabaseCount('listing_images', $withImage ? 1 : 0);
     }
 
     public function test_preview_prefills_latest_primary_media_for_the_same_user_and_model(): void

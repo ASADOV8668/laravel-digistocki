@@ -20,11 +20,12 @@
                     </label>
                 </div>
                 @if ($attribute->supportsCustomOptions())
+                    @php($currentOptions = $model ? $attribute->optionsForModel($model->id) : [])
                     <label x-show="attached" class="block text-xs text-slate-600">
                         گزینه‌های اختصاصی {{ $attribute->name }}
                         <input name="attribute_options[{{ $attribute->id }}]" type="text" maxlength="2000"
-                            value="{{ implode('، ', $settings?->custom_options ?? []) }}"
-                            placeholder="با کاما جدا کنید. خالی یعنی استفاده از گزینه‌های کاتالوگ."
+                            value="{{ implode('، ', $currentOptions) }}"
+                            placeholder="گزینه‌ها را با کاما جدا کنید."
                             class="mt-1 w-full rounded-lg border-slate-200 text-xs focus:border-accent focus:ring-accent">
                     </label>
                 @endif
