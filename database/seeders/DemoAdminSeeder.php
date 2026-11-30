@@ -23,7 +23,7 @@ class DemoAdminSeeder extends Seeder
             'mobile' => '09118112618',
             'email' => 'farshid.nemati@gmail.com',
             'password' => Hash::make('5p64g49'),
-            'role' => 'admin',
+            'role' => 'super_admin',
             'is_active' => true,
         ])->save();
     }

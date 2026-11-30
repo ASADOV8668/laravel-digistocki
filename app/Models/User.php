@@ -51,6 +51,25 @@ class User extends Authenticatable implements HasMedia
         return in_array($this->role ?? 'user', ['admin', 'super_admin'], true);
     }
 
+    /**
+     * Senior administrators retain access to every administrative module.
+     * The legacy `admin` role is intentionally treated as senior for
+     * backwards compatibility with existing installations.
+     */
+    public function isSeniorAdmin(): bool
+    {
+        return $this->isSuperAdmin();
+    }
+
+    public function administrationRole(): ?string
+    {
+        return match ($this->role ?? 'user') {
+            'admin', 'super_admin' => 'admin',
+            'technical_admin' => 'technical',
+            default => null,
+        };
+    }
+
     public function isTechnicalAdmin(): bool
     {
         return ($this->role ?? 'user') === 'technical_admin';
