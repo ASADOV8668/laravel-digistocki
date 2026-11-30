@@ -29,7 +29,13 @@ class UserController extends Controller
         abort_if($user->isSeniorAdmin(), 403);
         abort_if($request->user()->is($user) && $request->input('role') !== 'admin', 422, 'نقش حساب خودتان را نمی‌توانید حذف کنید.');
         abort_if($request->user()->is($user) && ! $request->boolean('is_active'), 422, 'حساب خودتان را نمی‌توانید غیرفعال کنید.');
-        abort_if($user->isAdmin() && $request->input('role') !== 'admin' && User::query()->where('role', 'admin')->count() <= 1, 422, 'حداقل یک مدیر باید در سیستم باقی بماند.');
+        abort_if(
+            $user->isSuperAdmin()
+            && ! in_array($request->input('role'), ['admin', 'super_admin'], true)
+            && User::query()->whereIn('role', ['admin', 'super_admin'])->count() <= 1,
+            422,
+            'حداقل یک مدیر ارشد باید در سیستم باقی بماند.'
+        );
 
         $validated = $request->validated();
         abort_unless($validated['role'] === $user->administrationRole() || $request->user()->isSeniorAdmin(), 403);
