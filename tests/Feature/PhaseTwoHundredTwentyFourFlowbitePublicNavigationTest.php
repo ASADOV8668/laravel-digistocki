@@ -12,10 +12,10 @@ class PhaseTwoHundredTwentyFourFlowbitePublicNavigationTest extends TestCase
         $topBar = file_get_contents(resource_path('views/components/top-bar.blade.php'));
         $bottomNav = file_get_contents(resource_path('views/components/bottom-nav.blade.php'));
 
-        $this->assertStringContainsString('data-drawer-placement="left"', $sidebar);
+        $this->assertStringContainsString('data-drawer-placement="right"', $sidebar);
         $this->assertStringContainsString('role="dialog"', $sidebar);
         $this->assertStringContainsString('aria-modal="true"', $sidebar);
-        $this->assertStringContainsString('data-drawer-placement="left"', $topBar);
+        $this->assertStringContainsString('data-drawer-placement="right"', $topBar);
         $this->assertStringContainsString('aria-current="page"', $bottomNav);
         $this->assertStringContainsString('focus:ring-4 focus:ring-primary/20', $bottomNav);
     }

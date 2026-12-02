@@ -40,8 +40,9 @@ class NotificationTopBarTest extends TestCase
 
         $response->assertOk()
             ->assertSee('اعلان‌ها', false)
+            ->assertSee('data-notifications-button', false)
             ->assertSee('اعلان خوانده‌نشده', false)
-            ->assertSee('1', false)
+            ->assertSee('۱', false)
             ->assertDontSee('aria-label="بازگشت"', false);
     }
 
