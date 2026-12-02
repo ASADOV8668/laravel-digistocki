@@ -4,7 +4,7 @@
     </x-slot>
 
     <div class="space-y-5">
-        <p class="text-sm text-slate-600 dark:text-slate-300">پیش‌نمایش سهمیه، تعداد آگهی‌های منتشرشدهٔ فعلی فروشگاه را با سقف هر بسته مقایسه می‌کند. اجرای محدودیت و محاسبهٔ مصرف سهمیه در مرحلهٔ بعد فعال می‌شود.</p>
+        <p class="text-sm text-slate-600 dark:text-slate-300">بسته‌ها دارای قیمت، نوع، اعتبار، امکانات تبلیغاتی و سهمیه قابل ردیابی هستند.</p>
         @if (session('status'))
             <p role="status" class="rounded-xl bg-green-50 p-3 text-green-800">{{ session('status') }}</p>
         @endif
@@ -23,11 +23,17 @@
                 <label class="block text-sm">نام بسته
                     <input name="name" value="{{ old('name') }}" required maxlength="120" class="public-input mt-1 w-full">
                 </label>
+                <label class="block text-sm">کد بسته<input name="code" value="{{ old('code') }}" maxlength="80" class="public-input mt-1 w-full" dir="ltr"></label>
+                <label class="block text-sm">توضیحات<textarea name="description" class="public-input mt-1 w-full">{{ old('description') }}</textarea></label>
                 @foreach (['publication_quota' => ['سهمیهٔ کل انتشار', 1000000], 'active_listing_limit' => ['سقف آگهی فعال هم‌زمان', 1000000], 'duration_days' => ['مدت اعتبار به روز', 3650]] as $name => [$label, $max])
                     <label class="block text-sm">{{ $label }}
                         <input name="{{ $name }}" value="{{ old($name) }}" type="number" min="1" max="{{ $max }}" required dir="ltr" class="public-input mt-1 w-full">
                     </label>
                 @endforeach
+                <div class="grid grid-cols-2 gap-3"><label class="block text-sm">قیمت اصلی<input name="price_toman" type="number" min="0" value="{{ old('price_toman', 0) }}" required class="public-input mt-1 w-full"></label><label class="block text-sm">قیمت فروش<input name="sale_price_toman" type="number" min="0" value="{{ old('sale_price_toman', 0) }}" required class="public-input mt-1 w-full"></label></div>
+                <label class="block text-sm">نوع بسته<select name="package_type" class="public-input mt-1 w-full"><option value="quantity">تعداد</option><option value="time">زمانی</option><option value="combined">ترکیبی</option><option value="professional">حرفه‌ای</option><option value="exclusive">اختصاصی</option></select></label>
+                <label class="block text-sm">دسته‌های مجاز<textarea name="allowed_categories" class="public-input mt-1 w-full" placeholder="شناسه یا نام دسته‌ها، هرکدام در یک خط"></textarea></label>
+                <label class="block text-sm">امکانات تبلیغاتی<textarea name="advertising_features" class="public-input mt-1 w-full" placeholder="امکانات همراه بسته"></textarea></label>
                 <button type="submit" class="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white">ثبت بسته</button>
             </form>
 
