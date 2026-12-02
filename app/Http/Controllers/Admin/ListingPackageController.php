@@ -37,10 +37,19 @@ class ListingPackageController extends Controller
         $this->authorizeListingArea($request);
         $package = $request->validate([
             'name' => ['required', 'string', 'max:120'],
+            'code' => ['nullable', 'string', 'max:80', 'unique:listing_packages,code'],
+            'description' => ['nullable', 'string', 'max:2000'],
             'publication_quota' => ['required', 'integer', 'between:1,1000000'],
             'active_listing_limit' => ['required', 'integer', 'between:1,1000000'],
             'duration_days' => ['required', 'integer', 'between:1,3650'],
+            'price_toman' => ['required', 'integer', 'min:0'],
+            'sale_price_toman' => ['required', 'integer', 'min:0'],
+            'package_type' => ['required', 'in:quantity,time,combined,professional,exclusive'],
+            'allowed_categories' => ['nullable', 'string', 'max:2000'],
+            'advertising_features' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        abort_if($package['sale_price_toman'] > $package['price_toman'], 422, 'قیمت فروش نمی‌تواند بیشتر از قیمت اصلی باشد.');
 
         DB::table('listing_packages')->insert($package + ['created_at' => now(), 'updated_at' => now()]);
 
@@ -61,9 +70,11 @@ class ListingPackageController extends Controller
 
         DB::table('store_listing_packages')->insert($data + [
             'publication_quota' => $package->publication_quota,
+            'consumed_publications' => 0,
             'active_listing_limit' => $package->active_listing_limit,
             'starts_at' => $now,
             'ends_at' => $now->copy()->addDays($package->duration_days),
+            'status' => 'active',
             'created_at' => $now,
             'updated_at' => $now,
         ]);
