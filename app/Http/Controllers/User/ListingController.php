@@ -390,6 +390,28 @@ class ListingController extends Controller
 
     public function index(Request $request)
     {
+        if ($request->has('compare')) {
+            $ids = $request->validate([
+                'compare' => ['required', 'array', 'size:2'],
+                'compare.*' => ['required', 'integer', 'min:1', 'distinct'],
+            ])['compare'];
+
+            $listings = Listing::query()
+                ->approved()
+                ->where(function (Builder $query): void {
+                    $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                })
+                ->where('is_user_disabled', false)
+                ->whereKey($ids)
+                ->with(['brand', 'phoneModel', 'primaryImage', 'city', 'attributeValues.attribute'])
+                ->get()
+                ->keyBy('id');
+
+            $listings = collect($ids)->map(fn ($id) => $listings->get($id))->filter()->values();
+
+            return view('listings.compare', compact('listings'));
+        }
+
         $selectedBrandId = $request->integer('brand_id');
         $selectedModelId = $request->integer('phone_model_id');
         $selectedModel = $request->integer('phone_model_id')
