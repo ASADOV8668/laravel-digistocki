@@ -100,11 +100,23 @@ Route::middleware(['auth', 'active'])->group(function () {
 
 Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function () {
     Route::get('/', DashboardController::class)->name('admin.dashboard');
+    Route::get('/locations', [\App\Http\Controllers\Admin\LocationController::class, 'index'])->name('admin.locations.index');
+    Route::post('/locations/provinces', [\App\Http\Controllers\Admin\LocationController::class, 'storeProvince'])->name('admin.locations.provinces.store');
+    Route::patch('/locations/provinces/{province}', [\App\Http\Controllers\Admin\LocationController::class, 'updateProvince'])->name('admin.locations.provinces.update');
+    Route::post('/locations/provinces/{province}/deletion-requests', [\App\Http\Controllers\Admin\ProvinceDeletionRequestController::class, 'store'])->name('admin.locations.deletion-requests.store');
+    Route::get('/locations/deletion-requests', [\App\Http\Controllers\Admin\ProvinceDeletionRequestController::class, 'index'])->name('admin.locations.deletion-requests.index');
+    Route::patch('/locations/deletion-requests/{deletionRequest}', [\App\Http\Controllers\Admin\ProvinceDeletionRequestController::class, 'review'])->name('admin.locations.deletion-requests.review');
+    Route::post('/locations/provinces/{province}/cities', [\App\Http\Controllers\Admin\LocationController::class, 'storeCity'])->name('admin.locations.cities.store');
+    Route::patch('/locations/cities/{city}', [\App\Http\Controllers\Admin\LocationController::class, 'updateCity'])->name('admin.locations.cities.update');
+    Route::get('/users/roles', [\App\Http\Controllers\Admin\AdminRoleController::class, 'index'])->name('admin.roles.index');
+    Route::put('/users/roles/{department}', [\App\Http\Controllers\Admin\AdminRoleController::class, 'update'])->name('admin.roles.update');
     Route::get('/priority-modules', [\App\Http\Controllers\Admin\PriorityModuleController::class, 'edit'])->name('admin.priority-modules.edit');
     Route::put('/priority-modules', [\App\Http\Controllers\Admin\PriorityModuleController::class, 'update'])->name('admin.priority-modules.update');
     Route::view('/finance', 'admin.finance.index')->name('admin.finance.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':finance');
     Route::get('/finance/orders', [\App\Http\Controllers\Admin\ListingPackageOrderController::class, 'index'])->name('admin.finance.orders.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':finance');
     Route::post('/finance/orders', [\App\Http\Controllers\Admin\ListingPackageOrderController::class, 'store'])->name('admin.finance.orders.store')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':finance');
+    Route::get('/finance/wallets', [\App\Http\Controllers\Admin\WalletController::class, 'index'])->name('admin.finance.wallets.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':finance');
+    Route::get('/finance/wallets/{wallet}/transactions', [\App\Http\Controllers\Admin\WalletController::class, 'transactions'])->name('admin.finance.wallets.transactions')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':finance');
     Route::view('/marketing', 'admin.marketing.index')->name('admin.marketing.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':marketing');
     Route::view('/reputation', 'admin.reputation.index')->name('admin.reputation.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':reputation');
     Route::view('/access-records', 'admin.access-records.index')->name('admin.access-records.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':access-records');
@@ -168,6 +180,8 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('admin.users.destroy');
     Route::patch('/users/{user}/toggle-active', [AdminUserController::class, 'toggleActive'])->name('admin.users.toggle-active');
     Route::patch('/users/{user}/toggle-role', [AdminUserController::class, 'toggleRole'])->name('admin.users.toggle-role');
+    Route::patch('/users/{user}/role', [AdminUserController::class, 'toggleRole'])->name('admin.users.role.update');
+    Route::patch('/users/{user}/priority-management', [AdminUserController::class, 'updatePriorityManagementPermission'])->name('admin.users.priority-management.update');
     Route::patch('/users/{user}/toggle-listing-permission', [AdminUserController::class, 'toggleListingPermission'])->name('admin.users.toggle-listing-permission');
     Route::patch('/users/{user}/toggle-attribute-delete-permission', [AdminUserController::class, 'toggleAttributeDeletePermission'])->name('admin.users.toggle-attribute-delete-permission');
     Route::get('/reports', [AdminReportController::class, 'index'])->name('admin.reports.index');
@@ -189,6 +203,8 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::patch('/phone-series/{phoneSeries}', [AdminPhoneSeriesController::class, 'update'])->name('admin.phone-series.update');
     Route::patch('/phone-series/{phoneSeries}/toggle', [AdminPhoneSeriesController::class, 'toggle'])->name('admin.phone-series.toggle');
     Route::get('/phone-models', [AdminPhoneModelController::class, 'index'])->name('admin.phone-models.index');
+    Route::put('/phone-models/{phoneModel}/images', [\App\Http\Controllers\Admin\PhoneModelImageController::class, 'update'])->name('admin.phone-models.images.update');
+    Route::delete('/phone-models/{phoneModel}/images', [\App\Http\Controllers\Admin\PhoneModelImageController::class, 'destroy'])->name('admin.phone-models.images.destroy');
     Route::post('/phone-models', [AdminPhoneModelController::class, 'store'])->name('admin.phone-models.store');
     Route::patch('/phone-models/{phoneModel}', [AdminPhoneModelController::class, 'update'])->name('admin.phone-models.update');
     Route::patch('/phone-models/{phoneModel}/toggle', [AdminPhoneModelController::class, 'toggle'])->name('admin.phone-models.toggle');
