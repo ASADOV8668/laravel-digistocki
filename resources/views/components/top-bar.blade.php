@@ -20,13 +20,13 @@
                     class="rounded-lg p-2 text-neutral transition-all duration-300 hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10">
                     <x-heroicon-o-user-circle class="h-5 w-5" />
                 </a>
-                <a href="{{ route('notifications.index') }}" aria-label="اعلان‌ها"
+                <a href="{{ route('notifications.index') }}" aria-label="اعلان‌ها" data-notifications-button
                     class="relative rounded-lg p-2 text-neutral transition-all duration-300 hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10">
                     <x-heroicon-o-bell class="h-5 w-5" />
                     @if ($unreadNotifications)
                         <span data-unread-notifications-badge
                             class="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-black text-white"
-                            aria-label="{{ $unreadNotifications }} اعلان خوانده‌نشده">{{ $unreadNotifications > 99 ? '۹۹+' : $unreadNotifications }}</span>
+                            aria-label="{{ \App\Support\PersianNumber::digits($unreadNotifications) }} اعلان خوانده‌نشده">{{ \App\Support\PersianNumber::digits($unreadNotifications > 99 ? '+99' : $unreadNotifications) }}</span>
                     @endif
                 </a>
             @endauth
