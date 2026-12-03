@@ -100,14 +100,16 @@ Route::middleware(['auth', 'active'])->group(function () {
 
 Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function () {
     Route::get('/', DashboardController::class)->name('admin.dashboard');
-    Route::get('/locations', [\App\Http\Controllers\Admin\LocationController::class, 'index'])->name('admin.locations.index');
-    Route::post('/locations/provinces', [\App\Http\Controllers\Admin\LocationController::class, 'storeProvince'])->name('admin.locations.provinces.store');
-    Route::patch('/locations/provinces/{province}', [\App\Http\Controllers\Admin\LocationController::class, 'updateProvince'])->name('admin.locations.provinces.update');
-    Route::post('/locations/provinces/{province}/deletion-requests', [\App\Http\Controllers\Admin\ProvinceDeletionRequestController::class, 'store'])->name('admin.locations.deletion-requests.store');
-    Route::get('/locations/deletion-requests', [\App\Http\Controllers\Admin\ProvinceDeletionRequestController::class, 'index'])->name('admin.locations.deletion-requests.index');
-    Route::patch('/locations/deletion-requests/{deletionRequest}', [\App\Http\Controllers\Admin\ProvinceDeletionRequestController::class, 'review'])->name('admin.locations.deletion-requests.review');
-    Route::post('/locations/provinces/{province}/cities', [\App\Http\Controllers\Admin\LocationController::class, 'storeCity'])->name('admin.locations.cities.store');
-    Route::patch('/locations/cities/{city}', [\App\Http\Controllers\Admin\LocationController::class, 'updateCity'])->name('admin.locations.cities.update');
+    Route::middleware('admin-area:locations')->group(function () {
+        Route::get('/locations', [\App\Http\Controllers\Admin\LocationController::class, 'index'])->name('admin.locations.index');
+        Route::post('/locations/provinces', [\App\Http\Controllers\Admin\LocationController::class, 'storeProvince'])->name('admin.locations.provinces.store');
+        Route::patch('/locations/provinces/{province}', [\App\Http\Controllers\Admin\LocationController::class, 'updateProvince'])->name('admin.locations.provinces.update');
+    });
+    Route::post('/locations/provinces/{province}/deletion-requests', [\App\Http\Controllers\Admin\ProvinceDeletionRequestController::class, 'store'])->middleware('admin-area:locations')->name('admin.locations.deletion-requests.store');
+    Route::get('/locations/deletion-requests', [\App\Http\Controllers\Admin\ProvinceDeletionRequestController::class, 'index'])->middleware('admin-area:locations')->name('admin.locations.deletion-requests.index');
+    Route::patch('/locations/deletion-requests/{deletionRequest}', [\App\Http\Controllers\Admin\ProvinceDeletionRequestController::class, 'review'])->middleware('admin-area:locations')->name('admin.locations.deletion-requests.review');
+    Route::post('/locations/provinces/{province}/cities', [\App\Http\Controllers\Admin\LocationController::class, 'storeCity'])->middleware('admin-area:locations')->name('admin.locations.cities.store');
+    Route::patch('/locations/cities/{city}', [\App\Http\Controllers\Admin\LocationController::class, 'updateCity'])->middleware('admin-area:locations')->name('admin.locations.cities.update');
     Route::get('/users/roles', [\App\Http\Controllers\Admin\AdminRoleController::class, 'index'])->name('admin.roles.index');
     Route::put('/users/roles/{department}', [\App\Http\Controllers\Admin\AdminRoleController::class, 'update'])->name('admin.roles.update');
     Route::get('/priority-modules', [\App\Http\Controllers\Admin\PriorityModuleController::class, 'edit'])->name('admin.priority-modules.edit');
