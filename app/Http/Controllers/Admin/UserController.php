@@ -20,6 +20,7 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
+        abort_if(request()->user()?->isTechnicalAdmin(), 403);
         abort_if($user->isSeniorAdmin(), 403);
         $importParsers = ListingImportParser::query()->where('is_active', true)->orderBy('title')->get();
 
