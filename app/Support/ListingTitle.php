@@ -55,6 +55,48 @@ final class ListingTitle
             && preg_match('/[\x{0600}-\x{06FF}]/u', (string) $title) !== 1;
     }
 
+    public static function alignSubmittedTitle(string $title, array $values, array $previous = []): string
+    {
+        $fields = Attribute::query()->whereIn('slug', ['storage', 'part_number', 'battery_health'])->pluck('id', 'slug');
+        $part = $values[$fields['part_number'] ?? 0] ?? null;
+        if (! is_scalar($part) || ! filled($part)) {
+            return $title;
+        }
+
+        return self::withPartNumber($title, $values[$fields['storage'] ?? 0] ?? null, $part, $values[$fields['battery_health'] ?? 0] ?? null,
+            previousPart: $previous[$fields['part_number'] ?? 0] ?? null);
+    }
+
+    public static function withPartNumber(string $title, mixed $storage, mixed $part, mixed $battery, mixed $previousPart = null, ?bool $english = null): string
+    {
+        $part = is_scalar($part) ? strtoupper(trim((string) $part)) : '';
+        if (! preg_match('/\A[A-Z0-9][A-Z0-9\/\-]{0,24}\z/iD', $part)) {
+            return $title;
+        }
+        $storagePattern = '[0-9۰-۹٠-٩]{2,4}\h*(?:GB|گیگابایت|گیگ)';
+        $batteryPattern = '[0-9۰-۹٠-٩]{1,3}\h*[%٪]';
+        $storage = self::titleNumber($storage, $title, $storagePattern);
+        $battery = self::titleNumber($battery, $title, $batteryPattern);
+        $english ??= self::isEnglishTitle($title);
+        $cluster = implode(' ', array_filter([$storage === '' ? '' : ($english ? $storage.'GB' : PersianNumber::digits($storage).' گیگابایت'), $part, $battery === '' ? '' : ($english ? $battery.'%' : PersianNumber::digits($battery).'٪')]));
+        $codes = array_unique(array_filter([$part, $previousPart], fn ($code): bool => is_scalar($code) && filled($code)));
+        $patterns = array_map(fn ($code): string => preg_quote((string) $code, '~'), $codes);
+        $inserted = false;
+        $aligned = preg_replace_callback('~(?<![\pL\pN])(?:'.$storagePattern.'|'.$batteryPattern.'|'.implode('|', $patterns).')(?![\pL\pN])~iu', function () use ($cluster, &$inserted): string {
+            if ($inserted) return '';
+            $inserted = true;
+            return $cluster;
+        }, $title);
+        $aligned = $inserted ? $aligned : rtrim(mb_substr($title, 0, 159 - mb_strlen($cluster))).' '.$cluster;
+        return mb_substr(trim(preg_replace('/\h+/u', ' ', $aligned)), 0, 160);
+    }
+
+    private static function titleNumber(mixed $value, string $title, string $pattern): string
+    {
+        if (is_scalar($value) && preg_match('/\A\d{1,4}\z/', self::englishDigits(trim((string) $value)), $number)) return $number[0];
+        return preg_match('~(?<![\pL\pN])('.$pattern.')(?![\pL\pN])~iu', $title, $match) ? (preg_replace('/\D/', '', self::englishDigits($match[1])) ?? '') : '';
+    }
+
     public static function generateForCamera(int $brandId, int $modelId, array $values): ?string
     {
         $model = PhoneModel::query()->where('brand_id', $brandId)->where('is_active', true)->find($modelId);
