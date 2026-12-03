@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureAdminArea;
+use App\Http\Middleware\EnsureAdminRouteArea;
 use App\Http\Middleware\ApplySystemSessionLifetime;
 use App\Http\Middleware\NormalizePersianDigits;
 use App\Http\Middleware\RememberListingView;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'active' => EnsureUserIsActive::class,
             'admin' => EnsureUserIsAdmin::class,
             'admin-area' => EnsureAdminArea::class,
+            'admin-route-area' => EnsureAdminRouteArea::class,
         ]);
         $middleware->web(
             prepend: [NormalizePersianDigits::class, ApplySystemSessionLifetime::class],

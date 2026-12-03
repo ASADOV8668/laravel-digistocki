@@ -104,7 +104,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::delete('/reports/{report}', [UserReportController::class, 'destroy'])->name('reports.destroy');
 });
 
-Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function () {
+Route::middleware(['auth', 'active', 'admin', 'admin-route-area'])->prefix('admin')->group(function () {
     Route::get('/', DashboardController::class)->name('admin.dashboard');
     Route::middleware('admin-area:locations')->group(function () {
         Route::get('/locations', [\App\Http\Controllers\Admin\LocationController::class, 'index'])->name('admin.locations.index');
@@ -193,7 +193,6 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::patch('/users/{user}/toggle-role', [AdminUserController::class, 'toggleRole'])->name('admin.users.toggle-role');
     Route::patch('/users/{user}/role', [AdminUserController::class, 'toggleRole'])->name('admin.users.role.update');
     Route::patch('/users/{user}/priority-management', [AdminUserController::class, 'updatePriorityManagementPermission'])->name('admin.users.priority-management.update');
-    Route::patch('/users/{user}/toggle-listing-permission', [AdminUserController::class, 'toggleListingPermission'])->name('admin.users.toggle-listing-permission');
     Route::patch('/users/{user}/toggle-attribute-delete-permission', [AdminUserController::class, 'toggleAttributeDeletePermission'])->name('admin.users.toggle-attribute-delete-permission');
     Route::get('/reports', [AdminReportController::class, 'index'])->name('admin.reports.index');
     Route::patch('/reports/{report}/status', [AdminReportController::class, 'updateStatus'])->name('admin.reports.status');

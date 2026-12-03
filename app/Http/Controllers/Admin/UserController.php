@@ -183,4 +183,27 @@ class UserController extends Controller
 
         return back()->with('status', $message);
     }
+
+    public function toggleListingPermission(Request $request, User $user): RedirectResponse|JsonResponse
+    {
+        abort_if($user->isSeniorAdmin(), 403);
+        $user->forceFill(['can_post_listings' => ! $user->can_post_listings])->save();
+        $message = $user->can_post_listings ? 'مجوز ثبت آگهی فعال شد.' : 'مجوز ثبت آگهی غیرفعال شد.';
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message, 'can_post_listings' => $user->can_post_listings])
+            : back()->with('status', $message);
+    }
+
+    public function toggleAttributeDeletePermission(Request $request, User $user): RedirectResponse|JsonResponse
+    {
+        abort_unless($request->user()->isSeniorAdmin(), 403);
+        abort_if($user->isSeniorAdmin(), 403);
+        $user->forceFill(['can_delete_attributes' => ! $user->can_delete_attributes])->save();
+        $message = $user->can_delete_attributes ? 'مجوز حذف ویژگی فعال شد.' : 'مجوز حذف ویژگی غیرفعال شد.';
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message, 'can_delete_attributes' => $user->can_delete_attributes])
+            : back()->with('status', $message);
+    }
 }
