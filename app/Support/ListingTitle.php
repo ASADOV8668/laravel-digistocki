@@ -123,6 +123,7 @@ final class ListingTitle
             ->whereIn('slug', ['storage', 'part_number', 'battery_health', 'color'])->get()->keyBy('slug');
         $storage = self::englishDigits((string) self::value($values, $attributes->get('storage')));
         $part = strtoupper(trim((string) self::value($values, $attributes->get('part_number'))));
+        $part = str_replace(['/', '\\', ' '], '', $part);
         $battery = self::englishDigits((string) self::value($values, $attributes->get('battery_health')));
         $color = self::englishAttributeValue('color', trim((string) self::value($values, $attributes->get('color'))));
         $parts = [
