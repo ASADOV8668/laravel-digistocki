@@ -98,8 +98,11 @@ const initPublicSidebar = () => {
     sidebar.dataset.nativeDrawerReady = 'true';
 };
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPublicSidebar);
-else initPublicSidebar();
+if (document.readyState === 'loading' || !document.getElementById('public-sidebar')) {
+    document.addEventListener('DOMContentLoaded', initPublicSidebar, { once: true });
+} else {
+    initPublicSidebar();
+}
 
 const publicThemeCookie = 'public_theme';
 const publicThemeMaxAge = 60 * 60 * 24 * 365;
