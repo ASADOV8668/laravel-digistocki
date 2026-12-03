@@ -198,7 +198,7 @@ class AttributeController extends Controller
             'is_filterable' => ['nullable', 'boolean'],
             'is_required' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
-            'visibility_rule' => ['required', Rule::in(['all', 'include', 'exclude'])],
+            'visibility_rule' => ['nullable', Rule::in(['all', 'include', 'exclude'])],
             'visibility_model_ids' => ['nullable', 'array'],
             'visibility_model_ids.*' => ['integer', 'distinct', 'exists:phone_models,id'],
         ]);
