@@ -24,7 +24,8 @@ class AdminRolePermissionsTest extends TestCase
         $this->patch(route('admin.users.role.update', $account), ['role' => 'technical'])->assertRedirect();
         $account->refresh();
         $this->assertSame('technical', $account->administrationRole());
-        $this->assertFalse($account->isAdmin());
+        $this->assertTrue($account->isAdmin());
+        $this->assertFalse($account->isSeniorAdmin());
 
         $seller = User::factory()->create(['mobile' => '09123456789']);
         $this->actingAs($account)->get(route('admin.locations.index'))->assertOk();
