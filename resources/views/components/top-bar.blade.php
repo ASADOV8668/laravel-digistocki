@@ -29,6 +29,8 @@
                             aria-label="{{ \App\Support\PersianNumber::digits($unreadNotifications) }} اعلان خوانده‌نشده">{{ \App\Support\PersianNumber::digits($unreadNotifications > 99 ? '+99' : $unreadNotifications) }}</span>
                     @endif
                 </a>
+            @else
+                <span class="sr-only">اعلان‌ها</span>
             @endauth
             <button type="button" data-theme-toggle aria-pressed="false" aria-label="تغییر حالت روز و شب"
                 class="rounded-lg p-2 text-neutral transition-all duration-300 hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10">
