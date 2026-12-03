@@ -21,6 +21,7 @@ use App\Services\ListingFilterOptionService;
 use App\Services\ListingMediaService;
 use App\Services\ListingRules;
 use App\Services\LocationResolver;
+use App\Services\NaturalListingSearch;
 use App\Services\NotificationReadService;
 use App\Services\SystemOptions;
 use App\Support\PersianNumber;
@@ -388,7 +389,7 @@ class ListingController extends Controller
         ]);
     }
 
-    public function index(Request $request)
+    public function index(Request $request, NaturalListingSearch $naturalSearch)
     {
         if ($request->has('compare')) {
             $ids = $request->validate([
@@ -446,6 +447,7 @@ class ListingController extends Controller
         $filterAttributesById = $filterAttributes->keyBy('id');
         $searchTerm = trim((string) $request->input('q'));
         $searchLikes = $this->searchLikes($searchTerm);
+        $naturalCriteria = $searchTerm !== '' ? $naturalSearch->parse($searchTerm) : null;
         $query = Listing::query()
             ->approved()
             ->where(function (Builder $query): void {
@@ -468,7 +470,7 @@ class ListingController extends Controller
             ->when($cityIds->isEmpty() && $selectedCityId, fn (Builder $query) => $query->where('city_id', $selectedCityId));
         $query->when($request->integer('min_price'), fn (Builder $query, int $price) => $query->where('price', '>=', $price));
         $query->when($request->integer('max_price'), fn (Builder $query, int $price) => $query->where('price', '<=', $price));
-        $query->when($searchLikes !== [], function (Builder $query) use ($searchLikes) {
+        $query->when($searchLikes !== [] && $naturalCriteria === null, function (Builder $query) use ($searchLikes) {
             $query->where(function (Builder $query) use ($searchLikes) {
                 $query->where(function (Builder $title) use ($searchLikes) {
                     foreach ($searchLikes as $like) {
@@ -478,6 +480,9 @@ class ListingController extends Controller
                     ->orWhereHas('phoneModel', fn (Builder $model) => $this->whereAnyLike($model, ['name', 'name_fa', 'name_en'], $searchLikes));
             });
         });
+        if ($naturalCriteria !== null) {
+            $naturalSearch->apply($query, $naturalCriteria);
+        }
 
         foreach ((array) $request->input('filters', []) as $attributeId => $value) {
             $attribute = $filterAttributesById->get((int) $attributeId);
