@@ -13,6 +13,8 @@ class AdminRoleController extends Controller
 {
     public function index(Request $request, AdminPermissions $permissions)
     {
+        abort_unless($request->user()?->isSeniorAdmin(), 403);
+
         $query = $request->string('q')->trim()->toString();
         $users = User::query()->where('is_senior_admin', false)
             ->when($query !== '', fn ($users) => $users->where(fn ($search) => $search
@@ -29,6 +31,8 @@ class AdminRoleController extends Controller
 
     public function update(Request $request, string $department, SystemOptions $options)
     {
+        abort_unless($request->user()?->isSeniorAdmin(), 403);
+
         abort_unless(in_array($department, ['technical', 'accounting'], true), 404);
         $data = $request->validate([
             'permissions' => ['sometimes', 'array'],
