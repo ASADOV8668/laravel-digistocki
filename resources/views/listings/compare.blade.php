@@ -1,7 +1,7 @@
-<x-app-layout title="مقایسهٔ دو آگهی و مدل گوشی">
+<x-app-layout title="مقایسهٔ آگهی‌ها و مدل گوشی">
     <section x-data class="mx-auto max-w-5xl space-y-4 px-4 py-6" dir="rtl">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="text-xl font-black text-neutral">مقایسهٔ دو آگهی و مدل گوشی</h1>
+            <h1 class="text-xl font-black text-neutral">مقایسهٔ آگهی‌ها و مدل گوشی</h1>
             <div class="flex gap-3 text-sm font-bold text-primary">
                 <button type="button" @click="$store.listingCompare.clear(); window.location.assign(@js(route('listings.index')))" >پاک‌کردن انتخاب‌ها</button>
                 <a href="{{ route('listings.index') }}">بازگشت به آگهی‌ها</a>
