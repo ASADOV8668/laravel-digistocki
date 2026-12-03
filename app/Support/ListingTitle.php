@@ -41,7 +41,7 @@ final class ListingTitle
         $storage = StorageCapacity::gigabytes($storage) ?? $storage;
         if (filled($storage)) {
             $parts[] = $english
-                ? self::englishDigits((string) $storage).'GB'
+                ? self::englishDigits((string) $storage).(filled(self::value($values, $attributes->get('part_number'))) ? 'GB' : ' GB')
                 : PersianNumber::digits((string) $storage).' گیگابایت';
         }
 
@@ -116,7 +116,7 @@ final class ListingTitle
         $battery = self::englishDigits((string) self::value($values, $attributes->get('battery_health')));
         $color = self::englishAttributeValue('color', trim((string) self::value($values, $attributes->get('color'))));
         $parts = [
-            $model->name_en ?: $model->name,
+            str_replace(' Pro Max', ' Promax', $model->name_en ?: $model->name),
             $storage === '' ? '' : $storage.'GB',
             $part,
             $battery === '' ? '' : $battery.'%',
