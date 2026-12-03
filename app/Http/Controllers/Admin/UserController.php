@@ -186,6 +186,7 @@ class UserController extends Controller
 
     public function toggleListingPermission(Request $request, User $user): RedirectResponse|JsonResponse
     {
+        abort_if($request->expectsJson(), 404);
         abort_if($user->isSeniorAdmin(), 403);
         $user->forceFill(['can_post_listings' => ! $user->can_post_listings])->save();
         $message = $user->can_post_listings ? 'مجوز ثبت آگهی فعال شد.' : 'مجوز ثبت آگهی غیرفعال شد.';
