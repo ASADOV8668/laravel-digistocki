@@ -52,7 +52,7 @@ class AdminPermissions
             return $user->isSeniorAdmin();
         }
 
-        if ($user->isAdmin()) {
+        if ($user->isAdmin() && ! $user->isTechnicalAdmin()) {
             return true;
         }
 
@@ -63,7 +63,7 @@ class AdminPermissions
 
     public function landingRoute(User $user): string
     {
-        if ($user->isAdmin() || ($this->allows($user, 'listings') && $this->allows($user, 'users') && $this->allows($user, 'reports'))) {
+        if (($user->isAdmin() && ! $user->isTechnicalAdmin()) || ($this->allows($user, 'listings') && $this->allows($user, 'users') && $this->allows($user, 'reports'))) {
             return 'admin.dashboard';
         }
 
