@@ -58,7 +58,7 @@ class User extends Authenticatable implements HasMedia
      */
     public function isSeniorAdmin(): bool
     {
-        return $this->isSuperAdmin();
+        return (bool) $this->is_senior_admin || ($this->role ?? 'user') === 'super_admin';
     }
 
     public function administrationRole(): ?string
@@ -150,6 +150,7 @@ class User extends Authenticatable implements HasMedia
             'email_verified_at' => 'datetime',
             'mobile_verified_at' => 'datetime',
             'is_active' => 'boolean',
+            'is_senior_admin' => 'boolean',
             'support_operator' => 'boolean',
             'can_post_listings' => 'boolean',
             'can_delete_attributes' => 'boolean',
