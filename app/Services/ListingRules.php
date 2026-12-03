@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ListingStatus;
 use App\Models\Listing;
+use App\Support\ListingTitle;
 use App\Models\ListingRejectionReason;
 use App\Models\SellerStore;
 use App\Models\User;
@@ -69,7 +70,14 @@ class ListingRules
 
     public function publish(Listing $listing): Listing
     {
+        $color = $listing->attributeValues()
+            ->whereHas('attribute', fn ($query) => $query->where('slug', 'color'))
+            ->value('value_string');
+        $title = $color ? ListingTitle::withoutColor($listing->title, $color) : $listing->title;
         $listing->forceFill(['status' => ListingStatus::Approved, 'published_at' => now(), 'expires_at' => $this->expiryDate()])->save();
+        if ($title !== $listing->title) {
+            $listing->forceFill(['title' => $title])->save();
+        }
 
         return $listing->refresh();
     }
