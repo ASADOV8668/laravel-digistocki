@@ -31,7 +31,7 @@ class UpdateUserRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'min:2', 'max:120'],
-            'mobile' => ['required', 'regex:/^09\d{9}$/', Rule::unique('users', 'mobile')->ignore($user)],
+            'mobile' => ['nullable', 'regex:/^09\d{9}$/', Rule::unique('users', 'mobile')->ignore($user)],
             'national_id' => ['nullable', 'digits:10', Rule::unique('users', 'national_id')->ignore($user)],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user)],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
