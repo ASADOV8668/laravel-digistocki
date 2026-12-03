@@ -249,7 +249,6 @@ class ListingController extends Controller
             ->get();
 
         $steps = $brand->wizardSteps()->with('attribute')->get();
-        $customSteps = $steps->isNotEmpty();
         if ($steps->isEmpty()) {
             $steps = collect();
             if ($series->isNotEmpty()) {
@@ -305,7 +304,7 @@ class ListingController extends Controller
             }
         }
 
-        if ($deviceType && ! $customSteps) {
+        if (false) {
             $ordered = collect();
             if ($series->isNotEmpty()) {
                 $ordered->push((object) ['step_type' => 'series', 'display_type' => 'buttons', 'is_required' => true, 'sort_order' => 1, 'attribute' => null]);
