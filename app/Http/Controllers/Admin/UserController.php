@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
-use App\Models\ListingImportParser;
 use App\Models\User;
 use App\Services\ImageService;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,25 +19,21 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
-        $importParsers = ListingImportParser::query()->where('is_active', true)->orderBy('title')->get();
+        abort_if($user->isSeniorAdmin(), 403);
 
-        return view('admin.users.edit', compact('user', 'importParsers'));
+        return view('admin.users.edit', compact('user'));
     }
 
     public function update(UpdateUserRequest $request, User $user)
     {
-        abort_if($request->user()->is($user) && ! in_array($request->input('role'), ['admin', 'super_admin', 'technical_admin'], true), 422, 'نقش حساب خودتان را نمی‌توانید حذف کنید.');
+        abort_if($user->isSeniorAdmin(), 403);
+        abort_if($request->user()->is($user) && $request->input('role') !== 'admin', 422, 'نقش حساب خودتان را نمی‌توانید حذف کنید.');
         abort_if($request->user()->is($user) && ! $request->boolean('is_active'), 422, 'حساب خودتان را نمی‌توانید غیرفعال کنید.');
-        abort_if(
-            $user->isSuperAdmin()
-            && ! in_array($request->input('role'), ['admin', 'super_admin'], true)
-            && User::query()->whereIn('role', ['admin', 'super_admin'])->count() <= 1,
-            422,
-            'حداقل یک مدیر ارشد باید در سیستم باقی بماند.'
-        );
+        abort_if($user->isAdmin() && $request->input('role') !== 'admin' && User::query()->where('role', 'admin')->count() <= 1, 422, 'حداقل یک مدیر باید در سیستم باقی بماند.');
 
         $validated = $request->validated();
-        $data = collect($validated)->except(['password', 'role', 'is_active', 'can_post_listings', 'can_delete_attributes'])->all();
+        abort_unless($validated['role'] === $user->role || $request->user()->isSeniorAdmin(), 403);
+        $data = collect($validated)->except(['password', 'role', 'is_active'])->all();
         if (! empty($validated['password'])) {
             $data['password'] = $validated['password'];
             $data['password_set_at'] = now();
@@ -47,9 +42,6 @@ class UserController extends Controller
         $user->forceFill([
             'role' => $validated['role'],
             'is_active' => (bool) ($validated['is_active'] ?? false),
-            'can_post_listings' => (bool) ($validated['can_post_listings'] ?? false),
-            'can_delete_attributes' => $request->user()->isSuperAdmin() && $validated['role'] === 'technical_admin' && (bool) ($validated['can_delete_attributes'] ?? false),
-            'listing_import_parser_id' => $validated['listing_import_parser_id'] ?? null,
         ])->save();
 
         return redirect()->route('admin.users.index')->with('status', 'اطلاعات کاربر به‌روزرسانی شد.');
@@ -58,6 +50,7 @@ class UserController extends Controller
     public function destroy(Request $request, User $user, ImageService $imageService): RedirectResponse|JsonResponse
     {
         abort_if($request->user()->is($user), 422, 'حساب کاربری خودتان را نمی‌توانید حذف کنید.');
+        abort_if($user->isSeniorAdmin(), 403);
         abort_if($user->listings()->exists(), 422, 'این کاربر آگهی دارد و تا زمان حذف آگهی‌ها قابل حذف نیست.');
         abort_if($user->isAdmin() && User::query()->where('role', 'admin')->count() <= 1, 422, 'آخرین مدیر سیستم قابل حذف نیست.');
 
@@ -79,14 +72,13 @@ class UserController extends Controller
 
     public function create()
     {
-        $importParsers = ListingImportParser::query()->where('is_active', true)->orderBy('title')->get();
-
-        return view('admin.users.create', compact('importParsers'));
+        return view('admin.users.create');
     }
 
     public function store(StoreUserRequest $request)
     {
         $validated = $request->validated();
+        abort_if($validated['role'] === 'admin' && ! $request->user()->isSeniorAdmin(), 403);
         $user = User::create([
             'name' => $validated['name'],
             'mobile' => $validated['mobile'],
@@ -98,9 +90,6 @@ class UserController extends Controller
         $user->forceFill([
             'role' => $validated['role'],
             'is_active' => (bool) ($validated['is_active'] ?? false),
-            'can_post_listings' => (bool) ($validated['can_post_listings'] ?? false),
-            'can_delete_attributes' => $request->user()->isSuperAdmin() && $validated['role'] === 'technical_admin' && (bool) ($validated['can_delete_attributes'] ?? false),
-            'listing_import_parser_id' => $validated['listing_import_parser_id'] ?? null,
             'mobile_verified_at' => now(),
         ])->save();
 
@@ -112,15 +101,12 @@ class UserController extends Controller
         $perPage = $this->adminPerPage($request);
         $perPageOptions = $this->adminPerPageOptions();
         $role = $request->input('role');
-        $role = is_string($role) && in_array($role, ['user', 'admin', 'super_admin', 'technical_admin'], true) ? $role : null;
-        $filter = $request->input('filter');
-        $filter = is_string($filter) && in_array($filter, ['active', 'admins', 'can_post'], true) ? $filter : null;
+        $role = is_string($role) && in_array($role, ['user', 'admin'], true) ? $role : null;
 
         $userStats = [
             'total' => User::query()->count(),
             'active' => User::query()->where('is_active', true)->count(),
-            'admins' => User::query()->whereIn('role', ['admin', 'super_admin', 'technical_admin'])->count(),
-            'can_post' => User::query()->where('can_post_listings', true)->count(),
+            'admins' => User::query()->where('role', 'admin')->count(),
         ];
 
         $users = User::query()
@@ -133,14 +119,7 @@ class UserController extends Controller
                         ->orWhere('email', 'like', $term);
                 });
             })
-            ->when($role !== null, function (Builder $query) use ($role): void {
-                $role === 'admin'
-                    ? $query->whereIn('role', ['admin', 'super_admin', 'technical_admin'])
-                    : $query->where('role', $role);
-            })
-            ->when($filter === 'active', fn (Builder $query) => $query->where('is_active', true))
-            ->when($filter === 'admins', fn (Builder $query) => $query->whereIn('role', ['admin', 'super_admin', 'technical_admin']))
-            ->when($filter === 'can_post', fn (Builder $query) => $query->where('can_post_listings', true))
+            ->when($role !== null, fn (Builder $query) => $query->where('role', $role))
             ->latest()
             ->paginate($perPage)
             ->withQueryString();
@@ -151,6 +130,7 @@ class UserController extends Controller
     public function toggleActive(Request $request, User $user): RedirectResponse|JsonResponse
     {
         abort_if($request->user()->is($user), 422, 'حساب کاربری خودتان را نمی‌توانید غیرفعال کنید.');
+        abort_if($user->isSeniorAdmin(), 403);
         $user->forceFill(['is_active' => ! $user->is_active])->save();
         $message = $user->is_active ? 'کاربر فعال شد.' : 'کاربر غیرفعال شد.';
 
@@ -163,6 +143,8 @@ class UserController extends Controller
 
     public function toggleRole(Request $request, User $user): RedirectResponse|JsonResponse
     {
+        abort_if($user->isSeniorAdmin(), 403);
+        abort_unless($request->user()->isSeniorAdmin(), 403);
         abort_if($request->user()->is($user), 422, 'نقش حساب خودتان را نمی‌توانید تغییر دهید.');
         abort_if($user->isAdmin() && User::query()->where('role', 'admin')->count() <= 1, 422, 'حداقل یک مدیر باید در سیستم باقی بماند.');
 
@@ -171,33 +153,6 @@ class UserController extends Controller
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message, 'role' => $user->role]);
-        }
-
-        return back()->with('status', $message);
-    }
-
-    public function toggleListingPermission(Request $request, User $user): RedirectResponse|JsonResponse
-    {
-        $user->forceFill(['can_post_listings' => ! $user->can_post_listings])->save();
-        $message = $user->can_post_listings ? 'اجازه ثبت آگهی برای کاربر فعال شد.' : 'اجازه ثبت آگهی برای کاربر غیرفعال شد.';
-
-        if ($request->expectsJson()) {
-            return response()->json(['message' => $message, 'can_post_listings' => $user->can_post_listings]);
-        }
-
-        return back()->with('status', $message);
-    }
-
-    public function toggleAttributeDeletePermission(Request $request, User $user): RedirectResponse|JsonResponse
-    {
-        abort_unless($request->user()->isSuperAdmin(), 403);
-        abort_if(! $user->isTechnicalAdmin(), 422, 'این دسترسی فقط برای مدیر فنی قابل تنظیم است.');
-
-        $user->forceFill(['can_delete_attributes' => ! $user->can_delete_attributes])->save();
-        $message = $user->can_delete_attributes ? 'دسترسی حذف ویژگی برای مدیر فنی فعال شد.' : 'دسترسی حذف ویژگی برای مدیر فنی غیرفعال شد.';
-
-        if ($request->expectsJson()) {
-            return response()->json(['message' => $message, 'can_delete_attributes' => $user->can_delete_attributes]);
         }
 
         return back()->with('status', $message);
