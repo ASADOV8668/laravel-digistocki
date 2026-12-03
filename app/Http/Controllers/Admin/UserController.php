@@ -109,12 +109,15 @@ class UserController extends Controller
         $perPage = $this->adminPerPage($request);
         $perPageOptions = $this->adminPerPageOptions();
         $role = $request->input('role');
-        $role = is_string($role) && in_array($role, ['user', 'admin'], true) ? $role : null;
+        $role = is_string($role) && in_array($role, ['user', 'admin', 'super_admin', 'technical_admin'], true) ? $role : null;
+        $filter = $request->input('filter');
+        $filter = is_string($filter) && in_array($filter, ['active', 'admins', 'can_post'], true) ? $filter : null;
 
         $userStats = [
             'total' => User::query()->count(),
             'active' => User::query()->where('is_active', true)->count(),
-            'admins' => User::query()->where('role', 'admin')->count(),
+            'admins' => User::query()->whereIn('role', ['admin', 'super_admin', 'technical_admin'])->count(),
+            'can_post' => User::query()->where('can_post_listings', true)->count(),
         ];
 
         $users = User::query()
@@ -127,7 +130,14 @@ class UserController extends Controller
                         ->orWhere('email', 'like', $term);
                 });
             })
-            ->when($role !== null, fn (Builder $query) => $query->where('role', $role))
+            ->when($role !== null, function (Builder $query) use ($role): void {
+                $role === 'admin'
+                    ? $query->whereIn('role', ['admin', 'super_admin', 'technical_admin'])
+                    : $query->where('role', $role);
+            })
+            ->when($filter === 'active', fn (Builder $query) => $query->where('is_active', true))
+            ->when($filter === 'admins', fn (Builder $query) => $query->whereIn('role', ['admin', 'super_admin', 'technical_admin']))
+            ->when($filter === 'can_post', fn (Builder $query) => $query->where('can_post_listings', true))
             ->latest()
             ->paginate($perPage)
             ->withQueryString();
