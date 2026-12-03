@@ -66,6 +66,9 @@ final class ListingTitle
     {
         if (! is_scalar($color) || ($color = trim((string) $color)) === '') return $title;
         $labels = [$color, self::englishAttributeValue('color', $color)];
+        if ($color === 'Deser Titanium') {
+            $labels[] = 'Desert';
+        }
         $pattern = implode('|', array_map(fn (string $label) => preg_quote($label, '~'), array_unique($labels)));
         return preg_replace('~\h+(?:'.$pattern.')(?=\h+(?:[0-9۰-۹٠-٩]{2,4}\h*(?:GB|گیگابایت|گیگ)|[0-9۰-۹٠-٩]+\h*TB)\z|\z)~iu', '', $title, 1) ?? $title;
     }
