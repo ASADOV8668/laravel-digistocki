@@ -143,12 +143,12 @@ class UpdateStorefrontRequest extends FormRequest
             if ($hash === false) {
                 continue;
             }
-            if (isset($seen[$hash])) {
+            if (isset($seen[$hash]) && $seen[$hash] === $file->getClientOriginalName()) {
                 $validator->errors()->add($input, 'برای لوگو، جواز کسب و سردر فروشگاه تصویر جداگانه انتخاب کنید. یک تصویر در چند بخش انتخاب شده است.');
                 return;
             }
 
-            $seen[$hash] = true;
+            $seen[$hash] = $file->getClientOriginalName();
         }
     }
 
