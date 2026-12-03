@@ -101,6 +101,7 @@ class UserController extends Controller
         $perPage = $this->adminPerPage($request);
         $perPageOptions = $this->adminPerPageOptions();
         $role = $request->input('role');
+        $role = $role === 'technical' ? 'technical_admin' : $role;
         $role = is_string($role) && in_array($role, ['user', 'admin'], true) ? $role : null;
 
         $userStats = [
