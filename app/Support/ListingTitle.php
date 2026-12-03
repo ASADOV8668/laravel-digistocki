@@ -47,6 +47,7 @@ final class ListingTitle
 
         $part = strtoupper(trim((string) self::value($values, $attributes->get('part_number'))));
         $part = str_replace(['/', '\\', ' '], '', $part);
+        $part = str_replace(['/', '\\', ' '], '', $part);
         if ($part !== '') $parts[] = $part;
         $battery = self::englishDigits((string) self::value($values, $attributes->get('battery_health')));
         if ($battery !== '') $parts[] = $english ? $battery.'%' : PersianNumber::digits($battery).'٪';
