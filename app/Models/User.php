@@ -18,6 +18,13 @@ class User extends Authenticatable implements HasMedia
 {
     use HasFactory, InteractsWithMedia, Notifiable;
 
+    public const ADMINISTRABLE_ROLES = [
+        'user' => 'کاربر عادی',
+        'admin' => 'مدیر سیستم',
+        'technical' => 'مدیر فنی',
+        'accounting' => 'مدیر حسابداری',
+    ];
+
     protected $attributes = [
         'role' => 'user',
         'is_active' => true,
