@@ -126,6 +126,9 @@ final class ListingTitle
         $part = str_replace(['/', '\\', ' '], '', $part);
         $battery = self::englishDigits((string) self::value($values, $attributes->get('battery_health')));
         $color = self::englishAttributeValue('color', trim((string) self::value($values, $attributes->get('color'))));
+        if ($color === 'Deser Titanium') {
+            $color = 'Desert';
+        }
         $parts = [
             str_replace(' Pro Max', ' Promax', $model->name_en ?: $model->name),
             $storage === '' ? '' : $storage.'GB',
@@ -202,10 +205,6 @@ final class ListingTitle
     {
         $value = (string) $value;
         if ($slug === 'color') {
-            if ($value === 'Deser Titanium') {
-                return 'Desert';
-            }
-
             return [
                 'مشکی' => 'Black', 'سفید' => 'White', 'طلایی' => 'Gold', 'نقره‌ای' => 'Silver',
                 'آبی' => 'Blue', 'سبز' => 'Green', 'بنفش' => 'Purple', 'خاکستری' => 'Gray',
