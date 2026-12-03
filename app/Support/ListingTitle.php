@@ -23,7 +23,7 @@ final class ListingTitle
         $attributes = Attribute::query()
             ->where('is_active', true)
             ->visibleForModel($model->id)
-            ->whereIn('slug', ['color', 'storage'])
+            ->whereIn('slug', ['color', 'storage', 'part_number', 'battery_health'])
             ->get()
             ->keyBy('slug');
 
@@ -44,6 +44,11 @@ final class ListingTitle
                 ? self::englishDigits((string) $storage).' GB'
                 : PersianNumber::digits((string) $storage).' گیگابایت';
         }
+
+        $part = strtoupper(trim((string) self::value($values, $attributes->get('part_number'))));
+        if ($part !== '') $parts[] = $part;
+        $battery = self::englishDigits((string) self::value($values, $attributes->get('battery_health')));
+        if ($battery !== '') $parts[] = $english ? $battery.'%' : PersianNumber::digits($battery).'٪';
 
         return mb_substr(trim(implode(' ', array_filter($parts))), 0, 160);
     }
