@@ -49,6 +49,11 @@ Route::get('/listings/wizard/brands/{brand}', [ListingController::class, 'wizard
 Route::get('/listings/models/{phoneModel}/attributes', [ListingController::class, 'modelAttributes'])->middleware('throttle:60,1')->name('listings.models.attributes');
 Route::get('/locations/provinces/{province}/cities', [ListingController::class, 'cities'])->middleware('throttle:60,1')->name('locations.provinces.cities');
 Route::get('/locations/reverse', [ListingController::class, 'reverseLocation'])->middleware('throttle:10,1')->name('locations.reverse');
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/listings/searches', [SavedListingSearchController::class, 'index'])->name('listings.searches.index');
+    Route::post('/listings/searches', [SavedListingSearchController::class, 'store'])->name('listings.searches.store');
+    Route::delete('/listings/searches/{search}', [SavedListingSearchController::class, 'destroy'])->name('listings.searches.destroy');
+});
 Route::get('/listings/create', [ListingController::class, 'create'])->middleware(['auth', 'active'])->name('listings.create');
 Route::post('/listings', [ListingController::class, 'store'])->middleware(['auth', 'active'])->name('listings.store');
 Route::get('/listings/media', [ListingController::class, 'media'])->middleware(['auth', 'active'])->name('listings.media.index');
@@ -66,9 +71,6 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/dashboard/listings/import/preview', [ListingImportController::class, 'preview'])->name('listings.import.preview');
     Route::post('/dashboard/listings/import/store', [ListingImportController::class, 'store'])->name('listings.import.store');
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
-    Route::get('/listings/searches', [SavedListingSearchController::class, 'index'])->name('listings.searches.index');
-    Route::post('/listings/searches', [SavedListingSearchController::class, 'store'])->name('listings.searches.store');
-    Route::delete('/listings/searches/{search}', [SavedListingSearchController::class, 'destroy'])->name('listings.searches.destroy');
     Route::delete('/favorites', [FavoriteController::class, 'destroyAll'])->name('favorites.destroy-all');
     Route::post('/listings/{listing}/favorite', [FavoriteController::class, 'toggle'])->middleware('throttle:30,1')->name('listings.favorite.toggle');
     Route::post('/listings/{listing}/report', [UserReportController::class, 'store'])->name('listings.report');
