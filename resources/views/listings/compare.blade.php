@@ -31,12 +31,12 @@
                                         $display = match ($slug) {
                                             'brand' => $listing->brand?->name ?? $listing->brand?->name_en,
                                             'phone_model' => $listing->phoneModel?->name_fa ?? $listing->phoneModel?->name ?? $listing->phoneModel?->name_en,
-                                            'price' => $listing->price_on_request || $listing->price === null ? 'تماس بگیرید' : AppSupportPersianNumber::format($listing->price).' تومان',
+                                            'price' => $listing->price_on_request || $listing->price === null ? 'تماس بگیرید' : \App\Support\PersianNumber::format($listing->price).' تومان',
                                             'city' => $listing->city?->name,
                                             default => $value?->value_string ?? $value?->value_integer ?? ($value?->value_boolean === null ? null : ($value->value_boolean ? 'دارد' : 'ندارد')),
                                         };
                                     @endphp
-                                    <td class="p-3">{{ $display === null || $display === '' ? '—' : AppSupportPersianNumber::digits((string) $display).' '.($value?->attribute?->unit ?? '') }}</td>
+                                    <td class="p-3">{{ $display === null || $display === '' ? '—' : \App\Support\PersianNumber::digits((string) $display).' '.($value?->attribute?->unit ?? '') }}</td>
                                 @endforeach
                             </tr>
                         @endforeach
