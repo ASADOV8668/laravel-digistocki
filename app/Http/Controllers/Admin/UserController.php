@@ -146,10 +146,17 @@ class UserController extends Controller
         abort_if($user->isSeniorAdmin(), 403);
         abort_unless($request->user()->isSeniorAdmin(), 403);
         abort_if($request->user()->is($user), 422, 'نقش حساب خودتان را نمی‌توانید تغییر دهید.');
-        abort_if($user->isAdmin() && User::query()->where('role', 'admin')->count() <= 1, 422, 'حداقل یک مدیر باید در سیستم باقی بماند.');
 
-        $user->forceFill(['role' => $user->isAdmin() ? 'user' : 'admin'])->save();
-        $message = $user->isAdmin() ? 'کاربر به مدیر ارتقا یافت.' : 'نقش مدیر به کاربر عادی تغییر کرد.';
+        $role = $request->input('role');
+        if ($role !== null) {
+            abort_unless(in_array($role, ['user', 'admin', 'technical_admin'], true), 422);
+        } else {
+            $role = $user->isAdmin() ? 'user' : 'admin';
+        }
+        abort_if($user->isAdmin() && $role === 'user' && User::query()->where('role', 'admin')->count() <= 1, 422, 'حداقل یک مدیر باید در سیستم باقی بماند.');
+
+        $user->forceFill(['role' => $role])->save();
+        $message = $role === 'user' ? 'نقش مدیر به کاربر عادی تغییر کرد.' : 'نقش کاربر به مدیر تغییر کرد.';
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message, 'role' => $user->role]);
