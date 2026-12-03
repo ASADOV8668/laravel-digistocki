@@ -41,7 +41,7 @@ final class ListingTitle
         $storage = StorageCapacity::gigabytes($storage) ?? $storage;
         if (filled($storage)) {
             $parts[] = $english
-                ? self::englishDigits((string) $storage).' GB'
+                ? self::englishDigits((string) $storage).'GB'
                 : PersianNumber::digits((string) $storage).' گیگابایت';
         }
 
