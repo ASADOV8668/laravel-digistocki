@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
+use App\Models\ListingImportParser;
 use App\Models\User;
 use App\Services\ImageService;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,8 +21,9 @@ class UserController extends Controller
     public function edit(User $user)
     {
         abort_if($user->isSeniorAdmin(), 403);
+        $importParsers = ListingImportParser::query()->where('is_active', true)->orderBy('title')->get();
 
-        return view('admin.users.edit', compact('user'));
+        return view('admin.users.edit', compact('user', 'importParsers'));
     }
 
     public function update(UpdateUserRequest $request, User $user)
@@ -72,7 +74,9 @@ class UserController extends Controller
 
     public function create()
     {
-        return view('admin.users.create');
+        $importParsers = ListingImportParser::query()->where('is_active', true)->orderBy('title')->get();
+
+        return view('admin.users.create', compact('importParsers'));
     }
 
     public function store(StoreUserRequest $request)
