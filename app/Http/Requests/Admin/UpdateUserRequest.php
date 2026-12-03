@@ -11,7 +11,7 @@ class UpdateUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return ($this->user()?->isAdmin() && ! $this->user()->isTechnicalAdmin()) ?? false;
+        return $this->user()?->isAdmin() ?? false;
     }
 
     protected function prepareForValidation(): void

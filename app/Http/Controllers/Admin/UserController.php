@@ -35,7 +35,10 @@ class UserController extends Controller
         abort_if($user->isAdmin() && $request->input('role') !== 'admin' && User::query()->where('role', 'admin')->count() <= 1, 422, 'حداقل یک مدیر باید در سیستم باقی بماند.');
 
         $validated = $request->validated();
-        abort_unless($validated['role'] === $user->role || $request->user()->isSeniorAdmin(), 403);
+        $canUpdateRole = $request->user()->isSeniorAdmin()
+            || ($request->user()->isTechnicalAdmin() && $validated['role'] === 'user')
+            || $validated['role'] === $user->role;
+        abort_unless($canUpdateRole, 403);
         $data = collect($validated)->except(['password', 'role', 'is_active'])->all();
         if (! empty($validated['password'])) {
             $data['password'] = $validated['password'];

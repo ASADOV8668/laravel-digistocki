@@ -12,11 +12,13 @@ class SettingsController extends Controller
 {
     public function edit(SystemOptions $options)
     {
+        abort_unless(request()->user()?->isSeniorAdmin(), 403);
         return view('admin.settings.index', ['settings' => $options->all()]);
     }
 
     public function update(Request $request, SystemOptions $options): RedirectResponse|JsonResponse
     {
+        abort_unless($request->user()?->isSeniorAdmin(), 403);
         $validated = $request->validate([
             'site_title' => ['required', 'string', 'max:100'],
             'page_title_suffix' => ['nullable', 'string', 'max:100'],
