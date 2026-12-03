@@ -26,6 +26,7 @@ use App\Http\Controllers\User\ListingController;
 use App\Http\Controllers\User\ListingImportController;
 use App\Http\Controllers\User\NotificationController;
 use App\Http\Controllers\User\ReportController as UserReportController;
+use App\Http\Controllers\User\SavedListingSearchController;
 use App\Http\Controllers\User\StorefrontController;
 use App\Http\Controllers\User\SupportController;
 use Illuminate\Support\Facades\Route;
@@ -65,6 +66,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/dashboard/listings/import/preview', [ListingImportController::class, 'preview'])->name('listings.import.preview');
     Route::post('/dashboard/listings/import/store', [ListingImportController::class, 'store'])->name('listings.import.store');
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
+    Route::get('/listings/searches', [SavedListingSearchController::class, 'index'])->name('listings.searches.index');
+    Route::post('/listings/searches', [SavedListingSearchController::class, 'store'])->name('listings.searches.store');
+    Route::delete('/listings/searches/{search}', [SavedListingSearchController::class, 'destroy'])->name('listings.searches.destroy');
     Route::delete('/favorites', [FavoriteController::class, 'destroyAll'])->name('favorites.destroy-all');
     Route::post('/listings/{listing}/favorite', [FavoriteController::class, 'toggle'])->middleware('throttle:30,1')->name('listings.favorite.toggle');
     Route::post('/listings/{listing}/report', [UserReportController::class, 'store'])->name('listings.report');
