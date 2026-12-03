@@ -199,6 +199,10 @@ final class ListingTitle
     {
         $value = (string) $value;
         if ($slug === 'color') {
+            if ($value === 'Deser Titanium') {
+                return 'Desert';
+            }
+
             return [
                 'مشکی' => 'Black', 'سفید' => 'White', 'طلایی' => 'Gold', 'نقره‌ای' => 'Silver',
                 'آبی' => 'Blue', 'سبز' => 'Green', 'بنفش' => 'Purple', 'خاکستری' => 'Gray',
