@@ -43,6 +43,64 @@ Alpine.store('listingCompare', {
 window.__DIGISTOCKI_PUBLIC_ASSET_VERSION__ = '2026-11-10-media-picker-v2';
 window.refreshFlowbiteTooltips = () => initTooltips();
 
+// Keep the public hamburger usable even when Flowbite's data-attribute
+// auto-initializer is unavailable (for example after a cached/partial bundle).
+const initPublicSidebar = () => {
+    const sidebar = document.getElementById('public-sidebar');
+    if (!sidebar || sidebar.dataset.nativeDrawerReady === 'true') return;
+
+    let backdrop;
+    const setTriggerState = (expanded) => {
+        document.querySelectorAll('[data-drawer-target="public-sidebar"]').forEach((trigger) => {
+            trigger.setAttribute('aria-expanded', String(expanded));
+        });
+    };
+    const close = () => {
+        // The drawer is anchored to the right, so a positive X translation
+        // keeps it completely outside the viewport while it is closed.
+        sidebar.style.transform = 'translateX(100%)';
+        sidebar.setAttribute('aria-hidden', 'true');
+        setTriggerState(false);
+        backdrop?.remove();
+        document.body.classList.remove('overflow-hidden');
+    };
+    const open = () => {
+        sidebar.style.transform = 'translateX(0)';
+        sidebar.setAttribute('aria-hidden', 'false');
+        setTriggerState(true);
+        if (!backdrop) {
+            backdrop = document.createElement('div');
+            backdrop.className = 'fixed inset-0 z-40 bg-slate-900/50';
+            backdrop.addEventListener('click', close);
+        }
+        document.body.appendChild(backdrop);
+        document.body.classList.add('overflow-hidden');
+        sidebar.focus({ preventScroll: true });
+    };
+
+    sidebar.setAttribute('aria-hidden', 'true');
+    document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('[data-drawer-target="public-sidebar"]');
+        const closer = event.target.closest('[data-drawer-hide="public-sidebar"]');
+        if (trigger) {
+            event.preventDefault();
+            event.stopPropagation();
+            open();
+        } else if (closer) {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+        }
+    }, true);
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && sidebar.getAttribute('aria-hidden') === 'false') close();
+    });
+    sidebar.dataset.nativeDrawerReady = 'true';
+};
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPublicSidebar);
+else initPublicSidebar();
+
 const publicThemeCookie = 'public_theme';
 const publicThemeMaxAge = 60 * 60 * 24 * 365;
 
