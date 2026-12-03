@@ -46,3 +46,55 @@
         </div>
     </div>
 </header>
+
+<script>
+    (() => {
+        const initPublicSidebarFallback = () => {
+            const sidebar = document.getElementById('public-sidebar');
+            if (!sidebar || sidebar.dataset.inlineDrawerReady === 'true') return;
+
+            let backdrop;
+            const setOpen = (open) => {
+                sidebar.style.transform = open ? 'translateX(0)' : 'translateX(100%)';
+                sidebar.setAttribute('aria-hidden', String(!open));
+                document.querySelectorAll('[data-drawer-target="public-sidebar"]').forEach((button) => {
+                    button.setAttribute('aria-expanded', String(open));
+                });
+                if (open) {
+                    if (!backdrop) {
+                        backdrop = document.createElement('div');
+                        backdrop.className = 'fixed inset-0 z-40 bg-slate-900/50';
+                        backdrop.addEventListener('click', () => setOpen(false));
+                    }
+                    document.body.appendChild(backdrop);
+                    document.body.classList.add('overflow-hidden');
+                } else {
+                    backdrop?.remove();
+                    document.body.classList.remove('overflow-hidden');
+                }
+            };
+
+            document.addEventListener('click', (event) => {
+                const trigger = event.target.closest('[data-drawer-target="public-sidebar"]');
+                const closer = event.target.closest('[data-drawer-hide="public-sidebar"]');
+                if (trigger) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    setOpen(true);
+                } else if (closer) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    setOpen(false);
+                }
+            }, true);
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && sidebar.getAttribute('aria-hidden') === 'false') setOpen(false);
+            });
+            setOpen(false);
+            sidebar.dataset.inlineDrawerReady = 'true';
+        };
+
+        if (document.getElementById('public-sidebar')) initPublicSidebarFallback();
+        else document.addEventListener('DOMContentLoaded', initPublicSidebarFallback, { once: true });
+    })();
+</script>
