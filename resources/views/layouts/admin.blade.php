@@ -189,9 +189,10 @@ $watch('sidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapse
                 <header
                     class="sticky top-0 z-40 flex h-20 w-full shrink-0 items-center border-b border-gray-200 bg-white/90 px-4 backdrop-blur dark:border-gray-800 dark:bg-gray-900/90 sm:px-6 lg:px-8">
                     <div class="flex min-w-0 flex-1 items-center gap-4">
-                        <button type="button" @click="sidebarOpen = true" :aria-expanded="sidebarOpen.toString()"
+                        <button type="button" @click="sidebarOpen = true; sidebarCollapsed = false"
+                            :aria-expanded="sidebarOpen.toString()"
                             aria-controls="admin-sidebar"
-                            class="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:hover:bg-white/5 dark:hover:text-white lg:hidden"
+                            class="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:hover:bg-white/5 dark:hover:text-white"
                             aria-label="باز کردن منو"><x-heroicon-o-bars-3 class="h-5 w-5" /></button>
                         <div class="hidden min-w-0 md:block">
                             <p class="text-xs font-medium text-gray-400">خوش آمدید، {{ auth()->user()->name }}</p>
