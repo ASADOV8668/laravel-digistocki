@@ -76,12 +76,14 @@
                     class="h-5 w-5" />
                 {{ auth()->user()->storefront?->isApproved() ? 'فروشگاه من' : 'درخواست پنل فروشگاهی' }}</a>
         @endauth
-        <a href="{{ auth()->check() ? route('favorites.index') : route('login') }}"
+        @auth
+        <a href="{{ route('favorites.index') }}"
             class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-heart
                 class="h-5 w-5" /> علاقه‌مندی‌ها</a>
         <a href="{{ url('/profile') }}"
             class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-user-circle
                 class="h-5 w-5" /> پروفایل</a>
+        @endauth
         <a href="{{ route('support.index') }}"
             class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-chat-bubble-left-right
                 class="h-5 w-5" /> راهنما و پشتیبانی</a>
