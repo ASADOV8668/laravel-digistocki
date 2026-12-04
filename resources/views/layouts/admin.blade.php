@@ -2,11 +2,8 @@
 @php($unreadNotifications = auth()->user()->unreadNotifications()->count())
 <!DOCTYPE html>
 <html lang="fa" dir="rtl" x-data="{ loaded: true, darkMode: false, sidebarOpen: false, sidebarCollapsed: false }" x-init="const storedTheme = localStorage.getItem('admin-dark-mode');
-const storedSidebar = localStorage.getItem('admin-sidebar-collapsed');
 darkMode = storedTheme ? JSON.parse(storedTheme) : false;
-sidebarCollapsed = storedSidebar ? JSON.parse(storedSidebar) : false;
-$watch('darkMode', value => localStorage.setItem('admin-dark-mode', JSON.stringify(value)));
-$watch('sidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapsed', JSON.stringify(value)))" :class="darkMode ? 'dark' : ''">
+$watch('darkMode', value => localStorage.setItem('admin-dark-mode', JSON.stringify(value)))" :class="darkMode ? 'dark' : ''">
 
 <head>
     <meta charset="utf-8">
@@ -175,13 +172,6 @@ $watch('sidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapse
                                     class="h-5 w-5" /></button>
                         </form>
                     </div>
-                    <button type="button" @click="sidebarCollapsed = !sidebarCollapsed"
-                        class="mt-3 hidden w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/5 dark:hover:text-white lg:flex"
-                        :title="sidebarCollapsed ? 'باز کردن منو' : 'جمع کردن منو'">
-                        <x-heroicon-o-chevron-double-left class="h-4 w-4 transition-transform"
-                            x-bind:class="sidebarCollapsed ? 'rotate-180' : ''" />
-                        <span x-show="!sidebarCollapsed">جمع کردن منو</span>
-                    </button>
                 </div>
             </aside>
 
