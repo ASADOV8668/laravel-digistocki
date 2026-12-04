@@ -1,9 +1,11 @@
 @php($systemOptions = app(\App\Services\SystemOptions::class))
 @php($unreadNotifications = auth()->user()->unreadNotifications()->count())
 <!DOCTYPE html>
-<html lang="fa" dir="rtl" x-data="{ loaded: true, darkMode: false, sidebarOpen: false, sidebarCollapsed: false }" x-init="const storedTheme = localStorage.getItem('admin-dark-mode');
-darkMode = storedTheme ? JSON.parse(storedTheme) : false;
-$watch('darkMode', value => localStorage.setItem('admin-dark-mode', JSON.stringify(value)))" :class="darkMode ? 'dark' : ''">
+<html lang="fa" dir="rtl" x-data="{ loaded: true, darkMode: false, sidebarOpen: false, desktopSidebarCollapsed: false, desktop: matchMedia('(min-width: 1024px)').matches, get sidebarCollapsed() { return this.desktop && this.desktopSidebarCollapsed } }" x-init="const storedTheme = localStorage.getItem('admin-dark-mode');
+darkMode = storedTheme === 'true';
+$watch('darkMode', value => localStorage.setItem('admin-dark-mode', JSON.stringify(value)))"
+    @resize.window="desktop = matchMedia('(min-width: 1024px)').matches; if (desktop) sidebarOpen = false"
+    @keydown.escape.window="sidebarOpen = false" :class="darkMode ? 'dark' : ''">
 
 <head>
     <meta charset="utf-8">
@@ -37,7 +39,7 @@ $watch('darkMode', value => localStorage.setItem('admin-dark-mode', JSON.stringi
                 :class="[sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0', sidebarCollapsed ? 'lg:w-[90px]' :
                     'lg:w-[290px]'
                 ]"
-                class="fixed inset-y-0 right-0 z-[9999] flex w-[290px] flex-col overflow-y-auto border-l border-gray-200 bg-white px-5 shadow-xl transition-all duration-300 dark:border-gray-800 dark:bg-gray-900 lg:static lg:shadow-none">
+                class="fixed inset-y-0 right-0 z-[9999] flex w-[290px] max-w-full shrink-0 flex-col overflow-y-auto border-l border-gray-200 bg-white px-5 shadow-xl transition-all duration-300 dark:border-gray-800 dark:bg-gray-900 lg:static lg:shadow-none">
                 <div
                     class="flex h-20 shrink-0 items-center justify-between border-b border-gray-100 dark:border-gray-800">
                     <a href="{{ route('admin.dashboard') }}" class="flex min-w-0 items-center gap-3"
@@ -98,12 +100,28 @@ $watch('darkMode', value => localStorage.setItem('admin-dark-mode', JSON.stringi
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.users.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">کاربران</span>
                     </a>
+                    @if (auth()->user()->isSeniorAdmin())
+                    <a href="{{ route('admin.roles.index') }}" title="تعریف نقش کاربران"
+                        class="menu-item group {{ request()->routeIs('admin.roles.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
+                        :class="sidebarCollapsed ? 'justify-center' : ''">
+                        <x-heroicon-o-key class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.roles.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
+                        <span x-show="!sidebarCollapsed">تعریف نقش کاربران</span>
+                    </a>
+                    @endif
                     <a href="{{ route('admin.storefronts.index') }}" title="فروشگاه‌ها"
                         class="menu-item group {{ request()->routeIs('admin.storefronts.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
                         <x-heroicon-o-building-storefront
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.storefronts.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">فروشگاه‌ها</span>
+                    </a>
+                    <a href="{{ route('admin.locations.index') }}" title="استان‌ها و شهرها"
+                        class="menu-item group {{ request()->routeIs('admin.locations.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
+                        :class="sidebarCollapsed ? 'justify-center' : ''"
+                        @if (request()->routeIs('admin.locations.*')) aria-current="page" @endif>
+                        <x-heroicon-o-map-pin
+                            class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.locations.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
+                        <span x-show="!sidebarCollapsed">استان‌ها و شهرها</span>
                     </a>
                     <a href="{{ route('admin.reports.index') }}" title="گزارش‌ها"
                         class="menu-item group {{ request()->routeIs('admin.reports.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
@@ -149,7 +167,6 @@ $watch('darkMode', value => localStorage.setItem('admin-dark-mode', JSON.stringi
                         <x-heroicon-o-arrow-top-right-on-square class="menu-item-icon-inactive h-5 w-5 shrink-0" />
                         <span x-show="!sidebarCollapsed">مشاهده سایت</span>
                     </a>
-                    @include('admin.support.menu')
                 </nav>
 
                 <div class="border-t border-gray-100 py-4 dark:border-gray-800">
@@ -179,10 +196,9 @@ $watch('darkMode', value => localStorage.setItem('admin-dark-mode', JSON.stringi
                 <header
                     class="sticky top-0 z-40 flex h-20 w-full shrink-0 items-center border-b border-gray-200 bg-white/90 px-4 backdrop-blur dark:border-gray-800 dark:bg-gray-900/90 sm:px-6 lg:px-8">
                     <div class="flex min-w-0 flex-1 items-center gap-4">
-                        <button type="button" @click="sidebarOpen = true; sidebarCollapsed = false"
-                            :aria-expanded="sidebarOpen.toString()"
+                        <button type="button" @click="sidebarOpen = true" :aria-expanded="sidebarOpen.toString()"
                             aria-controls="admin-sidebar"
-                            class="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:hover:bg-white/5 dark:hover:text-white"
+                            class="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:hover:bg-white/5 dark:hover:text-white lg:hidden"
                             aria-label="باز کردن منو"><x-heroicon-o-bars-3 class="h-5 w-5" /></button>
                         <div class="hidden min-w-0 md:block">
                             <p class="text-xs font-medium text-gray-400">خوش آمدید، {{ auth()->user()->name }}</p>

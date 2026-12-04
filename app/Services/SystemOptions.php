@@ -22,7 +22,6 @@ class SystemOptions
         'support_office_address' => '',
         'support_email' => '',
         'support_phone' => '',
-        'support_tickets_enabled' => '1',
         'listings_enabled' => '1',
         'allow_contact_price' => '1',
         'show_listing_views' => '1',

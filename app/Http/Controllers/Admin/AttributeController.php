@@ -10,6 +10,7 @@ use App\Models\PhoneModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -111,10 +112,15 @@ class AttributeController extends Controller
 
     public function optionRestrictions(ListingAttribute $attribute)
     {
-        abort_unless($attribute->supportsOptionRestrictions(), 404);
+        abort_unless($attribute->supportsCustomOptions(), 404);
 
         $rules = $attribute->optionRestrictions()->get();
         $modelIds = $rules->flatMap(fn (AttributeOptionRestriction $rule) => array_map('intval', $rule->phone_model_ids ?? []))->unique();
+        $settings = $attribute->modelAttributes()->where(function ($query) use ($modelIds) {
+            $query->whereNotNull('custom_options')->orWhereIn('phone_model_id', $modelIds);
+        })->with('phoneModel.brand')->get();
+        $attribute->setRelation('optionRestrictions', $rules);
+        $attribute->setRelation('modelAttributes', $settings);
         $models = PhoneModel::query()->whereIn('id', $modelIds)->with('brand:id,name,name_en')->get()->keyBy('id');
         $rulesPayload = $rules->map(fn (AttributeOptionRestriction $rule): array => [
             'id' => $rule->id,
@@ -128,6 +134,7 @@ class AttributeController extends Controller
         return view('admin.attributes.option-restrictions', [
             'attribute' => $attribute,
             'rules' => $rulesPayload,
+            'modelOptions' => $settings->filter(fn ($setting) => $setting->phoneModel !== null),
         ]);
     }
 
@@ -146,13 +153,26 @@ class AttributeController extends Controller
             'options.*.in' => 'یکی از گزینه‌های انتخاب‌شده معتبر نیست.',
         ]);
 
-        AttributeOptionRestriction::create([
-            'attribute_id' => $attribute->id,
-            'phone_model_ids' => collect($validated['phone_model_ids'])->map(fn ($id): int => (int) $id)->unique()->values()->all(),
-            'options' => collect($validated['options'])->map(fn ($option): string => (string) $option)->unique()->values()->all(),
-        ]);
+        DB::transaction(function () use ($attribute, $validated): void {
+            $modelIds = array_map('intval', $validated['phone_model_ids']);
+            $attribute->optionRestrictions()->create(['phone_model_ids' => $modelIds, 'options' => $validated['options']]);
+            $attribute->modelAttributes()->whereIn('phone_model_id', $modelIds)
+                ->whereNotNull('custom_options')->update(['custom_options' => null]);
+        });
 
         return back()->with('status', 'محدودسازی گزینه‌ها ذخیره شد.');
+    }
+
+    public function updateModelOptions(Request $request, ListingAttribute $attribute, PhoneModel $phoneModel)
+    {
+        abort_unless($attribute->supportsCustomOptions(), 404);
+        $settings = $attribute->modelAttributes()->where('phone_model_id', $phoneModel->id)->firstOrFail();
+        $data = $request->validate(['options' => ['nullable', 'string', 'max:2000']]);
+        $options = $attribute->parseModelOptions($data['options'] ?? null, 'options');
+        $settings->update(['custom_options' => $settings->custom_options === null
+            && $options === $attribute->optionsForModel($phoneModel->id) ? null : $options]);
+
+        return back()->with('status', 'گزینه‌های مدل به‌روزرسانی شد.');
     }
 
     public function destroyOptionRestriction(ListingAttribute $attribute, AttributeOptionRestriction $optionRestriction)

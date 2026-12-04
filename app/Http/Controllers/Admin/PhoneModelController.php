@@ -8,6 +8,8 @@ use App\Models\Attribute;
 use App\Models\Brand;
 use App\Models\PhoneModel;
 use App\Models\PhoneSeries;
+use App\Services\DefaultListingImage;
+use App\Support\PersianSearch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -20,22 +22,41 @@ class PhoneModelController extends Controller
 {
     use Concerns\InteractsWithAdminPagination;
 
-    public function index(Request $request)
+    public function index(Request $request, DefaultListingImage $gallery)
     {
         $perPage = $this->adminPerPage($request);
         $perPageOptions = $this->adminPerPageOptions();
         $deviceType = $request->query('device_type', 'mobile');
         abort_if(! is_string($deviceType) || ! isset(PhoneModel::DEVICE_TYPES[$deviceType]), 422);
-        $models = PhoneModel::with(['brand', 'modelAttributes', 'attributes' => fn ($query) => $query->where('attributes.is_active', true)->orderBy('model_attributes.sort_order')])->withCount('listings')
-            ->where('device_type', $deviceType)
+        $query = PhoneModel::query()->where('device_type', $deviceType)
             ->when($request->filled('brand_id'), fn ($query) => $query->where('brand_id', $request->integer('brand_id')))
-            ->when($request->filled('q'), fn ($query) => $query->where(function ($query) use ($request) {
-                $like = '%'.$request->string('q').'%';
-                $query->where('name', 'like', $like)->orWhere('name_fa', 'like', $like)->orWhere('name_en', 'like', $like);
-            }))
-            ->orderBy('name')->paginate($perPage)->withQueryString();
+            ->when($request->filled('phone_series_id'), fn ($query) => $query->where('phone_series_id', $request->integer('phone_series_id')))
+            ->when($request->filled('q'), fn ($query) => PersianSearch::filterCatalog($query, $request->string('q')->toString(), ['name', 'name_fa', 'name_en']))
+            ->orderBy('name');
+        if ($request->expectsJson()) {
+            return response()->json($query->with('brand')->limit(12)->get()->map(fn (PhoneModel $model) => [
+                'value' => $model->name_en ?: $model->name,
+                'label' => $model->name_fa ?: $model->name,
+                'secondary' => $model->brand?->name,
+            ]));
+        }
+        $models = $query->with(['brand', 'modelAttributes', 'attributes' => fn ($query) => $query->where('attributes.is_active', true)->orderBy('model_attributes.sort_order')])
+            ->withCount('listings')->paginate($perPage)->withQueryString();
 
-        return view('admin.phone-models.index', ['models' => $models, 'deviceType' => $deviceType, 'brands' => Brand::where('device_type', $deviceType)->orderBy('name')->get(), 'series' => PhoneSeries::query()->with('brand')->whereHas('brand', fn ($query) => $query->where('device_type', $deviceType))->orderBy('brand_id')->orderBy('sort_order')->get(), 'attributes' => Attribute::where('is_active', true)->orderBy('sort_order')->get(), 'perPageOptions' => $perPageOptions]);
+        $catalogOptions = Attribute::with(['optionRestrictions', 'modelAttributes' => fn ($query) => $query->whereIn('phone_model_id', $models->modelKeys())])
+            ->whereIn('slug', ['color', 'storage'])->get()->keyBy('slug');
+        $color = $catalogOptions->get('color');
+        $storage = $catalogOptions->get('storage');
+        $modelImages = $models->getCollection()->mapWithKeys(function (PhoneModel $model) use ($color, $gallery) {
+            $colors = ['', ...($color?->optionsForModel($model->id) ?? [])];
+
+            return [$model->id => collect($colors)->mapWithKeys(fn ($option) => [$option => $gallery->url($model->id, $option, $model->slug)])];
+        });
+        $modelStorage = $models->getCollection()->mapWithKeys(fn (PhoneModel $model) => [
+            $model->id => $storage?->optionsForModel($model->id) ?? [],
+        ]);
+
+        return view('admin.phone-models.index', ['models' => $models, 'modelImages' => $modelImages, 'modelStorage' => $modelStorage, 'storageUnit' => $storage?->unit, 'deviceType' => $deviceType, 'brands' => Brand::where('device_type', $deviceType)->orderBy('name')->get(), 'series' => PhoneSeries::query()->with('brand')->whereHas('brand', fn ($query) => $query->where('device_type', $deviceType))->orderBy('brand_id')->orderBy('sort_order')->get(), 'attributes' => Attribute::where('is_active', true)->with(['optionRestrictions', 'modelAttributes' => fn ($query) => $query->whereIn('phone_model_id', $models->modelKeys())])->orderBy('sort_order')->get(), 'perPageOptions' => $perPageOptions]);
     }
 
     public function store(Request $request)
@@ -119,7 +140,8 @@ class PhoneModelController extends Controller
         $attributeIds = collect($validated['attribute_ids'] ?? [])->map(fn ($id) => (int) $id)->values();
         $requiredIds = array_map('intval', $validated['required_attribute_ids'] ?? []);
         $optionInputs = $validated['attribute_options'] ?? [];
-        $attributes = Attribute::whereKey($attributeIds->all())->get()->keyBy('id');
+        $attributes = Attribute::with(['optionRestrictions', 'modelAttributes' => fn ($query) => $query->where('phone_model_id', $model->id)])
+            ->whereKey($attributeIds->all())->get()->keyBy('id');
 
         // The editor lists active features. Keep the existing links for inactive features.
         $model->modelAttributes()->whereNotIn('attribute_id', $attributeIds->all())
@@ -129,16 +151,9 @@ class PhoneModelController extends Controller
             $attribute = $attributes->get($id);
             $settings = ['is_required' => in_array($id, $requiredIds, true), 'sort_order' => $sort];
             if ($attribute->supportsCustomOptions() && array_key_exists($id, $optionInputs)) {
-                $options = collect(preg_split('/[,،\r\n]+/u', (string) $optionInputs[$id]))
-                    ->map(fn (string $option): string => trim($option))
-                    ->filter(fn (string $option): bool => $option !== '')
-                    ->unique()->values()->all();
-                if (count($options) > 80 || collect($options)->contains(fn (string $option): bool => mb_strlen($option) > 100
-                    || ($attribute->type === AttributeType::Integer && filter_var($option, FILTER_VALIDATE_INT) === false)
-                    || ($attribute->type === AttributeType::Decimal && ! preg_match('/^-?[0-9]+(?:\.[0-9]+)?$/D', $option)))) {
-                    throw ValidationException::withMessages(['attribute_options.'.$id => 'گزینه‌های «'.$attribute->name.'» را با فرمت متناسب با نوع ویژگی وارد کنید.']);
-                }
-                $settings['custom_options'] = $options === [] ? null : $options;
+                $options = $attribute->parseModelOptions($optionInputs[$id], 'attribute_options.'.$id);
+                $settings['custom_options'] = $attribute->customOptionsForModel($model->id) === null
+                    && $options === $attribute->optionsForModel($model->id) ? null : $options;
             }
             $model->modelAttributes()->updateOrCreate(['attribute_id' => $id], $settings);
         }

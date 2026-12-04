@@ -80,6 +80,16 @@ class PhaseFiftyTwoSearchNormalizationTest extends TestCase
         $response->assertJsonMissing(['label' => $expiredModel->name_fa]);
     }
 
+    public function test_spelled_model_number_returns_suggestions_across_brands_in_public_and_admin_search(): void
+    {
+        $expected = ['iPhone 11 Pro Max', 'Redmi Note 11 Pro+'];
+        $this->getJson(route('listings.search.suggestions', ['q' => 'یازده پرو']))
+            ->assertOk()->assertJsonFragment(['secondary' => $expected[0]])->assertJsonFragment(['secondary' => $expected[1]]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->getJson(route('admin.phone-models.index', ['q' => '۱۱ پرو']))
+            ->assertOk()->assertJsonFragment(['value' => $expected[0]])->assertJsonFragment(['value' => $expected[1]]);
+    }
+
     private function createVisibleCatalogListings(): void
     {
         $seller = User::factory()->create();
@@ -88,6 +98,8 @@ class PhaseFiftyTwoSearchNormalizationTest extends TestCase
             ['Apple', 'iPhone 13 Pro Max'],
             ['Xiaomi', 'Redmi Note 12 Pro+'],
             ['Samsung', 'Galaxy S23'],
+            ['Apple', 'iPhone 11 Pro Max'],
+            ['Xiaomi', 'Redmi Note 11 Pro+'],
         ] as [$brandName, $modelName]) {
             $brand = Brand::where('name_en', $brandName)->firstOrFail();
             $model = PhoneModel::where('name_en', $modelName)->firstOrFail();

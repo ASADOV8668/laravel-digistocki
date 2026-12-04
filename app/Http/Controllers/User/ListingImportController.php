@@ -103,9 +103,6 @@ class ListingImportController extends Controller
                 }
                 $upload = $request->file('uploads.'.$index);
                 $mediaId = filled($request->input('media_ids.'.$index)) ? (int) $request->input('media_ids.'.$index) : null;
-                if (! $upload && ! $mediaId) {
-                    throw ValidationException::withMessages(['uploads.'.$index => 'برای این ردیف یک تصویر از رسانه‌ها انتخاب یا تصویر جدیدی آپلود کنید.']);
-                }
                 $createdListings[] = $service->create($request->user(), $row, $upload, $mediaId, $date, $rules, $imageService, $mediaService);
                 $created++;
             }
