@@ -25,6 +25,7 @@ class ListingRules
         return $user->is_active
             && $user->can_post_listings
             && $store instanceof SellerStore
+            && $store->isApproved()
             && ! $store->is_admin_disabled
             && (! $store->business_license_expires_at || ! $store->business_license_expires_at->isBefore(today()))
             && app(SystemOptions::class)->listingsEnabled();
