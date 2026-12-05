@@ -63,3 +63,21 @@ Artisan::command('bale:daily-report', function (BaleBot $bot, BaleAdminReport $r
 })->purpose('Send a daily report to connected active administrators');
 
 Schedule::command('bale:daily-report')->dailyAt('20:00')->timezone('Asia/Tehran')->withoutOverlapping();
+
+Artisan::command('admin:grant-senior {user : Existing user ID}', function () {
+    $user = User::query()->find($this->argument('user'));
+    if (! $user || ! $user->is_active || ! $user->mobile) {
+        $this->error('Choose an active existing account with a mobile number.');
+        return 1;
+    }
+    if ($user->isSeniorAdmin()) {
+        $this->info('This account is already a senior administrator.');
+        return 0;
+    }
+    if (! $this->confirm("Grant senior administrator permissions to account #{$user->id} ({$user->name})?")) {
+        return 1;
+    }
+    $user->forceFill(['role' => 'admin', 'is_senior_admin' => true])->save();
+    $this->info('Senior administrator permissions granted.');
+    return 0;
+})->purpose('Grant senior administrator permissions to an existing account');
