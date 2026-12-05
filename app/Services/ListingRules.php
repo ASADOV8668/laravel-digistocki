@@ -4,13 +4,12 @@ namespace App\Services;
 
 use App\Enums\ListingStatus;
 use App\Models\Listing;
+use App\Models\SellerStore;
 use App\Models\User;
-use App\Support\ListingTitle;
 use Carbon\CarbonInterface;
 
 class ListingRules
 {
-    public const MAX_ACTIVE_LISTINGS = 10;
 
     public const EXPIRY_DAYS = 30;
 
@@ -21,14 +20,26 @@ class ListingRules
 
     public function canCreate(User $user): bool
     {
-        return $user->hasSellerListingAccess()
-            && app(SystemOptions::class)->listingsEnabled()
-            && $this->activeCount($user) < self::MAX_ACTIVE_LISTINGS;
+        $store = $this->storeForListing($user);
+
+        return $user->is_active
+            && $user->can_post_listings
+            && $store instanceof SellerStore
+            && ! $store->is_admin_disabled
+            && (! $store->business_license_expires_at || ! $store->business_license_expires_at->isBefore(today()))
+            && app(SystemOptions::class)->listingsEnabled();
     }
 
     public function canRenew(User $user): bool
     {
         return $this->canCreate($user);
+    }
+
+    private function storeForListing(User $user): ?SellerStore
+    {
+        return $user->relationLoaded('storefront')
+            ? $user->storefront
+            : $user->storefront()->first();
     }
 
     public function hasRecentDuplicate(User $user, int $brandId, int $phoneModelId, ?CarbonInterface $since = null, ?int $exceptListingId = null): bool
@@ -55,8 +66,6 @@ class ListingRules
 
     public function publish(Listing $listing): Listing
     {
-        $color = $listing->attributeValues()->whereHas('attribute', fn ($query) => $query->where('slug', 'color'))->value('value_string');
-        $listing->title = ListingTitle::withoutColor($listing->title, $color);
         $listing->forceFill(['status' => ListingStatus::Approved, 'published_at' => now(), 'expires_at' => $this->expiryDate()])->save();
 
         return $listing->refresh();

@@ -68,7 +68,7 @@ class UpdateStorefrontRequest extends FormRequest
             'last_name' => ['nullable', 'string', 'max:100'],
             'national_id' => ['nullable', 'string', 'regex:/^\d{10}$/'],
             'name' => ['required', 'string', 'max:120'],
-            'slug' => ['required', 'string', 'min:3', 'max:80', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('seller_stores', 'slug')->ignore($store?->id)],
+            'slug' => ['required', 'string', 'min:3', 'max:80', 'regex:/^[a-z0-9]+(?:[_.][a-z0-9]+)*\z/', Rule::unique('seller_stores', 'slug')->ignore($store?->id)],
             'business_license_number' => ['nullable', 'string', 'max:80'],
             'business_license_expires_at' => ['nullable', 'string', 'max:10'],
             'business_license_expires_at_year' => ['nullable', 'integer', 'between:'.$currentYear.','.($currentYear + 10)],
@@ -103,6 +103,8 @@ class UpdateStorefrontRequest extends FormRequest
         }
 
         $validator->after(function (Validator $validator): void {
+            $this->validateDistinctImages($validator);
+
             $nationalId = (string) $this->input('national_id');
             if (preg_match('/^\d{10}$/', $nationalId) === 1 && ! $this->isValidNationalId($nationalId)) {
                 $validator->errors()->add('national_id', 'کد ملی واردشده معتبر نیست.');
@@ -127,10 +129,33 @@ class UpdateStorefrontRequest extends FormRequest
         });
     }
 
+    private function validateDistinctImages(Validator $validator): void
+    {
+        $seen = [];
+        foreach (['logo', 'business_license', 'exterior_image'] as $field) {
+            $input = $this->hasFile($field.'_camera') ? $field.'_camera' : $field;
+            $file = $this->file($input);
+            if (! $file instanceof \Illuminate\Http\UploadedFile || ! $file->isValid() || $validator->errors()->has($input)) {
+                continue;
+            }
+
+            $hash = hash_file('sha256', $file->getPathname());
+            if ($hash === false) {
+                continue;
+            }
+            if (isset($seen[$hash])) {
+                $validator->errors()->add($input, 'برای لوگو، جواز کسب و سردر فروشگاه تصویر جداگانه انتخاب کنید. یک تصویر در چند بخش انتخاب شده است.');
+                return;
+            }
+
+            $seen[$hash] = true;
+        }
+    }
+
     public function messages(): array
     {
         return [
-            'slug.regex' => 'شناسه اینترنتی فروشگاه فقط می‌تواند شامل حروف انگلیسی کوچک، عدد و خط تیره باشد؛ آدرس دقیق فروشگاه می‌تواند فارسی باشد.',
+            'slug.regex' => 'شناسه اینترنتی فروشگاه فقط می‌تواند شامل حروف انگلیسی کوچک، عدد، زیرخط (_) و نقطه (.) باشد؛ آدرس دقیق فروشگاه می‌تواند فارسی باشد.',
             'contact_phone.regex' => 'شماره تماس باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود.',
             'national_id.regex' => 'کد ملی باید دقیقاً ۱۰ رقم باشد.',
             'instagram_url.regex' => 'نام کاربری اینستاگرام باید فقط شامل حروف انگلیسی، عدد، نقطه، زیرخط یا خط تیره باشد.',
