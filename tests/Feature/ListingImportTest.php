@@ -378,7 +378,7 @@ TEXT
     private function createImportStore(User $user): SellerStore
     {
         return $user->storefront()->create([
-            'slug' => 'import-store-'.$user->id,
+            'slug' => 'import_store_'.$user->id,
             'name' => 'فروشگاه ایمپورت',
             'approval_status' => 'approved',
             'logo_path' => 'stores/logo.webp',

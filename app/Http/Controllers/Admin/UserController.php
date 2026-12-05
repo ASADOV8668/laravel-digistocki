@@ -44,8 +44,6 @@ class UserController extends Controller
         $user->forceFill([
             ...User::attributesForAdministrationRole($validated['role']),
             'is_active' => (bool) ($validated['is_active'] ?? false),
-            'can_post_listings' => (bool) ($validated['can_post_listings'] ?? false),
-            'listing_import_parser_id' => $validated['listing_import_parser_id'] ?? null,
         ])->save();
 
         return redirect()->route('admin.users.index')->with('status', 'اطلاعات کاربر به‌روزرسانی شد.');
