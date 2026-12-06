@@ -36,7 +36,8 @@ $watch('sidebarCollapsed', value => localStorage.setItem('admin-sidebar-collapse
 
     <div class="tailadmin-shell" data-admin-ui="tailadmin-v2">
         <div class="flex h-screen overflow-hidden">
-            <aside id="admin-sidebar" role="navigation" aria-label="منوی مدیریت"
+            <aside id="admin-sidebar" x-cloak role="navigation"
+                :data-open="sidebarOpen.toString()" aria-label="منوی مدیریت"
                 :class="[sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0', sidebarCollapsed ? 'lg:w-[90px]' :
                     'lg:w-[290px]'
                 ]"
