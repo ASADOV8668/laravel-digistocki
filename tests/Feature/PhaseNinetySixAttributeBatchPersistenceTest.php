@@ -40,7 +40,7 @@ class PhaseNinetySixAttributeBatchPersistenceTest extends TestCase
 
         DB::enableQueryLog();
         $this->actingAs($user)->post(route('listings.store'), $payload)->assertRedirect();
-        $insertQueries = collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains(strtolower($query['query']), 'insert into `listing_attribute_values`'));
+        $insertQueries = collect(DB::getQueryLog())->filter(fn (array $query): bool => preg_match('/insert into [`"]listing_attribute_values[`"]/', strtolower($query['query'])) === 1);
         DB::disableQueryLog();
 
         $listing = Listing::where('title', 'آگهی batch ویژگی‌ها')->firstOrFail();
