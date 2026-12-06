@@ -35,6 +35,11 @@ class UpdateUserRequest extends FormRequest
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::in(array_keys(\App\Models\User::ADMINISTRABLE_ROLES))],
             'is_active' => ['boolean'],
+            'listing_import_parser_id' => [
+                'sometimes', 'nullable', 'integer',
+                Rule::exists('listing_import_parsers', 'id')->where(fn ($query) => $query
+                    ->where(fn ($allowed) => $allowed->where('is_active', true)->orWhere('id', $user?->listing_import_parser_id))),
+            ],
         ];
     }
 }

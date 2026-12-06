@@ -198,7 +198,7 @@ TEXT
         $this->seed(CatalogSeeder::class);
         $parser = ListingImportParser::where('key', 'at_kala')->firstOrFail();
         $seller = User::factory()->create(['listing_import_parser_id' => $parser->id, 'can_post_listings' => true]);
-        SellerStore::create(['user_id' => $seller->id, 'slug' => 'date-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true]);
+        SellerStore::create(['user_id' => $seller->id, 'slug' => 'date-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true, 'approval_status' => 'approved']);
 
         $this->actingAs($seller)->get(route('listings.import.create'))
             ->assertOk()->assertSee('value="۱۴۰۵/۰۹/۰۴"', false);
@@ -226,7 +226,7 @@ TEXT
         $storage->update(['type' => 'select', 'options' => ['256', '512', '2T', '1T']]);
         $parser = ListingImportParser::where('key', 'at_kala')->firstOrFail();
         $seller = User::factory()->create(['listing_import_parser_id' => $parser->id, 'can_post_listings' => true]);
-        SellerStore::create(['user_id' => $seller->id, 'slug' => 'storage-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true]);
+        SellerStore::create(['user_id' => $seller->id, 'slug' => 'storage-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true, 'approval_status' => 'approved']);
         $preview = $this->actingAs($seller)->post(route('listings.import.preview'), [
             'listing_date' => '2026-11-26',
             'text' => <<<'TEXT'
@@ -277,7 +277,7 @@ TEXT
         Storage::fake('public');
         $this->seed(CatalogSeeder::class);
         $user = User::factory()->create(['can_post_listings' => true]);
-        SellerStore::create(['user_id' => $user->id, 'slug' => 'import-store-'.$user->id, 'name' => 'فروشگاه ایمپورت', 'is_active' => true]);
+        SellerStore::create(['user_id' => $user->id, 'slug' => 'import-store-'.$user->id, 'name' => 'فروشگاه ایمپورت', 'is_active' => true, 'approval_status' => 'approved']);
         $parser = ListingImportParser::query()->where('key', 'at_kala')->firstOrFail();
         $user->forceFill(['listing_import_parser_id' => $parser->id])->save();
         $text = "💙13Pro 256g CH 92Bt\n💰165/000m";
@@ -366,7 +366,7 @@ TEXT
         Storage::fake('public');
         $this->seed(CatalogSeeder::class);
         $user = User::factory()->create(['can_post_listings' => true]);
-        SellerStore::create(['user_id' => $user->id, 'slug' => 'import-store-media-'.$user->id, 'name' => 'فروشگاه رسانه', 'is_active' => true]);
+        SellerStore::create(['user_id' => $user->id, 'slug' => 'import-store-media-'.$user->id, 'name' => 'فروشگاه رسانه', 'is_active' => true, 'approval_status' => 'approved']);
         $parser = ListingImportParser::query()->where('key', 'at_kala')->firstOrFail();
         $user->forceFill(['listing_import_parser_id' => $parser->id])->save();
         $parsed = app(ListingImportParserRegistry::class)->make($parser)->parse("💙13Pro 256g CH 92Bt\n💰165/000m");

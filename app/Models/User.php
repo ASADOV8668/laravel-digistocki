@@ -112,7 +112,9 @@ class User extends Authenticatable implements HasMedia
 
     public function canImportListings(): bool
     {
-        return $this->hasSellerListingAccess() && $this->listingImportParser?->is_active === true;
+        return $this->is_active
+            && $this->can_post_listings
+            && $this->listingImportParser?->is_active === true;
     }
 
     public function hasSellerListingAccess(): bool

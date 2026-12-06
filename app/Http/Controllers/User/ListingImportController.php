@@ -122,10 +122,6 @@ class ListingImportController extends Controller
         if ($adminImport && ($restriction = $this->restriction($seller, $rules))) {
             return $this->importPage($request, $seller)->withErrors(['seller' => $restriction]);
         }
-        if (! $adminImport && ! $rules->canCreate($seller)) {
-            return redirect()->route('home')->with('status', 'ثبت آگهی برای این حساب در حال حاضر فعال نیست.');
-        }
-
         $date = $this->parseImportDate($request->string('listing_date')->toString());
         if ($date === null) {
             return $this->importPage($request, $seller, ['preview' => $token])
@@ -187,6 +183,9 @@ class ListingImportController extends Controller
                 $mediaId = filled($request->input('media_ids.'.$index)) ? (int) $request->input('media_ids.'.$index) : null;
                 if (! $upload && ! $mediaId) {
                     throw ValidationException::withMessages(['uploads.'.$index => 'برای این ردیف یک تصویر از رسانه‌ها انتخاب یا تصویر جدیدی آپلود کنید.']);
+                }
+                if (! $adminImport && ! $rules->canCreate($seller)) {
+                    return redirect()->route('home')->with('status', 'ثبت آگهی برای این حساب در حال حاضر فعال نیست.');
                 }
                 $createdListings[] = $service->create($seller, $row, $upload, $mediaId, $date, $rules, $imageService, $mediaService, requireReview: $adminImport);
                 $created++;
