@@ -223,7 +223,11 @@ class BaleMiniAppController extends Controller
     {
         abort_unless($bot->enabled(), 404);
         $user = $lock ? $request->user()->newQuery()->lockForUpdate()->find($request->user()->id) : $request->user();
-        abort_unless($user?->isAdmin() && $user->is_active && DB::table('bale_admin_connections')
-            ->where('user_id', $user->id)->exists(), 403);
+        $sender = $bot->senderForAdmin($user);
+        abort_unless($sender !== null && DB::table('bale_admin_connections')
+            ->where('user_id', $user->id)
+            ->where('bale_user_id', $sender)
+            ->whereNotNull('verified_at')
+            ->exists(), 403);
     }
 }

@@ -7,7 +7,11 @@
         @endif
 
         @if ($connected)
-            <p>حساب بله به حساب مدیریت شما متصل است.</p>
+            @if ($verified)
+                <p>حساب بله به حساب مدیریت شما متصل و تأیید شده است.</p>
+            @else
+                <p role="alert" class="text-amber-700">اتصال قدیمی است و نیاز به تأیید دوباره دارد. ابتدا اتصال را قطع کنید و سپس دوباره متصل شوید.</p>
+            @endif
             <form method="POST" action="{{ route('admin.bale.destroy') }}">
                 @csrf
                 @method('DELETE')
@@ -21,6 +25,18 @@
                 <input id="bale-code" name="code" dir="ltr" required maxlength="32" autocomplete="off"
                        spellcheck="false" class="block w-full rounded-lg border-slate-300">
                 @error('code')
+                    <p role="alert" class="text-red-700">{{ $message }}</p>
+                @enderror
+                <label for="bale-mobile" class="block font-bold">شماره موبایل پنل</label>
+                <input id="bale-mobile" name="mobile" dir="ltr" required maxlength="30" autocomplete="tel"
+                       value="{{ old('mobile') }}" class="block w-full rounded-lg border-slate-300">
+                @error('mobile')
+                    <p role="alert" class="text-red-700">{{ $message }}</p>
+                @enderror
+                <label for="bale-password" class="block font-bold">رمز عبور پنل</label>
+                <input id="bale-password" name="password" type="password" required maxlength="4096" autocomplete="current-password"
+                       class="block w-full rounded-lg border-slate-300">
+                @error('password')
                     <p role="alert" class="text-red-700">{{ $message }}</p>
                 @enderror
                 <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 font-bold text-white">اتصال حساب</button>

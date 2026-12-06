@@ -48,9 +48,12 @@ Artisan::command('bale:daily-report', function (BaleBot $bot, BaleAdminReport $r
 
     $text = null;
     $failed = 0;
-    foreach (DB::table('bale_admin_connections')->whereNotNull('user_id')->cursor() as $connection) {
+    foreach (DB::table('bale_admin_connections')->whereNotNull('user_id')->whereNotNull('verified_at')->cursor() as $connection) {
         $user = User::find($connection->user_id);
-        if ($user?->isAdmin() && $user->is_active && ! $bot->send($connection->chat_id, $text ??= $report->text(), $menu->reportButtons())) {
+        if ($bot->senderForAdmin($user) !== $connection->bale_user_id) {
+            continue;
+        }
+        if (! $bot->send($connection->chat_id, $text ??= $report->text(), $menu->reportButtons())) {
             $failed++;
         }
     }

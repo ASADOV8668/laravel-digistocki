@@ -25,7 +25,12 @@ class BaleAdminBotTest extends TestCase
         parent::setUp();
 
         $this->secret = str_repeat('a', 64);
-        config(['services.bale.token' => 'test-token', 'services.bale.webhook_secret' => $this->secret]);
+        config([
+            'services.bale.token' => 'test-token',
+            'services.bale.webhook_secret' => $this->secret,
+            'services.bale.admin_mobile' => '09123456789',
+            'services.bale.admin_user_id' => '7',
+        ]);
         Http::preventStrayRequests();
         Http::fake(['https://tapi.bale.ai/*' => Http::response(['ok' => true])]);
     }
@@ -40,11 +45,16 @@ class BaleAdminBotTest extends TestCase
         preg_match('/\b[a-f0-9]{32}\b/', $this->lastReply(), $matches);
         $code = $matches[0];
 
-        $this->actingAs(User::factory()->create())->post(route('admin.bale.store'), ['code' => $code])->assertForbidden();
-        $admin = User::factory()->create();
+        $this->actingAs(User::factory()->create())->post(route('admin.bale.store'), [
+            'code' => $code, 'mobile' => '09123456789', 'password' => 'password',
+        ])->assertForbidden();
+        $admin = User::factory()->create(['mobile' => '09123456789']);
         $admin->forceFill(['role' => 'admin'])->save();
-        $this->actingAs($admin)->post(route('admin.bale.store'), ['code' => $code])->assertRedirect();
+        $this->actingAs($admin)->post(route('admin.bale.store'), [
+            'code' => $code, 'mobile' => '09123456789', 'password' => 'password',
+        ])->assertRedirect();
         $this->assertDatabaseHas('bale_admin_connections', ['user_id' => $admin->id, 'code_hash' => null]);
+        $this->assertNotNull(DB::table('bale_admin_connections')->where('user_id', $admin->id)->value('verified_at'));
 
         $this->update('/report', 2)->assertNoContent();
         $this->assertStringContainsString('آگهی‌های جدید امروز', $this->lastReply());
@@ -70,11 +80,13 @@ class BaleAdminBotTest extends TestCase
             'slug' => Str::uuid(),
             'status' => ListingStatus::Pending,
         ]);
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['mobile' => '09123456789']);
         $admin->forceFill(['role' => 'admin'])->save();
         $this->update('/start', 1)->assertNoContent();
         preg_match('/\b[a-f0-9]{32}\b/', $this->lastReply(), $matches);
-        $this->actingAs($admin)->post(route('admin.bale.store'), ['code' => $matches[0]])->assertRedirect();
+        $this->actingAs($admin)->post(route('admin.bale.store'), [
+            'code' => $matches[0], 'mobile' => $admin->mobile, 'password' => 'password',
+        ])->assertRedirect();
 
         $this->update('/pending', 2)->assertNoContent();
         $this->assertStringContainsString($listing->title, $this->lastReply());
@@ -105,14 +117,15 @@ class BaleAdminBotTest extends TestCase
 
     public function test_management_inbox_is_shared_by_two_roles_and_only_the_executive_can_edit_it(): void
     {
-        $executive = User::factory()->create(['role' => 'admin']);
-        $technical = User::factory()->create(['role' => 'admin']);
-        $other = User::factory()->create(['role' => 'admin']);
+        $executive = User::factory()->create(['role' => 'admin', 'mobile' => '09123456789']);
+        $technical = User::factory()->create(['role' => 'admin', 'mobile' => '09123456780']);
+        $other = User::factory()->create(['role' => 'admin', 'mobile' => '09123456781']);
         config(['services.bale.executive_admin_id' => $executive->id]);
+        config(['services.bale.additional_admins' => '09123456780:9,09123456781:11']);
         DB::table('bale_admin_connections')->insert([
-            ['bale_user_id' => '7', 'chat_id' => '8', 'user_id' => $executive->id],
-            ['bale_user_id' => '9', 'chat_id' => '10', 'user_id' => $technical->id],
-            ['bale_user_id' => '11', 'chat_id' => '12', 'user_id' => $other->id],
+            ['bale_user_id' => '7', 'chat_id' => '8', 'user_id' => $executive->id, 'verified_at' => now()],
+            ['bale_user_id' => '9', 'chat_id' => '10', 'user_id' => $technical->id, 'verified_at' => now()],
+            ['bale_user_id' => '11', 'chat_id' => '12', 'user_id' => $other->id, 'verified_at' => now()],
         ]);
 
         $route = route('admin.bale.management-role.update');
@@ -163,8 +176,8 @@ class BaleAdminBotTest extends TestCase
             'status' => ListingStatus::Pending,
         ]));
         [$first, $second] = $listings;
-        $admin = User::factory()->create(['role' => 'admin']);
-        DB::table('bale_admin_connections')->insert(['bale_user_id' => '7', 'chat_id' => '8', 'user_id' => $admin->id]);
+        $admin = User::factory()->create(['role' => 'admin', 'mobile' => '09123456789']);
+        DB::table('bale_admin_connections')->insert(['bale_user_id' => '7', 'chat_id' => '8', 'user_id' => $admin->id, 'verified_at' => now()]);
 
         $this->update('/start', 1)->assertNoContent();
         $this->assertStringContainsString('آگهی‌های منتظر', $this->lastMessage()['reply_markup']['inline_keyboard'][0][0]['text']);
@@ -199,25 +212,47 @@ class BaleAdminBotTest extends TestCase
 
     public function test_expired_codes_are_rejected_and_disconnect_stops_reports(): void
     {
-        $admin = User::factory()->create();
+        $admin = User::factory()->create(['mobile' => '09123456789']);
         $admin->forceFill(['role' => 'admin'])->save();
 
         $this->update('/start', 1)->assertNoContent();
         preg_match('/\b[a-f0-9]{32}\b/', $this->lastReply(), $matches);
         $this->travel(11)->minutes();
 
-        $this->actingAs($admin)->post(route('admin.bale.store'), ['code' => $matches[0]])
+        $this->actingAs($admin)->post(route('admin.bale.store'), [
+            'code' => $matches[0], 'mobile' => $admin->mobile, 'password' => 'password',
+        ])
             ->assertSessionHasErrors('code');
 
         $this->update('/start', 2)->assertNoContent();
         preg_match('/\b[a-f0-9]{32}\b/', $this->lastReply(), $matches);
-        $this->post(route('admin.bale.store'), ['code' => $matches[0]])->assertSessionHasNoErrors();
+        $this->post(route('admin.bale.store'), [
+            'code' => $matches[0], 'mobile' => $admin->mobile, 'password' => 'password',
+        ])->assertSessionHasNoErrors();
         $this->delete(route('admin.bale.destroy'))->assertRedirect();
 
         $this->update('/report', 3)->assertNoContent();
         $this->assertStringNotContainsString('آگهی‌های جدید امروز', $this->lastReply());
         $this->artisan('bale:daily-report')->assertSuccessful();
         Http::assertSentCount(3);
+    }
+
+    public function test_mini_app_requires_a_verified_connection(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'mobile' => '09123456789']);
+        $route = route('admin.bale.mini');
+
+        $this->actingAs($admin)->get($route)->assertForbidden();
+        DB::table('bale_admin_connections')->insert([
+            'bale_user_id' => '7',
+            'chat_id' => '8',
+            'user_id' => $admin->id,
+            'verified_at' => null,
+        ]);
+        $this->actingAs($admin)->get($route)->assertForbidden();
+
+        DB::table('bale_admin_connections')->where('user_id', $admin->id)->update(['verified_at' => now()]);
+        $this->actingAs($admin)->get($route)->assertOk();
     }
 
     private function update(string $text, int $updateId, string $type = 'private', ?string $secret = null, int $sender = 7, int $chat = 8)

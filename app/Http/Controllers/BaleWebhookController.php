@@ -35,10 +35,15 @@ class BaleWebhookController extends Controller
         }
 
         [$command, $listingId, $reason] = array_pad(preg_split('/\s+/u', trim($text), 3) ?: [], 3, null);
+        if (! $bot->allowsSender($sender)) {
+            return response()->noContent();
+        }
+
         $connection = DB::table('bale_admin_connections')->where('bale_user_id', $sender)->first();
         $admin = $connection?->user_id ? User::find($connection->user_id) : null;
 
-        if (! $admin?->isAdmin() || ! $admin->is_active || $connection->chat_id !== $chat) {
+        if (! $admin?->isAdmin() || ! $admin->is_active || $connection->chat_id !== $chat
+            || $connection->verified_at === null || $bot->senderForAdmin($admin) !== $sender) {
             if ($callback) {
                 $bot->call('answerCallbackQuery', ['callback_query_id' => $callbackId, 'text' => 'اتصال حساب مدیریت را بررسی کنید.']);
 
@@ -163,8 +168,11 @@ class BaleWebhookController extends Controller
         return DB::transaction(function () use ($admin, $sender, $chat, $update, $listingId, $rejecting, $reason) {
             $actor = User::query()->lockForUpdate()->find($admin->id);
             $ability = $rejecting ? 'reject' : 'approve';
-            if (! $actor?->isAdmin() || ! $actor->is_active || ! DB::table('bale_admin_connections')
-                ->where('bale_user_id', $sender)->where('chat_id', $chat)->where('user_id', $actor->id)->exists()) {
+            $bot = app(BaleBot::class);
+            if (! $actor?->isAdmin() || ! $actor->is_active
+                || ! DB::table('bale_admin_connections')->where('bale_user_id', $sender)->where('chat_id', $chat)
+                    ->where('user_id', $actor->id)->whereNotNull('verified_at')->exists()
+                || $bot->senderForAdmin($actor) !== $sender) {
                 return 'دسترسی مدیریت ندارید.';
             }
 

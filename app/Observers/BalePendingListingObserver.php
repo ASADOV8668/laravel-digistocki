@@ -29,7 +29,7 @@ class BalePendingListingObserver
             return;
         }
 
-        foreach (DB::table('bale_admin_connections')->whereNotNull('user_id')->pluck('user_id') as $adminId) {
+        foreach (DB::table('bale_admin_connections')->whereNotNull('verified_at')->whereNotNull('user_id')->pluck('user_id') as $adminId) {
             SendBaleListingAlert::dispatch($listing->id, $adminId)
                 ->onConnection('database')->onQueue('bale-alerts')->afterCommit();
         }

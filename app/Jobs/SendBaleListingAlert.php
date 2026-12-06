@@ -28,12 +28,14 @@ class SendBaleListingAlert implements ShouldQueue
         }
 
         $listing = Listing::find($this->listingId);
-        $admin = User::find($this->adminId);
-        if ($listing?->status !== ListingStatus::Pending || ! $admin?->isAdmin() || ! $admin->is_active) {
+        $sender = $bot->senderForAdmin(User::find($this->adminId));
+        if ($listing?->status !== ListingStatus::Pending || $sender === null) {
             return;
         }
 
         $connection = DB::table('bale_admin_connections')->where('user_id', $this->adminId)
+            ->where('bale_user_id', $sender)
+            ->whereNotNull('verified_at')
             ->first();
         if ($connection === null) {
             return;
