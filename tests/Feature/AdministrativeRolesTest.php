@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Services\AdminPriorityModules;
+use App\Services\SystemOptions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -45,5 +46,19 @@ class AdministrativeRolesTest extends TestCase
             ->assertRedirect(route('admin.users.index'));
 
         $this->assertSame('super_admin', $senior->refresh()->role);
+    }
+
+    public function test_department_admin_is_redirected_from_dashboard_to_an_allowed_area(): void
+    {
+        $technical = User::factory()->create([
+            'role' => 'user',
+            'department_role' => 'technical',
+        ]);
+
+        app(SystemOptions::class)->set('admin_permissions_technical', json_encode(['reports']));
+
+        $this->actingAs($technical)
+            ->get(route('admin.dashboard'))
+            ->assertRedirect(route('admin.reports.index'));
     }
 }

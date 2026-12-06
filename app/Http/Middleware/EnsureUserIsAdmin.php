@@ -16,7 +16,11 @@ class EnsureUserIsAdmin
         $route = $request->route();
         $name = $route?->getName() ?? '';
         $actor = $request->user();
-        abort_unless($actor?->canAccessAdminArea(AdminPermissions::areaForRoute($name)), 403);
+        $canEnterDashboard = $name === 'admin.dashboard'
+            && $actor
+            && ($actor->isAdmin() || in_array($actor->administrationRole(), ['technical', 'accounting'], true));
+
+        abort_unless($canEnterDashboard || $actor?->canAccessAdminArea(AdminPermissions::areaForRoute($name)), 403);
 
         $target = $route?->parameter('user');
         if ($name === 'admin.users.edit' && $target instanceof User) {

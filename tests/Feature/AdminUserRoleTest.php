@@ -66,6 +66,6 @@ class AdminUserRoleTest extends TestCase
         $this->put(route('admin.users.update', $user), [...$data, 'role' => 'technical'])->assertRedirect();
         $this->assertSame('technical', $user->fresh()->administrationRole());
         $this->assertSame('نام جدید', $user->fresh()->name);
-        $this->actingAs($user->fresh())->get(route('admin.dashboard'))->assertForbidden();
+        $this->actingAs($user->fresh())->get(route('admin.dashboard'))->assertOk();
     }
 }
