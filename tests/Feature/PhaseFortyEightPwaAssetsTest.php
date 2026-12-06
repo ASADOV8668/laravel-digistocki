@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PhaseFortyEightPwaAssetsTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_manifest_declares_installable_rtl_brand_icons(): void
     {
         $manifestPath = public_path('manifest.json');
