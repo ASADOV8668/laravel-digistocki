@@ -7,26 +7,24 @@
                 class="rounded-full bg-white px-4 py-2 text-xs font-bold text-primary shadow-lg ring-1 ring-primary/10"
                 x-text="refreshing ? 'در حال تازه‌سازی...' : 'برای تازه‌سازی رها کنید'"></span></div>
 
-        <div x-data="homeSearch(@js(url('/locations/provinces')), @js(route('listings.search.suggestions')), @js(url('/listings/models')))" class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-            <div class="mb-4">
-                <p class="text-xs font-bold text-primary">جستجوی نزدیک‌تر</p>
-                <h2 class="mt-1 text-lg font-black text-neutral">دنبال چه چیزی هستید؟</h2>
-                <p class="mt-1 text-xs leading-6 text-slate-400">مدل گوشی را جستجو کنید و محدوده موردنظر را انتخاب کنید.
-                </p>
-            </div>
-            <form method="GET" action="{{ route('listings.index') }}" class="space-y-3">
+        <div x-data="homeSearch(@js(url('/locations/provinces')), @js(route('listings.search.suggestions')), @js(url('/listings/models')))" class="rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+            <form method="GET" action="{{ route('listings.index') }}">
                 <input type="hidden" name="province_id" x-model="provinceId"><input type="hidden" name="city_id"
                     x-model="cityId"><input type="hidden" name="q" x-model="searchQuery">
                 <template x-for="cityIdValue in cityIds" :key="'home-hidden-city-' + cityIdValue"><input type="hidden"
                         name="city_ids[]" :value="cityIdValue"></template>
-                <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
+                <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-xl bg-slate-100 dark:bg-slate-800">
                     <div class="relative" @click.outside="open = false"><label for="home-search"
-                            class="sr-only">جستجو</label><x-heroicon-o-magnifying-glass
-                            class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" /><input
+                            class="sr-only">جستجو</label>
+                        <button type="submit" aria-label="جستجوی آگهی‌ها"
+                            class="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-primary hover:bg-white focus-visible:ring-2 focus-visible:ring-primary">
+                            <x-heroicon-o-magnifying-glass class="h-5 w-5" />
+                        </button>
+                        <input
                             id="home-search" x-model="query" @input="search"
                             @focus="query.length >= 2 && (open = true)" @keydown.escape="open = false" type="search"
                             autocomplete="off" placeholder="جستجو" :readonly="Boolean(selectedModelId)"
-                            class="public-input rounded-xl border-0 bg-transparent pr-10 pl-10 shadow-none dark:bg-transparent"><button x-show="selectedModelId" x-cloak
+                            class="public-input w-full rounded-xl border-0 bg-transparent pr-12 pl-9 shadow-none dark:bg-transparent"><button x-show="selectedModelId" x-cloak
                             type="button" @click="resetModelSelection" aria-label="پاک کردن انتخاب مدل"
                             class="absolute left-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-primary"><x-heroicon-o-x-mark
                                 class="h-4 w-4" /></button><input
@@ -104,16 +102,13 @@
                         </div>
                     </div>
                     <button type="button" @click="openLocationPicker" :disabled="locationLoading"
-                        class="flex min-w-28 flex-row-reverse items-center justify-center gap-1.5 rounded-xl bg-transparent px-3 py-3 text-xs font-black text-slate-500 transition hover:bg-white/60 hover:text-primary disabled:opacity-60 dark:hover:bg-slate-700"><x-heroicon-o-map-pin
+                        class="flex flex-row-reverse items-center justify-center gap-1.5 rounded-xl bg-transparent px-2 py-3 text-xs font-black text-slate-500 transition hover:bg-white/60 hover:text-primary disabled:opacity-60 dark:hover:bg-slate-700 sm:px-3"><x-heroicon-o-map-pin
                             class="h-5 w-5 text-slate-400" /><span class="max-w-28 truncate"
                             x-text="locationLoading ? 'در حال یافتن...' : locationLabel">همه ایران</span></button>
                 </div>
                 <template x-for="attribute in quickAttributes()" :key="`home-hidden-attribute-${attribute.id}`">
                     <input type="hidden" :name="`filters[${attribute.id}]`" x-model="filters[attribute.id]">
                 </template>
-                <button
-                    class="mobile-button w-full bg-primary text-white hover:bg-primary-600 focus:ring-4 focus:ring-primary/30 focus:ring-offset-2"><x-heroicon-o-magnifying-glass
-                        class="h-5 w-5" />جستجوی آگهی‌ها</button>
             </form>
 
             <div x-show="locationModalOpen" x-cloak x-transition.opacity
@@ -152,18 +147,19 @@
                             @endforeach
                         </select>
                     </div>
-                    <div x-show="provinceId" x-cloak class="mt-4">
+                    <div x-show="provinceId" x-cloak class="mt-4" x-data="{ cityQuery: '' }" x-init="$watch('provinceId', () => cityQuery = '')">
                         <p class="mb-2 text-xs font-bold text-slate-600">شهرها</p>
+                        <input type="search" x-model="cityQuery" autocomplete="off" aria-label="جستجوی شهر"
+                            placeholder="چند حرف از نام شهر را بنویسید" class="public-input mb-2 w-full">
                         <div
                             class="grid max-h-44 grid-cols-2 gap-2 overflow-y-auto rounded-xl bg-slate-50 p-2 sm:grid-cols-3">
-                            <template x-for="city in cities" :key="'home-modal-city-' + city.id"><label
+                            <template x-for="city in matchCityOptions(cities, cityQuery)" :key="'home-modal-city-' + city.id"><label
                                     class="flex cursor-pointer items-center gap-2 rounded-lg bg-white px-2 py-2 text-xs font-bold text-slate-600"><input
                                         type="checkbox" :value="city.id"
                                         :checked="cityIds.includes(String(city.id))" @change="toggleCity(city.id)"
                                         class="public-check"><span x-text="city.name"></span></label></template></div>
                         <p x-show="citiesLoading" class="mt-2 text-[11px] text-slate-400">در حال دریافت شهرها...</p>
-                        <p x-show="!citiesLoading && !cities.length" class="mt-2 text-[11px] text-slate-400">شهری برای
-                            این استان پیدا نشد.</p>
+                        <p x-show="!citiesLoading && !matchCityOptions(cities, cityQuery).length" class="mt-2 text-[11px] text-slate-400">شهری پیدا نشد.</p>
                     </div>
                     <div class="mt-5 flex gap-2"><button type="button" @click="clearLocation"
                             class="flex-1 rounded-xl bg-slate-100 px-4 py-3 text-xs font-black text-slate-600">همه
@@ -174,20 +170,6 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 rounded-lg border border-slate-100 bg-white p-3 shadow-sm">
-            <div class="flex flex-col items-center gap-1 text-center"><span
-                    class="flex h-9 w-9 items-center justify-center rounded-lg bg-success/10 text-success"><x-heroicon-o-check-badge
-                        class="h-5 w-5" /></span><span class="text-[10px] font-bold text-slate-600">آگهی
-                    بررسی‌شده</span></div>
-            <div class="flex flex-col items-center gap-1 border-x border-slate-100 text-center"><span
-                    class="flex h-9 w-9 items-center justify-center rounded-lg bg-info/10 text-info"><x-heroicon-o-sparkles
-                        class="h-5 w-5" /></span><span class="text-[10px] font-bold text-slate-600">جستجوی
-                    هوشمند</span></div>
-            <div class="flex flex-col items-center gap-1 text-center"><span
-                    class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><x-heroicon-o-lock-closed
-                        class="h-5 w-5" /></span><span class="text-[10px] font-bold text-slate-600">خرید امن‌تر</span>
-            </div>
-        </div>
         <div>
             <div class="mb-3 flex items-center justify-between">
                 <div>

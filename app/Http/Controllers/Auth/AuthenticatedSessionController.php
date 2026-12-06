@@ -62,7 +62,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->forget('login_identified_mobile');
         $request->session()->regenerate();
 
-        return redirect()->route('home');
+        return $this->redirectAfterBaleLogin($request);
     }
 
     public function requestOtp(Request $request, MobileOtpService $otpService): RedirectResponse
@@ -113,6 +113,21 @@ class AuthenticatedSessionController extends Controller
         }
         $request->session()->forget(['login_otp_mobile', 'login_otp_expires_at']);
         $request->session()->regenerate();
+
+        return $this->redirectAfterBaleLogin($request);
+    }
+
+    private function redirectAfterBaleLogin(Request $request): RedirectResponse
+    {
+        $intended = $request->session()->get('url.intended', '');
+        $miniPages = ['admin.bale.mini', 'admin.bale.mini.queue', 'admin.bale.mini.reports', 'admin.bale.mini.stores'];
+        $miniUrls = array_map(fn ($name) => route($name), $miniPages);
+        foreach (['listings', 'reports', 'stores'] as $section) {
+            $miniUrls[] = route('admin.bale.mini.panel', $section);
+        }
+        if (is_string($intended) && in_array(explode('?', $intended, 2)[0], $miniUrls, true)) {
+            return redirect()->intended(route('home'));
+        }
 
         return redirect()->route('home');
     }

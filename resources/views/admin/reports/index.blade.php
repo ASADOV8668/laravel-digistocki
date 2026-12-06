@@ -1,3 +1,7 @@
+@php
+    $indexRoute = request()->routeIs('admin.bale.mini.panel') ? 'admin.bale.mini.panel' : 'admin.reports.index';
+    $indexParameters = request()->routeIs('admin.bale.mini.panel') ? ['section' => 'reports'] : [];
+@endphp
 <x-admin-layout title="مدیریت گزارش‌ها">
     <x-slot name="header">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -25,25 +29,25 @@
         @endif
 
         <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <a href="{{ route('admin.reports.index', ['status' => 'pending']) }}"
+            <a href="{{ route($indexRoute, $indexParameters + ['status' => 'pending']) }}"
                 class="admin-card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md"><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-warning/10 text-warning"><x-heroicon-o-clock
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format((int) ($reportStats['pending'] ?? 0)) }}</strong><span
                         class="text-[11px] font-bold text-slate-500">در انتظار رسیدگی</span></span></a>
-            <a href="{{ route('admin.reports.index', ['status' => 'reviewed']) }}"
+            <a href="{{ route($indexRoute, $indexParameters + ['status' => 'reviewed']) }}"
                 class="admin-card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md"><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-info/10 text-info"><x-heroicon-o-eye
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format((int) ($reportStats['reviewed'] ?? 0)) }}</strong><span
                         class="text-[11px] font-bold text-slate-500">بررسی‌شده</span></span></a>
-            <a href="{{ route('admin.reports.index', ['status' => 'resolved']) }}"
+            <a href="{{ route($indexRoute, $indexParameters + ['status' => 'resolved']) }}"
                 class="admin-card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md"><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-success/10 text-success"><x-heroicon-o-check-badge
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format((int) ($reportStats['resolved'] ?? 0)) }}</strong><span
                         class="text-[11px] font-bold text-slate-500">حل‌شده</span></span></a>
-            <a href="{{ route('admin.reports.index', ['status' => 'rejected']) }}"
+            <a href="{{ route($indexRoute, $indexParameters + ['status' => 'rejected']) }}"
                 class="admin-card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md"><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-error/10 text-error"><x-heroicon-o-x-circle
                         class="h-5 w-5" /></span><span><strong
@@ -79,7 +83,7 @@
                         class="flex-1 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-warning">اعمال
                         فیلتر</button>
                     @if (request()->hasAny(['status', 'date_from', 'date_to']))
-                        <a href="{{ route('admin.reports.index') }}"
+                        <a href="{{ route($indexRoute, $indexParameters) }}"
                             class="inline-flex items-center justify-center rounded-xl bg-slate-100 px-4 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-200">پاک‌کردن</a>
                     @endif
                 </div>

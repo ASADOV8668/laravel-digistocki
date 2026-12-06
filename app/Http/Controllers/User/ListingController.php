@@ -57,7 +57,7 @@ class ListingController extends Controller
         $likes = $this->searchLikes($rawTerm);
         $listings = Listing::query()
             ->published()
-            ->with(['brand', 'phoneModel', 'primaryImage'])
+            ->with(['brand', 'phoneModel', 'primaryImage', 'images', 'attributeValues.attribute'])
             ->where(function (Builder $query) use ($likes) {
                 $query->where(function (Builder $title) use ($likes) {
                     foreach ($likes as $like) {
@@ -74,7 +74,8 @@ class ListingController extends Controller
             'title' => $listing->title,
             'meta' => $listing->brand->name.' · '.($listing->phoneModel->name_fa ?: $listing->phoneModel->name),
             'url' => route('listings.show', $listing),
-            'image' => $listing->primaryImage?->displayUrl(true) ?: asset('images/listing-placeholder.svg'),
+            'image' => ($listing->primaryImage ?? $listing->images->first())?->displayUrl(true)
+                ?: (app(\App\Services\DefaultListingImage::class)->forListing($listing) ?? asset('images/listing-placeholder.svg')),
         ])->values());
     }
 
@@ -1223,46 +1224,7 @@ class ListingController extends Controller
     /** @return array<int, string> */
     private function searchLikes(string $term): array
     {
-        $term = trim($term);
-        if (mb_strlen($this->normalizeSearchTerm($term)) < 2) {
-            return [];
-        }
-
-        $variants = array_merge(
-            $this->searchVariants($term),
-            $this->searchVariants($this->normalizeSearchTerm($term)),
-        );
-
-        return collect($variants)
-            ->map(fn (string $variant) => trim($variant))
-            ->filter(fn (string $variant) => mb_strlen($variant) >= 2)
-            ->unique()
-            ->map(fn (string $variant) => '%'.$variant.'%')
-            ->values()
-            ->all();
-    }
-
-    /** @return array<int, string> */
-    private function searchVariants(string $term): array
-    {
-        $choices = [
-            'ا' => ['ا', 'آ'], 'آ' => ['ا', 'آ'],
-            'گ' => ['گ', 'ک', 'ك'], 'ک' => ['ک', 'گ', 'ك'], 'ك' => ['ک', 'گ', 'ك'],
-            'ی' => ['ی', 'ي', 'ى'], 'ي' => ['ی', 'ي', 'ى'], 'ى' => ['ی', 'ي', 'ى'],
-        ];
-        $variants = [''];
-
-        foreach (preg_split('//u', $term, -1, PREG_SPLIT_NO_EMPTY) as $character) {
-            $next = [];
-            foreach ($variants as $variant) {
-                foreach ($choices[$character] ?? [$character] as $choice) {
-                    $next[] = $variant.$choice;
-                }
-            }
-            $variants = array_slice(array_values(array_unique($next)), 0, 256);
-        }
-
-        return $variants;
+        return PersianSearch::catalogLikes($term);
     }
 
     private function whereAnyLike(Builder $query, array $columns, array $likes): Builder

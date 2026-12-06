@@ -22,14 +22,14 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class ImportedListingService
 {
-    public function create(User $user, array $row, ?UploadedFile $upload, ?int $mediaId, ?string $date, ListingRules $rules, ImageService $imageService, ListingMediaService $mediaService): Listing
+    public function create(User $user, array $row, ?UploadedFile $upload, ?int $mediaId, ?string $date, ListingRules $rules, ImageService $imageService, ListingMediaService $mediaService, bool $requireReview = false): Listing
     {
         $brand = Brand::query()->whereKey($row['brand_id'] ?? null)->where('is_active', true)->where('can_post_listings', true)->firstOrFail();
         $model = PhoneModel::query()->whereKey($row['phone_model_id'] ?? null)->where('brand_id', $brand->id)->where('is_active', true)->firstOrFail();
         $attributes = (array) ($row['attributes'] ?? []);
         $title = ListingTitle::generate($brand->id, $model->id, $attributes, partNumber: $row['part_number'] ?? null)
             ?: trim($brand->name.' '.$model->name);
-        $autoPublish = $user->storefront?->allowsFreeListing() ?? false;
+        $autoPublish = ! $requireReview && ($user->storefront?->allowsFreeListing() ?? false);
         if ($autoPublish) {
             $title = ListingTitle::withoutSelectedColor($title, $attributes);
         }
@@ -64,10 +64,11 @@ class ImportedListingService
                     $media = $mediaService->createFromUpload($user, $upload, $imageService);
                     $createdMedia = $media;
                 }
-                if (! $media instanceof Media) {
-                    throw new \RuntimeException('برای هر ردیف حداقل یک تصویر انتخاب کنید.');
+                if ($media instanceof Media) {
+                    $mediaService->attachToListing($listing, $media, true, 0);
+                } elseif ($mediaId) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['media_ids' => 'تصویر انتخاب‌شده در رسانه‌های حساب شما پیدا نشد.']);
                 }
-                $mediaService->attachToListing($listing, $media, true, 0);
 
                 return $listing;
             });

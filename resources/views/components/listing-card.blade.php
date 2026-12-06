@@ -5,6 +5,8 @@
         : 'list';
     $isList = $listingView === 'list';
     $image = $listing->primaryImage ?? $listing->images->first();
+    $imageUrl = $image?->displayUrl(! $isList);
+    $defaultImage = $imageUrl ? null : app(\App\Services\DefaultListingImage::class)->forListing($listing);
     $storefront = $listing->user?->storefront;
     $showListStorefront = $isList && $storefront?->isPubliclyEnabled();
     $isFavorited = filter_var($listing->is_favorited ?? false, FILTER_VALIDATE_BOOLEAN);
@@ -43,8 +45,8 @@
     class="group {{ $isList ? 'listing-card--list flex flex-row items-center' : 'listing-card--grid' }} overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/5">
     <div class="relative shrink-0 overflow-hidden {{ $isList ? 'flex h-40 w-[40%] basis-[40%] items-center justify-center bg-transparent p-0 pr-1 sm:h-44' : 'h-40 w-full bg-slate-100' }}">
         <a href="{{ route('listings.show', $listing) }}" class="{{ $isList ? 'flex h-full w-full items-center justify-center overflow-hidden rounded-2xl' : 'block overflow-hidden' }}">
-            <img src="{{ $image?->displayUrl(! $isList) ?: asset('images/listing-placeholder.svg') }}"
-                alt="{{ $image ? $listing->title : 'تصویر پیش‌فرض آگهی موبایل' }}"
+            <img src="{{ $imageUrl ?: ($defaultImage ?? asset('images/listing-placeholder.svg')) }}"
+                alt="{{ $defaultImage ? 'تصویر نمونه '.$listing->title : ($imageUrl ? $listing->title : 'تصویر پیش‌فرض آگهی موبایل') }}"
                 class="h-full {{ $isList ? 'w-[99%] rounded-2xl object-cover' : 'w-full object-cover transition duration-500 group-hover:scale-105' }}" loading="lazy"
                 decoding="async">
         </a>
@@ -54,10 +56,15 @@
             :class="favorited ? 'text-error' : 'text-slate-300'"><x-heroicon-o-heart x-show="!favorited"
                 class="h-4 w-4" /><x-heroicon-s-heart x-show="favorited" x-cloak
                 class="h-4 w-4 fill-current" /></button>
-        <span
-            class="absolute right-2 top-2 inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-md bg-neutral/90 px-1 text-[8px] font-black text-white shadow-sm"
-            aria-label="{{ \App\Support\PersianNumber::digits($listing->images->count()) }} تصویر"><x-heroicon-o-camera
-                class="h-2.5 w-2.5" /><span>{{ \App\Support\PersianNumber::digits($listing->images->count()) }}</span></span>
+                @include('components.listing-compare-actions', ['listingId' => $listing->id])
+        @if ($defaultImage)
+            <span class="absolute right-2 top-2 rounded-md bg-neutral/90 px-2 py-1 text-[10px] font-bold text-white">تصویر نمونه</span>
+        @else
+            <span
+                class="absolute right-2 top-2 inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-md bg-neutral/90 px-1 text-[8px] font-black text-white shadow-sm"
+                aria-label="{{ \App\Support\PersianNumber::digits($listing->images->count()) }} تصویر"><x-heroicon-o-camera
+                    class="h-2.5 w-2.5" /><span>{{ \App\Support\PersianNumber::digits($listing->images->count()) }}</span></span>
+        @endif
     </div>
     <div class="{{ $isList ? 'w-[60%] basis-[60%] flex-none' : 'min-w-0 flex-1' }}">
     <a href="{{ route('listings.show', $listing) }}" class="block {{ $isList ? 'p-2.5 sm:p-3' : 'p-3.5' }}">
@@ -86,14 +93,6 @@
         </div>
     </a>
     <div class="flex flex-wrap items-center gap-2 px-3 pb-2 text-xs">
-        <label class="inline-flex items-center gap-1 font-bold text-slate-600 dark:text-slate-300">
-            <input type="checkbox" class="rounded border-slate-300 text-primary"
-                :checked="$store.listingCompare.ids.includes({{ $listing->id }})"
-                :disabled="$store.listingCompare.ids.length >= 3 && !$store.listingCompare.ids.includes({{ $listing->id }})"
-                @change="$store.listingCompare.toggle({{ $listing->id }})">
-            مقایسه
-        </label>
-        <a x-cloak x-show="$store.listingCompare.ids.length >= 2" :href="$store.listingCompare.url(@js(route('listings.index')))" class="font-bold text-primary">دیدن مقایسه</a>
         @if ($listing->price_changed_at)
             <span class="text-[10px] text-slate-500">تغییر قیمت {{ \App\Support\PersianNumber::digits(\App\Support\PersianDate::human($listing->price_changed_at)) }}</span>
         @endif

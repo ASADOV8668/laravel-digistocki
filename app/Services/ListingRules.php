@@ -10,7 +10,6 @@ use Carbon\CarbonInterface;
 
 class ListingRules
 {
-    public const MAX_ACTIVE_LISTINGS = 10;
 
     public const EXPIRY_DAYS = 30;
 
@@ -22,8 +21,7 @@ class ListingRules
     public function canCreate(User $user): bool
     {
         return $user->hasSellerListingAccess()
-            && app(SystemOptions::class)->listingsEnabled()
-            && $this->activeCount($user) < self::MAX_ACTIVE_LISTINGS;
+            && app(SystemOptions::class)->listingsEnabled();
     }
 
     public function canRenew(User $user): bool

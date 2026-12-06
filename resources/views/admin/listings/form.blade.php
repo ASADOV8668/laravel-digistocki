@@ -141,7 +141,12 @@
                             @endforeach
                         </select>
                     </div>
-                    <div><label class="mb-2 block text-sm font-bold text-slate-700">شهر</label><select name="city_id"
+                    <div x-data="{ cityQuery: '' }" x-init="$watch('provinceId', () => cityQuery = '')">
+                        <label class="mb-2 block text-sm font-bold text-slate-700">شهر</label>
+                        <input type="search" x-model="cityQuery" autocomplete="off" aria-label="جستجوی شهر" placeholder="نام شهر"
+                            :disabled="!provinceId || citiesLoading" class="mb-2 w-full rounded-xl border-slate-200 text-sm">
+                        @include('admin.catalog._city-suggestions')
+                        <select name="city_id"
                             x-model="cityId" :disabled="!provinceId || citiesLoading"
                             class="w-full rounded-xl border-slate-200 text-sm">
                             <option value="">انتخاب شهر</option><template x-for="city in cities"

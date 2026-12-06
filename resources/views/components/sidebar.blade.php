@@ -93,7 +93,7 @@
                 <x-heroicon-o-sun data-theme-icon-dark class="hidden h-5 w-5" />
                 <span data-theme-label>حالت شب</span>
             </button>
-            @if (auth()->user()->isAdmin())
+            @if (auth()->user()->canAccessAdminArea('dashboard'))
                 <div class="my-3 border-t border-slate-100"></div>
                 <a href="{{ route('admin.dashboard') }}"
                     class="flex items-center gap-3 rounded-lg bg-accent/10 px-3 py-3 text-sm font-bold text-accent focus:outline-none focus:ring-4 focus:ring-accent/20"><x-heroicon-o-shield-check

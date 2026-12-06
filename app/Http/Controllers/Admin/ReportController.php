@@ -48,9 +48,13 @@ class ReportController extends Controller
     {
         $validated = $request->validate(['status' => ['required', Rule::in(['pending', 'reviewed', 'resolved', 'rejected'])]]);
 
-        abort_unless($reportRules->canTransition($report, $validated['status']), 422, 'این گزارش دیگر قابل تغییر نیست.');
+        $report = \Illuminate\Support\Facades\DB::transaction(function () use ($report, $reportRules, $validated) {
+            $current = Report::query()->lockForUpdate()->findOrFail($report->id);
+            abort_unless($reportRules->canTransition($current, $validated['status']), 422, 'این گزارش دیگر قابل تغییر نیست.');
+            $current->update($validated);
 
-        $report->update($validated);
+            return $current;
+        }, 3);
 
         $message = 'وضعیت گزارش به‌روزرسانی شد.';
 

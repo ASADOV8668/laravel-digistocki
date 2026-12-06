@@ -11,7 +11,7 @@ class StoreUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isAdmin() ?? false;
+        return $this->user()?->canAccessAdminArea('users') ?? false;
     }
 
     protected function prepareForValidation(): void
@@ -31,7 +31,7 @@ class StoreUserRequest extends FormRequest
             'national_id' => ['nullable', 'digits:10', 'unique:users,national_id'],
             'email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'role' => ['required', Rule::in(['user', 'admin'])],
+            'role' => ['required', Rule::in(array_keys(\App\Models\User::ADMINISTRABLE_ROLES))],
             'is_active' => ['boolean'],
         ];
     }

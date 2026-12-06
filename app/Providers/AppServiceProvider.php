@@ -68,6 +68,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Gate::policy(Listing::class, ListingPolicy::class);
+        Listing::observe(\App\Observers\BalePendingListingObserver::class);
         Gate::policy(ChatConversation::class, ChatConversationPolicy::class);
 
         Vite::createAssetPathsUsing(static function (string $path, ?bool $secure = null): string {

@@ -45,12 +45,12 @@ class ListingPolicy
 
     public function approve(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->canAccessAdminArea('listings');
     }
 
     public function reject(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->canAccessAdminArea('listings');
     }
 
     public function markSold(User $user, Listing $listing): bool

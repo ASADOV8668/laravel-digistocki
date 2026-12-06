@@ -24,6 +24,7 @@ class BaleAdminMenu
         $reports = Report::where('status', 'pending')->count();
 
         $buttons = [
+            [['text' => 'باز کردن پنل مدیریت', 'url' => route('admin.bale.mini')]],
             [['text' => 'آگهی‌های منتظر ('.PersianNumber::digits($pending).')', 'callback_data' => 'queue']],
             [
                 ['text' => 'فروشگاه‌ها ('.PersianNumber::digits($stores).')', 'url' => route('admin.storefronts.index', ['approval_status' => 'pending'])],

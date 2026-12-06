@@ -1,0 +1,50 @@
+{
+  "_persian-digits-BAFOy0vu.js": {
+    "file": "assets/persian-digits-BAFOy0vu.js",
+    "name": "persian-digits"
+  },
+  "resources/css/admin.css": {
+    "file": "assets/admin-FTO6_8t4.css",
+    "src": "resources/css/admin.css",
+    "isEntry": true
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-CY2uMA6x.css",
+    "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/fonts/Vazirmatn[wght].woff2": {
+    "file": "assets/Vazirmatn_wght_-BeciDpKm.woff2",
+    "src": "resources/fonts/Vazirmatn[wght].woff2"
+  },
+  "resources/js/admin.js": {
+    "file": "assets/admin-DEXkHT0-.js",
+    "name": "admin",
+    "src": "resources/js/admin.js",
+    "isEntry": true,
+    "imports": [
+      "_persian-digits-BAFOy0vu.js"
+    ],
+    "dynamicImports": [
+      "resources/vendor/persian-datepicker/persianDatepicker.min.js"
+    ],
+    "css": [
+      "assets/admin-hyDM4FAp.css"
+    ]
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-7bs6iKhV.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "imports": [
+      "_persian-digits-BAFOy0vu.js"
+    ]
+  },
+  "resources/vendor/persian-datepicker/persianDatepicker.min.js": {
+    "file": "assets/persianDatepicker.min-ChZLEKxe.js",
+    "name": "persianDatepicker.min",
+    "src": "resources/vendor/persian-datepicker/persianDatepicker.min.js",
+    "isDynamicEntry": true
+  }
+}
