@@ -150,7 +150,7 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div>
+                            <div x-data="{ cityQuery: '' }" x-init="$watch('provinceId', () => cityQuery = '')">
                                 <div class="mb-1 flex items-center justify-between gap-2"><label
                                         class="text-xs font-bold text-slate-600">شهرها</label><button
                                         x-show="cityIds.length" x-cloak type="button" @click="clearCities()"
@@ -159,13 +159,15 @@
                                 <div x-show="!provinceId"
                                     class="rounded-lg bg-slate-50 px-3 py-3 text-xs text-slate-400">ابتدا استان را
                                     انتخاب کنید.</div>
+                                <input x-show="provinceId" x-cloak type="search" x-model="cityQuery" autocomplete="off"
+                                    aria-label="جستجوی شهر" placeholder="نام شهر" class="public-input mb-2 w-full">
                                 <div id="listing-city" x-show="provinceId" x-cloak
                                     class="max-h-44 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2">
                                     <label
                                         class="mb-1 flex cursor-pointer items-center gap-2 rounded-md bg-white px-2 py-2 text-xs font-bold text-slate-600"><input
                                             type="checkbox" :checked="!cityIds.length" @change="clearCities()"
                                             class="public-check"><span>همه شهرهای این استان</span></label>
-                                    <template x-for="city in cities" :key="city.id">
+                                    <template x-for="city in matchCityOptions(cities, cityQuery)" :key="city.id">
                                         <label
                                             class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-xs font-bold text-slate-600 hover:bg-white"><input
                                                 type="checkbox" :value="city.id"
@@ -175,8 +177,8 @@
                                     </template>
                                     <p x-show="citiesLoading" class="px-2 py-2 text-[10px] text-slate-400">در حال
                                         بارگذاری شهرها...</p>
-                                    <p x-show="!citiesLoading && provinceId && !cities.length"
-                                        class="px-2 py-2 text-[10px] text-slate-400">شهری برای این استان پیدا نشد.</p>
+                                    <p x-show="!citiesLoading && provinceId && !matchCityOptions(cities, cityQuery).length"
+                                        class="px-2 py-2 text-[10px] text-slate-400">شهری پیدا نشد.</p>
                                 </div>
                                 <template x-for="cityIdValue in cityIds"
                                     :key="`listing-hidden-city-${cityIdValue}`"><input type="hidden"

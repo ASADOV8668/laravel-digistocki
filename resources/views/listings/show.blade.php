@@ -24,13 +24,14 @@
         $storeAddress,
     ])->filter(fn ($part) => filled($part))->implode(' | ');
     $primaryImage = $listing->images->firstWhere('is_primary', true) ?? $listing->images->first();
-    $metaImage = $primaryImage?->displayUrl() ?: asset('images/listing-placeholder.svg');
+    $defaultImage = $listing->images->isEmpty() ? app(\App\Services\DefaultListingImage::class)->forListing($listing) : null;
+    $metaImage = $primaryImage?->displayUrl() ?: ($defaultImage ?? asset('images/listing-placeholder.svg'));
     $listingSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'Product',
         'name' => $listing->title,
         'description' => $listing->description ?: $listing->title,
-        'image' => $listing->images->map(fn($image) => $image->displayUrl())->filter()->values()->all(),
+        'image' => $defaultImage ? [$defaultImage] : $listing->images->map(fn($image) => $image->displayUrl())->filter()->values()->all(),
         'brand' => ['@type' => 'Brand', 'name' => $listing->brand->name],
         'model' => $listing->phoneModel->name_en ?: $listing->phoneModel->name,
         'offers' => [
@@ -127,6 +128,15 @@
                         @endforeach
                     </div>
                 @endif
+            @elseif ($defaultImage)
+                <img src="{{ $defaultImage }}" alt="تصویر پیش‌فرض {{ $listing->title }}"
+                    class="mx-auto aspect-square max-h-96 w-full rounded-lg object-contain">
+                <p class="px-2 py-1 text-center text-xs text-white">
+                    تصویر نمونه
+                    @if (str_contains($defaultImage, '/images/device-gallery/iphone-x/'))
+                        · <a href="{{ asset('images/device-gallery/credits.html') }}" class="underline">منبع تصویر</a>
+                    @endif
+                </p>
             @else
                 <div
                     class="flex h-64 items-center justify-center rounded-lg bg-gradient-to-br from-primary-50 via-white to-accent/10 text-primary">

@@ -195,7 +195,11 @@ class ListingMediaLibraryTest extends TestCase
             protected function process(UploadedFile $file, string $path, string $thumbnailPath): void
             {
                 $this->processed = true;
-                Storage::disk('public')->put($path, 'compressed-webp');
+                $contents = file_get_contents($file->getRealPath());
+                Storage::disk('public')->put($path, $contents);
+                if ($thumbnailPath !== '') {
+                    Storage::disk('public')->put($thumbnailPath, $contents);
+                }
             }
         };
         $this->app->instance(ImageService::class, $imageService);
@@ -215,7 +219,7 @@ class ListingMediaLibraryTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('admin.media.store'), [
-                'image' => UploadedFile::fake()->create('admin-upload.jpg', 100, 'image/jpeg'),
+                'image' => UploadedFile::fake()->image('admin-upload.jpg', 10, 10),
             ])
             ->assertRedirect()
             ->assertSessionHas('status');

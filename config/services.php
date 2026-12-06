@@ -32,6 +32,7 @@ return [
     ],
 
     'bale' => [
+        'listing_alerts' => env('BALE_LISTING_ALERTS', false),
         'token' => env('BALE_BOT_TOKEN'),
         'webhook_secret' => env('BALE_WEBHOOK_SECRET'),
         'webhook_origin' => env('BALE_WEBHOOK_ORIGIN'),

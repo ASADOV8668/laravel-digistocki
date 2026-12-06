@@ -16,12 +16,35 @@
     <section class="mx-auto max-w-6xl space-y-6">
         <x-admin.feedback />
 
+        <div class="admin-card space-y-3 p-5">
+            <h2 class="text-sm font-black text-slate-900">گزینه‌های مدل‌ها</h2>
+            @forelse ($modelOptions as $setting)
+                @php($model = $setting->phoneModel)
+                @php($effectiveOptions = $attribute->optionsForModel($model->id))
+                <form method="POST" action="{{ route('admin.attributes.model-options.update', [$attribute, $model]) }}"
+                    class="flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 p-3">
+                    @csrf
+                    @method('PATCH')
+                    <label class="min-w-48 flex-1 text-xs text-slate-700">
+                        {{ $model->brand?->name }} · {{ $model->name_fa ?: $model->name }}
+                        <input type="text" name="options" maxlength="2000" value="{{ implode('، ', $effectiveOptions) }}"
+                            placeholder="گزینه‌ها را با کاما جدا کنید." class="mt-1 w-full rounded-lg border-slate-300 text-sm">
+                    </label>
+                    <button class="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white">ذخیره</button>
+                </form>
+            @empty
+                <p class="text-xs text-slate-600">هنوز مدل دارای گزینهٔ اختصاصی یا محدودیت ثبت نشده است.</p>
+            @endforelse
+        </div>
+
+        @if ($attribute->supportsOptionRestrictions())
         <div class="admin-card p-5">
             <div class="mb-5 flex items-start justify-between gap-4">
                 <div>
                     <h2 class="text-sm font-black text-slate-900">افزودن شرط جدید</h2>
                     <p class="mt-1 text-xs leading-6 text-slate-400">
                         برای مدل‌های انتخاب‌شده فقط گزینه‌های انتخابی نمایش داده می‌شوند.
+                        ذخیرهٔ شرط، گزینه‌های اختصاصی قبلی مدل‌های انتخاب‌شده را با محدودیت‌های ویژگی جایگزین می‌کند.
                     </p>
                 </div>
                 <span class="rounded-full bg-accent/10 px-3 py-1 text-[11px] font-bold text-accent">
@@ -109,5 +132,6 @@
                 @endforelse
             </div>
         </div>
+        @endif
     </section>
 </x-admin-layout>

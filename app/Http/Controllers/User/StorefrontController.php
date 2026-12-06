@@ -113,7 +113,7 @@ class StorefrontController extends Controller
             ->get();
 
         $search = trim((string) $request->input('q'));
-        $searchLikes = PersianSearch::likes($search);
+        $searchLikes = PersianSearch::catalogLikes($search);
         $query = (clone $storeScope)
             ->when($selectedBrandId, fn (Builder $query) => $query->where('brand_id', $selectedBrandId))
             ->when($selectedModel, fn (Builder $query) => $query->where('phone_model_id', $selectedModel->id))
@@ -199,7 +199,7 @@ class StorefrontController extends Controller
     public function searchSuggestions(Request $request, SellerStore $sellerStore): JsonResponse
     {
         abort_unless($sellerStore->isPubliclyEnabled(), 404);
-        $likes = PersianSearch::likes((string) $request->input('q'));
+        $likes = PersianSearch::catalogLikes((string) $request->input('q'));
         if ($likes === []) {
             return response()->json(['brands' => [], 'models' => []]);
         }
@@ -234,7 +234,7 @@ class StorefrontController extends Controller
     public function models(Request $request, SellerStore $sellerStore): JsonResponse
     {
         abort_unless($sellerStore->isPubliclyEnabled(), 404);
-        $likes = PersianSearch::likes((string) $request->input('q'));
+        $likes = PersianSearch::catalogLikes((string) $request->input('q'));
         $activeOnly = $request->input('active_only', '1') !== '0';
         $models = PhoneModel::query()
             ->where('is_active', true)->with('brand')

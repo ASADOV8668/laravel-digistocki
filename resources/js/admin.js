@@ -5,6 +5,7 @@ import './listing-attribute-repeater';
 import './admin-listing-form';
 import './listing-title';
 import './location-components';
+import './catalog-autocomplete';
 import './persian-digits';
 import './file-upload-validation';
 import '../vendor/persian-datepicker/persianDatepicker-default.css';

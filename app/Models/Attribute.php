@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 class Attribute extends Model
 {
@@ -126,6 +127,22 @@ class Attribute extends Model
     public function supportsCustomOptions(): bool
     {
         return $this->type !== AttributeType::Boolean;
+    }
+
+    public function parseModelOptions(?string $input, string $field): ?array
+    {
+        $options = collect(preg_split('/[,،\r\n]+/u', (string) $input))
+            ->map(fn (string $option): string => trim($option))
+            ->filter(fn (string $option): bool => $option !== '')
+            ->unique()->values();
+
+        if ($options->count() > 80 || $options->contains(fn (string $option): bool => mb_strlen($option) > 100
+            || ($this->type === AttributeType::Integer && filter_var($option, FILTER_VALIDATE_INT) === false)
+            || ($this->type === AttributeType::Decimal && ! preg_match('/^-?[0-9]+(?:\.[0-9]+)?$/D', $option)))) {
+            throw ValidationException::withMessages([$field => 'گزینه‌های «'.$this->name.'» را با فرمت متناسب با نوع ویژگی وارد کنید.']);
+        }
+
+        return $options->isEmpty() ? null : $options->all();
     }
 
     public function phoneModels(): BelongsToMany

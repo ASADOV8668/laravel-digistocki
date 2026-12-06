@@ -2,16 +2,53 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\AdminPermissions;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserIsAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
-        abort_unless($request->user()?->isAdmin() && $request->user()->is_active, 403);
+        $route = $request->route();
+        $name = $route?->getName() ?? '';
+        $actor = $request->user();
+        abort_unless($actor?->canAccessAdminArea(AdminPermissions::areaForRoute($name)), 403);
+
+        $target = $route?->parameter('user');
+        if ($name === 'admin.users.edit' && $target instanceof User) {
+            $this->authorizeAccountManagement($actor, $target);
+        }
+        if ($target instanceof User && in_array($name, [
+            'admin.users.update', 'admin.users.destroy', 'admin.users.toggle-active', 'admin.users.toggle-listing-permission',
+            'admin.users.role.update', 'admin.users.toggle-role',
+        ], true)) {
+            return DB::transaction(function () use ($name, $target, $route, $actor, $next, $request): Response {
+                $locked = User::query()->lockForUpdate()->findOrFail($target->id);
+                if (! ($name === 'admin.users.toggle-active' && $locked->is($actor))) {
+                    $this->authorizeAccountManagement($actor, $locked, $request);
+                }
+                $route->setParameter('user', $locked);
+
+                return $next($request);
+            });
+        }
 
         return $next($request);
+    }
+
+    private function authorizeAccountManagement(User $actor, User $target, ?Request $request = null): void
+    {
+        abort_if($target->isSeniorAdmin(), 403);
+
+        if ($target->administrationRole() !== 'user' && ! $actor->isSeniorAdmin()) {
+            $sameRoleUpdate = $request?->routeIs('admin.users.update')
+                && $request->input('role') === $target->administrationRole();
+
+            abort_unless($sameRoleUpdate, 403);
+        }
     }
 }

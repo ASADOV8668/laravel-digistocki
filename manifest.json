@@ -1,0 +1,50 @@
+{
+  "_file-upload-validation-2_5NG60l.js": {
+    "file": "assets/file-upload-validation-2_5NG60l.js",
+    "name": "file-upload-validation"
+  },
+  "resources/css/admin.css": {
+    "file": "assets/admin-Bc547ghi.css",
+    "src": "resources/css/admin.css",
+    "isEntry": true
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-Cz3D3_Qb.css",
+    "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/fonts/Vazirmatn[wght].woff2": {
+    "file": "assets/Vazirmatn_wght_-BeciDpKm.woff2",
+    "src": "resources/fonts/Vazirmatn[wght].woff2"
+  },
+  "resources/js/admin.js": {
+    "file": "assets/admin-DfqoEXQA.js",
+    "name": "admin",
+    "src": "resources/js/admin.js",
+    "isEntry": true,
+    "imports": [
+      "_file-upload-validation-2_5NG60l.js"
+    ],
+    "dynamicImports": [
+      "resources/vendor/persian-datepicker/persianDatepicker.min.js"
+    ],
+    "css": [
+      "assets/admin-hyDM4FAp.css"
+    ]
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-BWW_izx_.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "imports": [
+      "_file-upload-validation-2_5NG60l.js"
+    ]
+  },
+  "resources/vendor/persian-datepicker/persianDatepicker.min.js": {
+    "file": "assets/persianDatepicker.min-ChZLEKxe.js",
+    "name": "persianDatepicker.min",
+    "src": "resources/vendor/persian-datepicker/persianDatepicker.min.js",
+    "isDynamicEntry": true
+  }
+}

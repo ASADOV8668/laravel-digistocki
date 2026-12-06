@@ -26,22 +26,29 @@
             <div class="flex items-center gap-2 rounded-2xl border border-success/15 bg-success/10 px-4 py-3 text-sm font-bold text-success"
                 role="status"><x-heroicon-o-check-circle class="h-5 w-5 shrink-0" />{{ session('status') }}</div>
         @endif
+        @php($cardQuery = request()->only(['q', 'per_page']))
         <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
-            <div class="admin-card flex items-center gap-3 p-4"><span
+            <a href="{{ route('admin.users.index', $cardQuery) }}"
+                @if (! $activeOnly && $role === null) aria-current="true" @endif
+                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-info/30 focus-visible:ring-2 focus-visible:ring-info', 'ring-2 ring-info' => ! $activeOnly && $role === null])><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-info/10 text-info"><x-heroicon-o-users
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['total']) }}</strong><span
-                        class="text-[11px] font-bold text-slate-500">کل کاربران</span></span></div>
-            <div class="admin-card flex items-center gap-3 p-4"><span
+                        class="text-[11px] font-bold text-slate-500">کل کاربران</span></span></a>
+            <a href="{{ route('admin.users.index', $cardQuery + ['active' => '1']) }}"
+                @if ($activeOnly && $role === null) aria-current="true" @endif
+                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-info/30 focus-visible:ring-2 focus-visible:ring-info', 'ring-2 ring-info' => $activeOnly && $role === null])><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-success/10 text-success"><x-heroicon-o-check-circle
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['active']) }}</strong><span
-                        class="text-[11px] font-bold text-slate-500">حساب فعال</span></span></div>
-            <div class="admin-card flex items-center gap-3 p-4"><span
+                        class="text-[11px] font-bold text-slate-500">حساب فعال</span></span></a>
+            <a href="{{ route('admin.users.index', $cardQuery + ['role' => 'admin']) }}"
+                @if (! $activeOnly && $role === 'admin') aria-current="true" @endif
+                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-info/30 focus-visible:ring-2 focus-visible:ring-info', 'ring-2 ring-info' => ! $activeOnly && $role === 'admin'])><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent/10 text-accent"><x-heroicon-o-shield-check
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['admins']) }}</strong><span
-                        class="text-[11px] font-bold text-slate-500">مدیر سیستم</span></span></div>
+                        class="text-[11px] font-bold text-slate-500">مدیر سیستم</span></span></a>
         </div>
 
         <div class="admin-card p-5">
@@ -53,6 +60,9 @@
                 </div>
             </div>
             <form method="GET" class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_auto]">
+                @if ($activeOnly)
+                    <input type="hidden" name="active" value="1">
+                @endif
                 <div class="relative"><x-heroicon-o-magnifying-glass
                         class="pointer-events-none absolute right-3 top-3 h-5 w-5 text-slate-400" /><input
                         name="q" value="{{ request('q') }}" placeholder="نام، موبایل یا ایمیل"
@@ -60,13 +70,14 @@
                 </div><select name="role"
                     class="rounded-xl border-slate-200 py-3 text-sm focus:border-info focus:ring-info">
                     <option value="">همه نقش‌ها</option>
-                    <option value="user" @selected(request('role') === 'user')>کاربر</option>
-                    <option value="admin" @selected(request('role') === 'admin')>مدیر</option>
+                    @foreach (\App\Models\User::ADMINISTRABLE_ROLES as $value => $label)
+                        <option value="{{ $value }}" @selected(request('role') === $value)>{{ $label }}</option>
+                    @endforeach
                 </select>
                 <div class="flex gap-2"><button
                         class="flex-1 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-info">اعمال
                         فیلتر</button>
-                    @if (request()->hasAny(['q', 'role']))
+                    @if (request()->hasAny(['q', 'role', 'active']))
                         <a href="{{ route('admin.users.index') }}"
                             class="inline-flex items-center justify-center rounded-xl bg-slate-100 px-4 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-200">پاک‌کردن</a>
                     @endif
@@ -93,9 +104,13 @@
                                     <div class="flex items-center gap-3"><span
                                             class="flex h-11 w-11 items-center justify-center rounded-full bg-info/10 font-black text-info">{{ mb_substr($user->name, 0, 1) }}</span>
                                         <div>
-                                            <p class="font-black text-slate-800"><a
-                                                    href="{{ route('admin.users.edit', $user) }}"
-                                                    class="transition hover:text-info">{{ $user->name }}</a></p>
+                                            <p class="font-black text-slate-800">
+                                                @if ($user->isSeniorAdmin())
+                                                    {{ $user->name }}
+                                                @else
+                                                    <a href="{{ route('admin.users.edit', $user) }}" class="transition hover:text-info">{{ $user->name }}</a>
+                                                @endif
+                                            </p>
                                             <p class="mt-1 text-xs text-slate-400">
                                                 {{ $user->mobile ?: $user->email ?: 'بدون اطلاعات تماس' }}</p>
                                         </div>
@@ -107,7 +122,7 @@
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex max-w-[190px] flex-wrap gap-1.5"><span
-                                            class="rounded-full px-2.5 py-1 text-[10px] font-black {{ $user->isAdmin() ? 'bg-accent/10 text-accent' : 'bg-slate-100 text-slate-600' }}">{{ $user->isAdmin() ? 'مدیر' : 'کاربر' }}</span><span
+                                            class="rounded-full px-2.5 py-1 text-[10px] font-black {{ $user->isAdmin() ? 'bg-accent/10 text-accent' : 'bg-slate-100 text-slate-600' }}">{{ $user->isSeniorAdmin() ? 'مدیر ارشد' : \App\Models\User::ADMINISTRABLE_ROLES[$user->administrationRole()] }}</span><span
                                             class="rounded-full px-2.5 py-1 text-[10px] font-black {{ $user->is_active ? 'bg-success/10 text-success' : 'bg-error/10 text-error' }}">{{ $user->is_active ? 'فعال' : 'غیرفعال' }}</span>
                                     </div>
                                 </td>
@@ -118,31 +133,41 @@
                                     <div class="flex min-w-[330px] flex-wrap justify-end gap-2"><a
                                             href="{{ route('admin.storefronts.edit', $user) }}"
                                             class="rounded-lg bg-primary/10 px-3 py-2 text-xs font-bold text-primary transition hover:bg-primary/20">فروشگاه</a>
-                                        <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}">
-                                            @csrf @method('PATCH')<button
-                                                class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-200">{{ $user->is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی' }}</button>
-                                        </form>
-                                        <form method="POST" action="{{ route('admin.users.toggle-role', $user) }}">
-                                            @csrf @method('PATCH')<button
-                                                class="rounded-lg bg-accent/10 px-3 py-2 text-xs font-bold text-accent transition hover:bg-accent/20">{{ $user->isAdmin() ? 'تبدیل به کاربر' : 'ارتقا به مدیر' }}</button>
-                                        </form>
-                                        @if ($user->listings_count === 0 && ! auth()->user()->is($user))
-                                            <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
-                                                onsubmit="return confirm('این کاربر بدون آگهی به‌طور کامل حذف شود؟')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button
-                                                    class="rounded-lg bg-error/10 px-3 py-2 text-xs font-bold text-error transition hover:bg-error/20">
-                                                    <x-heroicon-o-trash class="inline-block h-4 w-4 align-text-bottom" />
-                                                    حذف کاربر
-                                                </button>
+                                        @if (! $user->isSeniorAdmin() && ($user->administrationRole() === 'user' || auth()->user()->isSeniorAdmin()))
+                                            <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}">
+                                                @csrf @method('PATCH')<button
+                                                    class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-200">{{ $user->is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی' }}</button>
                                             </form>
-                                        @elseif ($user->listings_count > 0)
-                                            <span class="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-400"
-                                                title="کاربر دارای آگهی است">
-                                                <x-heroicon-o-lock-closed class="h-4 w-4" />
-                                                دارای آگهی
-                                            </span>
+                                            @if (auth()->user()->isSeniorAdmin())
+                                                <form method="POST" action="{{ route('admin.users.role.update', $user) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <select name="role" aria-label="نقش {{ $user->name }}" class="rounded-lg border-slate-200 py-2 text-xs">
+                                                        @foreach (\App\Models\User::ADMINISTRABLE_ROLES as $value => $label)
+                                                            <option value="{{ $value }}" @selected($user->administrationRole() === $value)>{{ $label }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                    <button class="rounded-lg bg-accent/10 px-3 py-2 text-xs font-bold text-accent">ذخیره نقش</button>
+                                                </form>
+                                            @endif
+                                            @if ($user->listings_count === 0 && ! auth()->user()->is($user))
+                                                <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
+                                                    onsubmit="return confirm('این کاربر بدون آگهی به‌طور کامل حذف شود؟')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button
+                                                        class="rounded-lg bg-error/10 px-3 py-2 text-xs font-bold text-error transition hover:bg-error/20">
+                                                        <x-heroicon-o-trash class="inline-block h-4 w-4 align-text-bottom" />
+                                                        حذف کاربر
+                                                    </button>
+                                                </form>
+                                            @elseif ($user->listings_count > 0)
+                                                <span class="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-400"
+                                                    title="کاربر دارای آگهی است">
+                                                    <x-heroicon-o-lock-closed class="h-4 w-4" />
+                                                    دارای آگهی
+                                                </span>
+                                            @endif
                                         @endif
                                     </div>
                                 </td>

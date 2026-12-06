@@ -1,3 +1,7 @@
+@php
+    $indexRoute = request()->routeIs('admin.bale.mini.panel') ? 'admin.bale.mini.panel' : 'admin.listings.index';
+    $indexParameters = request()->routeIs('admin.bale.mini.panel') ? ['section' => 'listings'] : [];
+@endphp
 <x-admin-layout title="مدیریت آگهی‌ها">
     <x-slot name="header">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -66,7 +70,7 @@
         @endphp
         <div class="grid grid-cols-2 gap-3 xl:grid-cols-5">
             @foreach ($statusCards as $card)
-                <a href="{{ route('admin.listings.index', ['status' => $card['key']]) }}"
+                <a href="{{ route($indexRoute, $indexParameters + ['status' => $card['key']]) }}"
                     class="admin-card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
                     <span
                         class="flex h-10 w-10 items-center justify-center rounded-2xl {{ $card['class'] }}"><x-dynamic-component
@@ -116,7 +120,7 @@
                         class="flex-1 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-primary">اعمال
                         فیلتر</button>
                     @if (request()->hasAny(['q', 'status', 'date_from', 'date_to']))
-                        <a href="{{ route('admin.listings.index') }}"
+                        <a href="{{ route($indexRoute, $indexParameters) }}"
                             class="inline-flex items-center justify-center rounded-xl bg-slate-100 px-4 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-200">پاک‌کردن</a>
                     @endif
                 </div>

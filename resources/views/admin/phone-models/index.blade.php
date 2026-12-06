@@ -11,22 +11,30 @@
     </x-slot>
     <section class="space-y-6"><x-admin.feedback /><x-admin.catalog-tabs active="models" :device-type="$deviceType" />
         <form method="GET" action="{{ route('admin.phone-models.index') }}"
-            class="admin-card grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
+            class="admin-card grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_180px_auto]"
+            x-data="{ brandId: @js((string) request('brand_id')) }">
             <input type="hidden" name="device_type" value="{{ $deviceType }}">
-            <div class="relative"><x-heroicon-o-magnifying-glass
-                    class="pointer-events-none absolute right-3 top-2.5 h-5 w-5 text-slate-400" /><input name="q"
-                    value="{{ request('q') }}" placeholder="جستجوی نام فارسی یا انگلیسی مدل"
-                    class="w-full rounded-xl border-slate-200 py-2.5 pr-10 text-sm focus:border-accent focus:ring-accent">
-            </div><select name="brand_id"
+            @include('admin.catalog._search', ['placeholder' => 'جستجوی نام فارسی یا انگلیسی مدل'])
+            <select name="brand_id" aria-label="برند" x-model="brandId" @change="$refs.filterSeries.value = ''"
                 class="rounded-xl border-slate-200 py-2.5 text-sm focus:border-accent focus:ring-accent">
                 <option value="">همه برندها</option>
                 @foreach ($brands as $brand)
                     <option value="{{ $brand->id }}" @selected((string) request('brand_id') === (string) $brand->id)>{{ $brand->name }}</option>
                 @endforeach
             </select>
+            <select name="phone_series_id" aria-label="سری" x-ref="filterSeries"
+                class="rounded-xl border-slate-200 py-2.5 text-sm focus:border-accent focus:ring-accent">
+                <option value="">همه سری‌ها</option>
+                @foreach ($series as $item)
+                    <option value="{{ $item->id }}" @selected(request()->integer('phone_series_id') === $item->id)
+                        x-show="!brandId || brandId == {{ $item->brand_id }}" :disabled="brandId && brandId != {{ $item->brand_id }}">
+                        {{ $item->brand?->name }} · {{ $item->name_fa ?: $item->name }}
+                    </option>
+                @endforeach
+            </select>
             <div class="flex gap-2"><button
                     class="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-accent">جستجو</button>
-                @if (request()->hasAny(['q', 'brand_id']))
+                @if (request()->hasAny(['q', 'brand_id', 'phone_series_id']))
                     <a href="{{ route('admin.phone-models.index', ['device_type' => $deviceType]) }}"
                         class="rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-600">پاک‌کردن</a>
                 @endif
@@ -82,14 +90,35 @@
                 </div>
                 <div class="divide-y divide-slate-100">
                     @forelse ($models as $model)
-                        <div class="p-5 transition hover:bg-slate-50">
+                        @php($images = $modelImages[$model->id])
+                        @php($thumbnail = $images->filter()->first())
+                        <div class="p-5 transition hover:bg-slate-50"
+                            x-data="{ preview: '', imageColor: @js(session('image_model') === $model->id ? session('image_color', '') : '') }">
                             <div class="flex items-center justify-between gap-3">
-                                <div class="min-w-0">
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <button type="button" aria-label="{{ $thumbnail ? 'بزرگ‌نمایی تصویر مدل' : 'افزودن تصویر مدل' }}"
+                                        @click="{{ $thumbnail ? 'preview = $el.dataset.image; $refs.imageDialog.showModal()' : '$refs.modelImages.open = true' }}"
+                                        data-image="{{ $thumbnail }}"
+                                        class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-400">
+                                        @if ($thumbnail)
+                                            <img src="{{ $thumbnail }}" alt="" class="h-full w-full object-contain" loading="lazy">
+                                        @else
+                                            <x-heroicon-o-photo class="h-6 w-6" />
+                                        @endif
+                                    </button>
+                                    <div class="min-w-0">
                                     <h2 class="font-black text-slate-800">{{ $model->brand->name }}
                                         {{ $model->name_fa ?: $model->name }}</h2>
                                     <p class="mt-1 truncate text-xs text-slate-400">
                                         {{ $model->name_en ?: $model->name }} · {{ \App\Models\PhoneModel::DEVICE_TYPES[$model->device_type] ?? '' }} ·
                                         {{ number_format($model->listings_count) }} آگهی</p>
+                                    @if ($modelStorage[$model->id] !== [])
+                                        <p class="mt-1 text-xs text-slate-600">
+                                            <span class="font-bold">حافظه</span>
+                                            <span>{{ \App\Support\PersianNumber::digits(implode('، ', $modelStorage[$model->id])) }} {{ $storageUnit }}</span>
+                                        </p>
+                                    @endif
+                                    </div>
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <form method="POST" action="{{ route('admin.phone-models.toggle', $model) }}">
@@ -152,6 +181,7 @@
                                     </details>
                                 </div>
                             </div>
+                            @include('admin.phone-models._images')
                         </div>
                     @empty<div class="p-10 text-center text-sm text-slate-400">مدلی وجود ندارد.</div>
                     @endforelse
