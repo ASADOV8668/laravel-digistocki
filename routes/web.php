@@ -42,7 +42,7 @@ Route::post('/integrations/bale/{secret}', BaleWebhookController::class)
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
 Route::get('/', [HomeController::class, 'index'])->name('home');
-Route::get('/support', [SupportController::class, 'index'])->name('support.index');
+require __DIR__.'/support.php';
 
 Route::get('/listings', [ListingController::class, 'index'])->name('listings.index');
 Route::get('/listings/autocomplete', [ListingController::class, 'autocomplete'])->middleware('throttle:60,1')->name('listings.autocomplete');
@@ -167,6 +167,13 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::get('/users/search', [AdminListingController::class, 'userSearch'])->middleware('throttle:60,1')->name('admin.users.search');
     Route::patch('/listings/{listing}/approve', [AdminListingController::class, 'approve'])->name('admin.listings.approve');
     Route::patch('/listings/{listing}/reject', [AdminListingController::class, 'reject'])->name('admin.listings.reject');
+    Route::controller(\App\Http\Controllers\Admin\ListingRejectionReasonController::class)
+        ->prefix('listings/rejection-reasons')->name('admin.listings.rejection-reasons.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::patch('/{reason}', 'update')->name('update');
+            Route::delete('/{reason}', 'destroy')->name('destroy');
+        });
     Route::get('/users', [AdminUserController::class, 'index'])->name('admin.users.index');
     Route::get('/users/roles', [\App\Http\Controllers\Admin\AdminRoleController::class, 'index'])->name('admin.roles.index');
     Route::put('/users/roles/{department}', [\App\Http\Controllers\Admin\AdminRoleController::class, 'update'])->name('admin.roles.update');

@@ -84,7 +84,13 @@
                 class="h-5 w-5" /> پروفایل</a>
         <a href="{{ route('support.index') }}"
             class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-chat-bubble-left-right
-                class="h-5 w-5" /> ارتباط با پشتیبانی</a>
+                class="h-5 w-5" /> راهنما و پشتیبانی</a>
+        @if (auth()->user()?->support_operator && !auth()->user()->isAdmin() && auth()->user()->can('workQueue', \App\Models\Support\Ticket::class))
+            <a href="{{ route('admin.support.tickets.index') }}"
+                class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary dark:text-slate-100">
+                <x-heroicon-o-lifebuoy class="h-5 w-5" /> تیکت‌های واگذارشده
+            </a>
+        @endif
 
         @auth
             <button type="button" data-theme-toggle aria-pressed="false" aria-label="فعال‌کردن حالت شب"

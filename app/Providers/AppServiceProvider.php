@@ -73,7 +73,6 @@ class AppServiceProvider extends ServiceProvider
         Listing::observe(\App\Observers\BalePendingListingObserver::class);
         Gate::policy(ChatConversation::class, ChatConversationPolicy::class);
         Gate::policy(Ticket::class, TicketPolicy::class);
-
         Vite::createAssetPathsUsing(static function (string $path, ?bool $secure = null): string {
             $url = asset($path, $secure);
             $assetHost = parse_url($url, PHP_URL_HOST);
@@ -85,7 +84,6 @@ class AppServiceProvider extends ServiceProvider
 
             return $url;
         });
-
         // Apache serves the local project from /app while Laravel's front
         // controller lives in /app/public. Preserve that base path in route
         // and redirect URLs; the built-in server keeps its request URL.
