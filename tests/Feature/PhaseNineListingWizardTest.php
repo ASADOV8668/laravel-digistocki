@@ -74,7 +74,14 @@ class PhaseNineListingWizardTest extends TestCase
         $brand = Brand::where('name_en', 'Apple')->firstOrFail();
 
         $user = User::factory()->create();
-        \App\Models\SellerStore::create(['user_id' => $user->id, 'slug' => 'wizard-model-store-'.$user->id, 'name' => 'فروشگاه مدل']);
+        \App\Models\SellerStore::create([
+            'user_id' => $user->id,
+            'slug' => 'wizard_model_store_'.$user->id,
+            'name' => 'فروشگاه مدل',
+            'approval_status' => 'approved',
+            'is_enabled' => true,
+            'can_post_listings' => true,
+        ]);
         $this->actingAs($user)
             ->get(route('listings.create'))
             ->assertSee($brand->name)
