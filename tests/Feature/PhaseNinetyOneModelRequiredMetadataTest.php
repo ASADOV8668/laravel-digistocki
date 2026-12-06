@@ -33,7 +33,14 @@ class PhaseNinetyOneModelRequiredMetadataTest extends TestCase
         [$model] = $this->modelWithGlobalRequiredButOptionalAttribute();
 
         $user = User::factory()->create();
-        \App\Models\SellerStore::create(['user_id' => $user->id, 'slug' => 'metadata-store-'.$user->id, 'name' => 'فروشگاه متادیتا']);
+        \App\Models\SellerStore::create([
+            'user_id' => $user->id,
+            'slug' => 'metadata_store_'.$user->id,
+            'name' => 'فروشگاه متادیتا',
+            'approval_status' => 'approved',
+            'is_enabled' => true,
+            'can_post_listings' => true,
+        ]);
         $this->actingAs($user)
             ->withSession(['_old_input' => ['phone_model_id' => $model->id]])
             ->get(route('listings.create'))
