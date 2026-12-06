@@ -35,7 +35,7 @@ class PhaseNinetyThreeImagePickerTest extends TestCase
             ->assertSee('listingWizardWithMedia', false)
             ->assertSee('openMedia()', false)
             ->assertSee('حداکثر ۵ تصویر')
-            ->assertSee('حداقل یک تصویر', false)
+            ->assertSee('اگر برای مدل و رنگ انتخابی تصویر نمونه ثبت شده باشد', false)
             ->assertSee('preview.url', false);
     }
 
