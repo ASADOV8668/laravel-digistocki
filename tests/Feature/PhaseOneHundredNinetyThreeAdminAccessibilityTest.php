@@ -19,6 +19,8 @@ class PhaseOneHundredNinetyThreeAdminAccessibilityTest extends TestCase
         $this->assertNotFalse($adminScript);
         $this->assertStringContainsString('sidebarOpen: desktop.matches', $adminScript);
         $this->assertStringContainsString('this.sidebarOpen = event.matches', $adminScript);
+        $this->assertStringContainsString('toggleSidebar()', $adminScript);
+        $this->assertStringContainsString('if (this.isDesktop) return;', $adminScript);
         $this->assertStringContainsString('id="admin-sidebar"', $view);
         $this->assertStringNotContainsString('<aside id="admin-sidebar" x-cloak', $view);
         $this->assertStringContainsString('role="navigation"', $view);
@@ -26,7 +28,7 @@ class PhaseOneHundredNinetyThreeAdminAccessibilityTest extends TestCase
         $this->assertStringContainsString('aria-controls="admin-sidebar"', $view);
         $this->assertStringContainsString(':aria-expanded="sidebarOpen.toString()"', $view);
         $this->assertStringContainsString(':data-open="sidebarOpen.toString()"', $view);
-        $this->assertStringContainsString('@click="openSidebar()"', $view);
+        $this->assertStringContainsString('@click="toggleSidebar()"', $view);
         $this->assertStringContainsString('@click="closeSidebar()"', $view);
         $this->assertStringContainsString('@click="desktopCollapsed = !desktopCollapsed"', $view);
         $this->assertStringContainsString('x-ref="sidebarToggle"', $view);
