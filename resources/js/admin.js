@@ -36,7 +36,7 @@ window.adminLayout = () => {
         darkMode: readPreference('admin-dark-mode'),
         desktopCollapsed: readPreference('admin-sidebar-collapsed'),
         isDesktop: desktop.matches,
-        sidebarOpen: false,
+        sidebarOpen: desktop.matches,
 
         get sidebarCollapsed() {
             return this.isDesktop && this.desktopCollapsed;
@@ -45,7 +45,7 @@ window.adminLayout = () => {
         init() {
             updateViewport = (event) => {
                 this.isDesktop = event.matches;
-                this.sidebarOpen = false;
+                this.sidebarOpen = event.matches;
             };
             desktop.addEventListener('change', updateViewport);
             this.$watch('darkMode', (value) => savePreference('admin-dark-mode', value));
