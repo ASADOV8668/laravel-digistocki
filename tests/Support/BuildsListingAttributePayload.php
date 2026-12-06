@@ -13,7 +13,7 @@ trait BuildsListingAttributePayload
     {
         return SellerStore::create([
             'user_id' => $user->id,
-            'slug' => 'test-store-'.$user->id,
+            'slug' => 'test_store_'.$user->id,
             'name' => 'فروشگاه تست',
             'approval_status' => 'approved',
             'is_enabled' => true,

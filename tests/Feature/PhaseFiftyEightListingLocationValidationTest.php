@@ -19,7 +19,14 @@ class PhaseFiftyEightListingLocationValidationTest extends TestCase
     {
         $this->seed(CatalogSeeder::class);
         $user = User::factory()->create();
-        \App\Models\SellerStore::create(['user_id' => $user->id, 'slug' => 'location-store-'.$user->id, 'name' => 'فروشگاه موقعیت']);
+        \App\Models\SellerStore::create([
+            'user_id' => $user->id,
+            'slug' => 'location_store_'.$user->id,
+            'name' => 'فروشگاه موقعیت',
+            'approval_status' => 'approved',
+            'is_enabled' => true,
+            'can_post_listings' => true,
+        ]);
         $brand = Brand::firstOrFail();
         $province = Province::create(['name' => 'استان اول', 'tel_prefix' => '11']);
         $provinceTwo = Province::create(['name' => 'استان دوم', 'tel_prefix' => '22']);
