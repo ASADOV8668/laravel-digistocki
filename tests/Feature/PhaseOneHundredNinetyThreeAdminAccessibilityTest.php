@@ -15,6 +15,10 @@ class PhaseOneHundredNinetyThreeAdminAccessibilityTest extends TestCase
 
         $this->assertNotFalse($view);
         $this->assertStringContainsString('x-data="adminLayout()"', $view);
+        $adminScript = file_get_contents(resource_path('js/admin.js'));
+        $this->assertNotFalse($adminScript);
+        $this->assertStringContainsString('sidebarOpen: desktop.matches', $adminScript);
+        $this->assertStringContainsString('this.sidebarOpen = event.matches', $adminScript);
         $this->assertStringContainsString('id="admin-sidebar"', $view);
         $this->assertStringNotContainsString('<aside id="admin-sidebar" x-cloak', $view);
         $this->assertStringContainsString('role="navigation"', $view);
