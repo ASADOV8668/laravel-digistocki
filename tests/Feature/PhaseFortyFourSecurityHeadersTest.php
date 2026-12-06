@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PhaseFortyFourSecurityHeadersTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_public_responses_include_security_headers(): void
     {
         $this->get(route('home'))
