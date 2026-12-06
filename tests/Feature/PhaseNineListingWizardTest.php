@@ -25,7 +25,14 @@ class PhaseNineListingWizardTest extends TestCase
     public function test_create_page_exposes_four_step_wizard_without_location_fields(): void
     {
         $user = User::factory()->create();
-        \App\Models\SellerStore::create(['user_id' => $user->id, 'slug' => 'wizard-store-'.$user->id, 'name' => 'فروشگاه ویزارد']);
+        \App\Models\SellerStore::create([
+            'user_id' => $user->id,
+            'slug' => 'wizard_store_'.$user->id,
+            'name' => 'فروشگاه ویزارد',
+            'approval_status' => 'approved',
+            'is_enabled' => true,
+            'can_post_listings' => true,
+        ]);
         $this->actingAs($user)
             ->get(route('listings.create'))
             ->assertOk()
