@@ -63,7 +63,6 @@ Artisan::command('bale:daily-report', function (BaleBot $bot, BaleAdminReport $r
 })->purpose('Send a daily report to connected active administrators');
 
 Schedule::command('bale:daily-report')->dailyAt('20:00')->timezone('Asia/Tehran')->withoutOverlapping();
-
 Artisan::command('admin:grant-senior {user : Existing user ID}', function () {
     $user = \App\Models\User::query()->find($this->argument('user'));
 

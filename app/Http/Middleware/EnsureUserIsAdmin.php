@@ -26,9 +26,11 @@ class EnsureUserIsAdmin
             'admin.users.update', 'admin.users.destroy', 'admin.users.toggle-active', 'admin.users.toggle-listing-permission',
             'admin.users.role.update', 'admin.users.toggle-role',
         ], true)) {
-            return DB::transaction(function () use ($target, $route, $actor, $next, $request): Response {
+            return DB::transaction(function () use ($name, $target, $route, $actor, $next, $request): Response {
                 $locked = User::query()->lockForUpdate()->findOrFail($target->id);
-                $this->authorizeAccountManagement($actor, $locked);
+                if (! ($name === 'admin.users.toggle-active' && $locked->is($actor))) {
+                    $this->authorizeAccountManagement($actor, $locked, $request);
+                }
                 $route->setParameter('user', $locked);
 
                 return $next($request);
@@ -38,8 +40,15 @@ class EnsureUserIsAdmin
         return $next($request);
     }
 
-    private function authorizeAccountManagement(User $actor, User $target): void
+    private function authorizeAccountManagement(User $actor, User $target, ?Request $request = null): void
     {
-        abort_if($target->isSeniorAdmin() || ($target->administrationRole() !== 'user' && ! $actor->isSeniorAdmin()), 403);
+        abort_if($target->isSeniorAdmin(), 403);
+
+        if ($target->administrationRole() !== 'user' && ! $actor->isSeniorAdmin()) {
+            $sameRoleUpdate = $request?->routeIs('admin.users.update')
+                && $request->input('role') === $target->administrationRole();
+
+            abort_unless($sameRoleUpdate, 403);
+        }
     }
 }

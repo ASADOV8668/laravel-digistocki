@@ -58,7 +58,7 @@ class AdminPermissions
 
         $areas = $this->forDepartment($user->administrationRole());
 
-        return $areas !== [] && (in_array($area, $areas, true) || in_array($area, ['dashboard', 'notifications'], true));
+        return $areas !== [] && (in_array($area, $areas, true) || $area === 'notifications');
     }
 
     public function landingRoute(User $user): string
