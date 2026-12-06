@@ -200,6 +200,10 @@ class AttributeController extends Controller
 
     private function validated(Request $request, ?ListingAttribute $attribute = null): array
     {
+        if (! $request->filled('visibility_rule')) {
+            $request->merge(['visibility_rule' => 'all']);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'type' => ['required', Rule::enum(AttributeType::class)],
