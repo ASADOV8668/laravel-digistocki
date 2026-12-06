@@ -22,7 +22,7 @@ class PhaseNinetyNineSystemOptionsLifecycleTest extends TestCase
 
         $optionReads = collect(DB::getQueryLog())
             ->filter(fn (array $query) => str_contains(strtolower($query['query']), 'select')
-                && str_contains(strtolower($query['query']), 'from `options`'))
+                && preg_match('/from [`"]options[`"]/', strtolower($query['query'])) === 1)
             ->values();
 
         $this->assertSame($first, $second);
