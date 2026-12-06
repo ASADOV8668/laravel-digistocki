@@ -20,6 +20,8 @@ class StoreUserRequest extends FormRequest
             'mobile' => MobileNumber::normalize($this->input('mobile')),
             'national_id' => PersianDigits::toEnglish($this->input('national_id')),
             'is_active' => $this->boolean('is_active'),
+            'can_post_listings' => $this->boolean('can_post_listings'),
+            'can_delete_attributes' => $this->boolean('can_delete_attributes'),
         ]);
     }
 
@@ -33,6 +35,9 @@ class StoreUserRequest extends FormRequest
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::in(array_keys(\App\Models\User::ADMINISTRABLE_ROLES))],
             'is_active' => ['boolean'],
+            'can_post_listings' => ['boolean'],
+            'can_delete_attributes' => ['boolean'],
+            'listing_import_parser_id' => ['nullable', 'integer', Rule::exists('listing_import_parsers', 'id')->where('is_active', true)],
         ];
     }
 

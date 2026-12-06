@@ -35,16 +35,16 @@
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['total']) }}</strong><span
                         class="text-[11px] font-bold text-slate-500">کل کاربران</span></span></a>
-            <a href="{{ $cardQuery ? route('admin.users.index', $cardQuery + ['filter' => 'active']) : route('admin.users.index', ['filter' => 'active']) }}"
-                @if ($activeOnly && $filter === 'active' && $role === null) aria-current="true" @endif
-                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-success/30 focus-visible:ring-2 focus-visible:ring-success', 'ring-2 ring-success' => $activeOnly && $filter === 'active' && $role === null])><span
+            <a href="{{ $cardQuery ? route('admin.users.index', $cardQuery + ['active' => '1']) : route('admin.users.index', ['active' => '1']) }}"
+                @if ($activeOnly && $role === null) aria-current="true" @endif
+                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-success/30 focus-visible:ring-2 focus-visible:ring-success', 'ring-2 ring-success' => $activeOnly && $role === null])><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-success/10 text-success"><x-heroicon-o-check-circle
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['active']) }}</strong><span
                         class="text-[11px] font-bold text-slate-500">حساب فعال</span></span></a>
-            <a href="{{ $cardQuery ? route('admin.users.index', $cardQuery + ['filter' => 'admins']) : route('admin.users.index', ['filter' => 'admins']) }}"
-                @if ($filter === 'admins') aria-current="true" @endif
-                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-accent/30 focus-visible:ring-2 focus-visible:ring-accent', 'ring-2 ring-accent' => $filter === 'admins'])><span
+            <a href="{{ $cardQuery ? route('admin.users.index', $cardQuery + ['role' => 'admin']) : route('admin.users.index', ['role' => 'admin']) }}"
+                @if ($role === 'admin' || $filter === 'admins') aria-current="true" @endif
+                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-accent/30 focus-visible:ring-2 focus-visible:ring-accent', 'ring-2 ring-accent' => $role === 'admin' || $filter === 'admins'])><span
                     class="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent/10 text-accent"><x-heroicon-o-shield-check
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['admins']) }}</strong><span
@@ -130,7 +130,7 @@
                                 <td class="px-5 py-4">
                                     <div class="flex max-w-[190px] flex-wrap gap-1.5"><span
                                             class="rounded-full px-2.5 py-1 text-[10px] font-black {{ $user->isAdmin() ? 'bg-accent/10 text-accent' : 'bg-slate-100 text-slate-600' }}">{{ $user->isSeniorAdmin() ? 'مدیر ارشد' : \App\Models\User::ADMINISTRABLE_ROLES[$user->administrationRole()] }}</span><span
-                                            class="rounded-full px-2.5 py-1 text-[10px] font-black {{ $user->is_active ? 'bg-success/10 text-success' : 'bg-error/10 text-error' }}">{{ $user->is_active ? 'فعال' : 'غیرفعال' }}</span>
+                                            class="rounded-full px-2.5 py-1 text-[10px] font-black {{ $user->is_active ? 'bg-success/10 text-success' : 'bg-error/10 text-error' }}">{{ $user->is_active ? 'فعال' : 'غیرفعال' }}</span><span
                                             class="rounded-full px-2.5 py-1 text-[10px] font-black {{ $user->can_post_listings ? 'bg-info/10 text-info' : 'bg-warning/10 text-warning' }}">{{ $user->can_post_listings ? 'ثبت آگهی مجاز' : 'ثبت آگهی مسدود' }}</span>
                                     </div>
                                 </td>
@@ -146,6 +146,16 @@
                                                 @csrf @method('PATCH')<button
                                                     class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-200">{{ $user->is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی' }}</button>
                                             </form>
+                                            <form method="POST" action="{{ route('admin.users.toggle-listing-permission', $user) }}">
+                                                @csrf @method('PATCH')<button
+                                                    class="rounded-lg bg-info/10 px-3 py-2 text-xs font-bold text-info transition hover:bg-info/20">{{ $user->can_post_listings ? 'بستن ثبت آگهی' : 'اجازه ثبت آگهی' }}</button>
+                                            </form>
+                                            @if (auth()->user()->isSuperAdmin() && $user->isTechnicalAdmin())
+                                                <form method="POST" action="{{ route('admin.users.toggle-attribute-delete-permission', $user) }}">
+                                                    @csrf @method('PATCH')<button
+                                                        class="rounded-lg bg-warning/10 px-3 py-2 text-xs font-bold text-warning transition hover:bg-warning/20">{{ $user->can_delete_attributes ? 'بستن حذف ویژگی' : 'اجازه حذف ویژگی' }}</button>
+                                                </form>
+                                            @endif
                                             @if (auth()->user()->isSeniorAdmin())
                                                 <form method="POST" action="{{ route('admin.users.role.update', $user) }}">
                                                     @csrf

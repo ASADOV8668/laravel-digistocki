@@ -97,6 +97,15 @@
                                         @csrf @method('PATCH')<button
                                             class="rounded-full px-3 py-1.5 text-[11px] font-black transition {{ $attribute->is_active ? 'bg-success/10 text-success hover:bg-success/20' : 'bg-slate-100 text-slate-500 hover:bg-slate-200' }}">{{ $attribute->is_active ? 'فعال' : 'غیرفعال' }}</button>
                                     </form>
+                                    @if (auth()->user()->canDeleteAttributes())
+                                        <form method="POST" action="{{ route('admin.attributes.destroy', $attribute) }}"
+                                            onsubmit="return confirm('این ویژگی و ارتباطات آن حذف شود؟')">
+                                            @csrf @method('DELETE')
+                                            <button class="rounded-lg bg-error/10 p-2 text-error hover:bg-error/20" title="حذف ویژگی" aria-label="حذف ویژگی">
+                                                <x-heroicon-o-trash class="h-4 w-4" />
+                                            </button>
+                                        </form>
+                                    @endif
                                     <details>
                                         <summary
                                             class="cursor-pointer list-none rounded-lg bg-slate-100 p-2 text-slate-500 hover:bg-slate-200"

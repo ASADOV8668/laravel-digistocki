@@ -22,6 +22,29 @@ class UnifiedParser extends AbstractListingImportParser
 
     public function __construct(private readonly array $colorSymbols = []) {}
 
+    public static function supportsGroupedPrices(string $text): bool
+    {
+        $hasModel = false;
+        $priceLines = 0;
+        foreach (preg_split('/\R/u', $text) as $line) {
+            $line = trim(PersianDigits::toEnglish($line));
+            if (preg_match(self::MODEL, $line)) {
+                if (str_contains($line, '|') && ! preg_match(self::PRICE, $line)) {
+                    return true;
+                }
+                $hasModel = true;
+                $priceLines = 0;
+            } elseif ($hasModel) {
+                if (preg_match(self::CAPACITY_HEADING, $line)
+                    || (preg_match('/^'.self::EMOJI.'\h*\d/u', $line) && preg_match(self::PRICE, $line) && ++$priceLines > 1)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public function parse(string $text, ?string $defaultDate = null): array
     {
         $items = [];

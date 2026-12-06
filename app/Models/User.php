@@ -22,6 +22,7 @@ class User extends Authenticatable implements HasMedia
         'role' => 'user',
         'is_active' => true,
         'can_post_listings' => true,
+        'can_delete_attributes' => false,
     ];
 
     /**
@@ -37,12 +38,15 @@ class User extends Authenticatable implements HasMedia
         'password',
         'password_set_at',
         'can_post_listings',
+        'can_delete_attributes',
         'listing_import_parser_id',
     ];
 
     public const ADMINISTRABLE_ROLES = [
         'user' => 'کاربر عادی',
         'admin' => 'مدیر سیستم',
+        'super_admin' => 'مدیر ارشد',
+        'technical_admin' => 'مدیر فنی',
         'technical' => 'مدیر فنی',
         'accounting' => 'مدیر حسابداری',
     ];
@@ -58,13 +62,19 @@ class User extends Authenticatable implements HasMedia
 
     public static function attributesForAdministrationRole(string $role): array
     {
-        return [
-            'role' => $role === 'admin' ? 'admin' : 'user',
-            'department_role' => in_array($role, ['technical', 'accounting'], true) ? $role : null,
-        ];
+        return match ($role) {
+            'admin', 'super_admin', 'technical_admin' => ['role' => $role, 'department_role' => null],
+            'technical', 'accounting' => ['role' => 'user', 'department_role' => $role],
+            default => ['role' => 'user', 'department_role' => null],
+        };
     }
 
     public function isAdmin(): bool
+    {
+        return in_array($this->role ?? 'user', ['admin', 'super_admin', 'technical_admin'], true);
+    }
+
+    public function isSuperAdmin(): bool
     {
         return in_array($this->role ?? 'user', ['admin', 'super_admin'], true);
     }
@@ -88,6 +98,11 @@ class User extends Authenticatable implements HasMedia
     {
         return ($this->role ?? 'user') === 'technical_admin'
             || $this->department_role === 'technical';
+    }
+
+    public function canDeleteAttributes(): bool
+    {
+        return $this->isSuperAdmin() || ($this->isTechnicalAdmin() && (bool) $this->can_delete_attributes);
     }
 
     public function canAccessAdminArea(string $area): bool
@@ -170,6 +185,7 @@ class User extends Authenticatable implements HasMedia
             'is_senior_admin' => 'boolean',
             'support_operator' => 'boolean',
             'can_post_listings' => 'boolean',
+            'can_delete_attributes' => 'boolean',
             'password' => 'hashed',
             'password_set_at' => 'datetime',
         ];

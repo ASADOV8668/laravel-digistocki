@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
+use App\Models\ListingImportParser;
 use App\Models\User;
 use App\Services\ImageService;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,8 +21,9 @@ class UserController extends Controller
     public function edit(User $user)
     {
         abort_if($user->isSeniorAdmin(), 403);
+        $importParsers = ListingImportParser::query()->where('is_active', true)->orderBy('title')->get();
 
-        return view('admin.users.edit', compact('user'));
+        return view('admin.users.edit', compact('user', 'importParsers'));
     }
 
     public function update(UpdateUserRequest $request, User $user)
@@ -39,7 +41,7 @@ class UserController extends Controller
 
         $validated = $request->validated();
         abort_unless($validated['role'] === $user->administrationRole() || $request->user()->isSeniorAdmin(), 403);
-        $data = collect($validated)->except(['password', 'role', 'is_active'])->all();
+        $data = collect($validated)->except(['password', 'role', 'is_active', 'can_post_listings', 'can_delete_attributes', 'listing_import_parser_id'])->all();
         if (! empty($validated['password'])) {
             $data['password'] = $validated['password'];
             $data['password_set_at'] = now();
@@ -48,6 +50,11 @@ class UserController extends Controller
         $user->forceFill([
             ...User::attributesForAdministrationRole($validated['role']),
             'is_active' => (bool) ($validated['is_active'] ?? false),
+            'can_post_listings' => (bool) ($validated['can_post_listings'] ?? false),
+            'can_delete_attributes' => $request->user()->isSuperAdmin()
+                && in_array($validated['role'], ['technical', 'technical_admin'], true)
+                && (bool) ($validated['can_delete_attributes'] ?? false),
+            'listing_import_parser_id' => $validated['listing_import_parser_id'] ?? null,
         ])->save();
 
         return redirect()->route('admin.users.index')->with('status', 'اطلاعات کاربر به‌روزرسانی شد.');
@@ -78,7 +85,9 @@ class UserController extends Controller
 
     public function create()
     {
-        return view('admin.users.create');
+        $importParsers = ListingImportParser::query()->where('is_active', true)->orderBy('title')->get();
+
+        return view('admin.users.create', compact('importParsers'));
     }
 
     public function store(StoreUserRequest $request)
@@ -96,6 +105,11 @@ class UserController extends Controller
         $user->forceFill([
             ...User::attributesForAdministrationRole($validated['role']),
             'is_active' => (bool) ($validated['is_active'] ?? false),
+            'can_post_listings' => (bool) ($validated['can_post_listings'] ?? false),
+            'can_delete_attributes' => $request->user()->isSuperAdmin()
+                && in_array($validated['role'], ['technical', 'technical_admin'], true)
+                && (bool) ($validated['can_delete_attributes'] ?? false),
+            'listing_import_parser_id' => $validated['listing_import_parser_id'] ?? null,
             'mobile_verified_at' => now(),
         ])->save();
 
@@ -184,5 +198,29 @@ class UserController extends Controller
         }
 
         return back()->with('status', $message);
+    }
+
+    public function toggleListingPermission(Request $request, User $user): RedirectResponse|JsonResponse
+    {
+        abort_if($user->isSeniorAdmin(), 403);
+        $user->forceFill(['can_post_listings' => ! $user->can_post_listings])->save();
+        $message = $user->can_post_listings ? 'مجوز ثبت آگهی فعال شد.' : 'مجوز ثبت آگهی غیرفعال شد.';
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message, 'can_post_listings' => $user->can_post_listings])
+            : back()->with('status', $message);
+    }
+
+    public function toggleAttributeDeletePermission(Request $request, User $user): RedirectResponse|JsonResponse
+    {
+        abort_unless($request->user()->isSeniorAdmin(), 403);
+        abort_if($user->isSeniorAdmin(), 403);
+        abort_unless($user->isTechnicalAdmin(), 422, 'این دسترسی فقط برای مدیر فنی قابل تنظیم است.');
+        $user->forceFill(['can_delete_attributes' => ! $user->can_delete_attributes])->save();
+        $message = $user->can_delete_attributes ? 'دسترسی حذف ویژگی برای مدیر فنی فعال شد.' : 'دسترسی حذف ویژگی برای مدیر فنی غیرفعال شد.';
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message, 'can_delete_attributes' => $user->can_delete_attributes])
+            : back()->with('status', $message);
     }
 }

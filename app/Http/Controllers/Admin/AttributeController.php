@@ -110,6 +110,16 @@ class AttributeController extends Controller
         return back()->with('status', 'ویژگی به‌روزرسانی شد.');
     }
 
+    public function destroy(ListingAttribute $attribute)
+    {
+        abort_unless(request()->user()?->canDeleteAttributes(), 403);
+        $attribute->optionRestrictions()->delete();
+        $attribute->modelAttributes()->delete();
+        $attribute->delete();
+
+        return back()->with('status', 'ویژگی حذف شد.');
+    }
+
     public function optionRestrictions(ListingAttribute $attribute)
     {
         abort_unless($attribute->supportsCustomOptions(), 404);

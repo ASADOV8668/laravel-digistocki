@@ -20,6 +20,8 @@ class UpdateUserRequest extends FormRequest
             'mobile' => MobileNumber::normalize($this->input('mobile')),
             'national_id' => PersianDigits::toEnglish($this->input('national_id')),
             'is_active' => $this->boolean('is_active'),
+            'can_post_listings' => $this->boolean('can_post_listings'),
+            'can_delete_attributes' => $this->boolean('can_delete_attributes'),
         ]);
     }
 
@@ -35,6 +37,10 @@ class UpdateUserRequest extends FormRequest
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::in(array_keys(\App\Models\User::ADMINISTRABLE_ROLES))],
             'is_active' => ['boolean'],
+            'can_post_listings' => ['boolean'],
+            'can_delete_attributes' => ['boolean'],
+            'listing_import_parser_id' => ['nullable', 'integer', Rule::exists('listing_import_parsers', 'id')->where(fn ($query) => $query
+                ->where(fn ($allowed) => $allowed->where('is_active', true)->orWhere('id', $user?->listing_import_parser_id)))],
             'listing_import_parser_id' => [
                 'sometimes', 'nullable', 'integer',
                 Rule::exists('listing_import_parsers', 'id')->where(fn ($query) => $query
