@@ -64,8 +64,13 @@ window.adminLayout = () => {
             });
         },
 
+        toggleSidebar() {
+            if (this.isDesktop) return;
+            this.sidebarOpen ? this.closeSidebar() : this.openSidebar();
+        },
+
         closeSidebar(restoreFocus = true) {
-            if (!this.sidebarOpen) return;
+            if (this.isDesktop || !this.sidebarOpen) return;
             this.sidebarOpen = false;
             if (restoreFocus) this.$nextTick(() => this.$refs.sidebarToggle.focus());
         },
