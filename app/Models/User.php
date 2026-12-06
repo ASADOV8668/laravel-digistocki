@@ -148,6 +148,7 @@ class User extends Authenticatable implements HasMedia
             'mobile_verified_at' => 'datetime',
             'is_active' => 'boolean',
             'is_senior_admin' => 'boolean',
+            'support_operator' => 'boolean',
             'can_post_listings' => 'boolean',
             'password' => 'hashed',
             'password_set_at' => 'datetime',

@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Models\ChatConversation;
 use App\Models\Listing;
+use App\Models\Support\Ticket;
 use App\Policies\ChatConversationPolicy;
 use App\Policies\ListingPolicy;
+use App\Policies\TicketPolicy;
 use App\Services\SystemOptions;
 use App\Support\PersianNumber;
 use Illuminate\Http\UploadedFile;
@@ -70,6 +72,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Listing::class, ListingPolicy::class);
         Listing::observe(\App\Observers\BalePendingListingObserver::class);
         Gate::policy(ChatConversation::class, ChatConversationPolicy::class);
+        Gate::policy(Ticket::class, TicketPolicy::class);
 
         Vite::createAssetPathsUsing(static function (string $path, ?bool $secure = null): string {
             $url = asset($path, $secure);
