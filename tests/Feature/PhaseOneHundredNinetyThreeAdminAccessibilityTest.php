@@ -19,6 +19,8 @@ class PhaseOneHundredNinetyThreeAdminAccessibilityTest extends TestCase
         $this->assertStringContainsString('aria-label="ناوبری مدیریت"', $view);
         $this->assertStringContainsString('aria-controls="admin-sidebar"', $view);
         $this->assertStringContainsString(':aria-expanded="sidebarOpen.toString()"', $view);
+        $this->assertStringContainsString(':data-open="sidebarOpen.toString()"', $view);
+        $this->assertStringContainsString('x-cloak', $view);
         $this->assertStringContainsString('aria-hidden="true"', $view);
     }
 }
