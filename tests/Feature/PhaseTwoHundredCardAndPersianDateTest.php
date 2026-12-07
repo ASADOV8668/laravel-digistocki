@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Support\PersianDate;
+use App\Support\ColorPalette;
 use Carbon\Carbon;
 use Tests\TestCase;
 
@@ -35,16 +36,24 @@ class PhaseTwoHundredCardAndPersianDateTest extends TestCase
         $this->assertStringContainsString('h-32', $view);
         $this->assertStringNotContainsString('flex h-40', $view);
         $this->assertStringContainsString('listing-card--list flex min-h-40', $view);
-        $this->assertStringContainsString('{{ $isList ? \'mt-1 flex items-end justify-between gap-2 pt-2\' : \'mt-3 pt-3\' }}', $view);
-        $this->assertStringContainsString('mt-1 flex items-end justify-between gap-2 pt-2', $view);
-        $this->assertStringContainsString('order-1 min-w-0 flex-1', $view);
-        $this->assertStringContainsString('order-2 mt-0 shrink-0 text-left text-[13px]', $view);
+        $this->assertStringContainsString("collect(['registration_status'])", $view);
+        $this->assertStringContainsString('$colorAttribute = $allCardAttributes->firstWhere(\'slug\', \'color\')', $view);
+        $this->assertStringContainsString('col-start-2 row-start-2', $view);
+        $this->assertStringContainsString('رنگ: {{ $colorAttribute[\'value\'] }}', $view);
+        $this->assertStringContainsString('mt-1 flex flex-col gap-y-0.5', $view);
+        $this->assertStringContainsString('text-[10px]', $view);
+        $this->assertStringContainsString('{{ $isList ? \'mt-1 pt-1.5\' : \'mt-2 pt-2\' }}', $view);
+        $this->assertStringContainsString('mt-1 text-[9px]', $view);
+        $this->assertStringContainsString('flex items-center justify-between gap-1', $view);
         $this->assertStringContainsString("PersianNumber::format(\$listing->price) . ' ت'", $view);
         $this->assertStringNotContainsString('ListingTitle::priceUnit($isEnglishTitle)', $view);
-        $this->assertStringContainsString('mt-0 shrink-0 text-left text-[13px]', $view);
+        $this->assertStringContainsString('text-left text-[12px]', $view);
         $this->assertStringContainsString('images/registration-icon.png', $view);
         $this->assertStringContainsString('class="h-5 w-5 shrink-0 object-contain"', $view);
         $this->assertStringContainsString("in_array(\$attribute['slug'], ['registration_status', 'registered'], true)", $view);
+        $this->assertStringContainsString("'وضعیت رجیستری'", $view);
+        $this->assertSame('#ea580c', ColorPalette::hex('Cosmic Orange'));
+        $this->assertSame('#2563eb', ColorPalette::hex('Deep Blue'));
     }
 
     public function test_listing_card_does_not_render_the_inline_compare_checkbox(): void
