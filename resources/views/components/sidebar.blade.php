@@ -36,9 +36,6 @@
     @endauth
 
     <nav class="space-y-1" aria-label="ناوبری اصلی">
-        <a href="{{ url('/') }}"
-                class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-home
-                class="h-5 w-5" /> خانه</a>
         @auth
             @if (auth()->user()->storefront?->isPubliclyEnabled())
                 <a href="{{ url('/dashboard') }}"
