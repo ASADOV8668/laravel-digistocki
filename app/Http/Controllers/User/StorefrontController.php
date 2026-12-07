@@ -18,6 +18,7 @@ use App\Services\ListingFilterOptionService;
 use App\Services\SystemOptions;
 use App\Support\PersianDate;
 use App\Support\PersianSearch;
+use App\Support\LocationPreference;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Sadegh19b\LaravelIranCities\Models\City;
 use Sadegh19b\LaravelIranCities\Models\Province;
 
 class StorefrontController extends Controller
@@ -35,19 +37,26 @@ class StorefrontController extends Controller
         $randomSeed = $request->integer('random_seed') ?: random_int(1, PHP_INT_MAX);
         $randomOrder = DB::connection()->getDriverName() === 'sqlite' ? 'RANDOM()' : 'RAND(?)';
         $randomBindings = $randomOrder === 'RAND(?)' ? [$randomSeed] : [];
-        $cityIds = collect((array) $request->input('city_ids', []))
-            ->filter(fn ($id) => is_numeric($id))
-            ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values();
+        $location = LocationPreference::resolve($request);
+        $cityIds = collect($location['city_ids']);
+        $searchLikes = PersianSearch::catalogLikes((string) $request->input('q'));
 
         $stores = SellerStore::query()
             ->with(['province', 'city'])
             ->where('approval_status', 'approved')
             ->where('is_enabled', true)
             ->where('is_admin_disabled', false)
-            ->when($request->filled('province_id'), fn (Builder $query) => $query->where('province_id', (int) $request->input('province_id')))
+            ->when($location['province_id'], fn (Builder $query, int $provinceId) => $query->where('province_id', $provinceId))
             ->when($cityIds->isNotEmpty(), fn (Builder $query) => $query->whereIn('city_id', $cityIds->all()))
+            ->when($searchLikes !== [], function (Builder $query) use ($searchLikes): void {
+                $query->where(function (Builder $storeQuery) use ($searchLikes): void {
+                    foreach ($searchLikes as $like) {
+                        $storeQuery->orWhere('name', 'like', $like)
+                            ->orWhere('first_name', 'like', $like)
+                            ->orWhere('last_name', 'like', $like);
+                    }
+                });
+            })
             ->orderByRaw('CASE WHEN sort_order > 0 THEN 0 ELSE 1 END')
             ->orderByRaw('CASE WHEN sort_order > 0 THEN sort_order ELSE 0 END')
             ->orderByRaw($randomOrder, $randomBindings)
@@ -57,9 +66,29 @@ class StorefrontController extends Controller
         return view('storefront.index', [
             'stores' => $stores,
             'provinces' => Province::query()->orderBy('name')->get(['id', 'name']),
-            'selectedProvince' => $request->input('province_id'),
-            'selectedCityIds' => $cityIds->all(),
+            'popularCities' => $this->popularCities(),
+            'locationPreference' => LocationPreference::viewPayload($request),
         ]);
+    }
+
+    private function popularCities()
+    {
+        $ids = Listing::query()
+            ->published()
+            ->whereNotNull('city_id')
+            ->select('city_id')
+            ->selectRaw('COUNT(*) AS listing_count')
+            ->groupBy('city_id')
+            ->orderByDesc('listing_count')
+            ->limit(8)
+            ->pluck('city_id');
+
+        return City::query()
+            ->with('province:id,name')
+            ->whereIn('id', $ids)
+            ->get(['id', 'name', 'province_id'])
+            ->sortBy(fn (City $city) => $ids->search($city->id))
+            ->values();
     }
 
     public function show(Request $request, SellerStore $sellerStore, ListingFilterOptionService $filterOptions): View|JsonResponse
