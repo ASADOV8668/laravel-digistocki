@@ -17,7 +17,7 @@
                     <div class="relative min-w-0 rounded-full border border-slate-200 bg-white shadow-sm transition focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/10 dark:border-slate-700 dark:bg-slate-900" @click.outside="open = false"><label for="home-search"
                             class="sr-only">جستجو</label>
                         <button type="submit" aria-label="جستجوی آگهی‌ها"
-                            class="absolute right-1 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full text-primary hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-primary/10">
+                            class="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-primary hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-primary/10">
                             <x-heroicon-o-magnifying-glass class="h-5 w-5" />
                         </button>
                         <div class="pointer-events-none absolute inset-y-0 right-14 flex items-center gap-1 text-right" x-show="!query" x-cloak><span class="text-[10px] font-bold text-slate-400 dark:text-slate-500">جستجو در</span><span class="text-xs font-black text-primary">دیجی استوکی</span></div>
@@ -25,7 +25,7 @@
                             id="home-search" x-model="query" @input="search"
                             @focus="query.length >= 2 && (open = true)" @keydown.escape="open = false" type="search"
                             autocomplete="off" placeholder="" :readonly="Boolean(selectedModelId)"
-                            class="public-input h-14 w-full rounded-full border-0 bg-transparent pr-14 pl-9 shadow-none dark:bg-transparent"><button x-show="selectedModelId" x-cloak
+                            class="public-input h-10 w-full rounded-full border-0 bg-transparent pr-14 pl-9 shadow-none dark:bg-transparent"><button x-show="selectedModelId" x-cloak
                             type="button" @click="resetModelSelection" aria-label="پاک کردن انتخاب مدل"
                             class="absolute left-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-primary"><x-heroicon-o-x-mark
                                 class="h-4 w-4" /></button><input
@@ -103,8 +103,8 @@
                         </div>
                     </div>
                     <button type="button" @click="openLocationPicker" aria-haspopup="dialog"
-                        class="relative flex h-14 w-[7.5rem] min-w-0 flex-row-reverse items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 sm:w-40"><x-heroicon-o-map-pin
-                            class="h-6 w-6 shrink-0 text-primary" /><span class="max-w-24 truncate"
+                        class="relative flex h-10 w-[86px] min-w-0 flex-row-reverse items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 sm:w-56"><x-heroicon-o-map-pin
+                            class="h-5 w-5 shrink-0 text-primary" /><span class="max-w-[2.75rem] truncate sm:max-w-none sm:overflow-visible sm:text-clip"
                             x-text="locationLabel">همه ایران</span><x-heroicon-o-chevron-down class="h-4 w-4 shrink-0 text-slate-400" /></button>
                 </div>
                 <template x-for="attribute in quickAttributes()" :key="`home-hidden-attribute-${attribute.id}`">

@@ -645,6 +645,8 @@ class ListingController extends Controller
             'selectedModel' => $selectedModel,
             'filterAttributesPayload' => $filterAttributesPayload,
             'provinces' => Province::query()->orderBy('name')->get(['id', 'name']),
+            'popularCities' => $this->popularCities(),
+            'locationPreference' => LocationPreference::viewPayload($request),
             'sort' => $sort,
             'activeFilters' => $activeFilters,
             'naturalSearchCriteria' => $criteria,
@@ -654,6 +656,26 @@ class ListingController extends Controller
             'selectedCityIds' => $cityIds->all(),
             'paginationMode' => $paginationMode,
         ]);
+    }
+
+    private function popularCities()
+    {
+        $ids = Listing::query()
+            ->published()
+            ->whereNotNull('city_id')
+            ->select('city_id')
+            ->selectRaw('COUNT(*) AS listing_count')
+            ->groupBy('city_id')
+            ->orderByDesc('listing_count')
+            ->limit(8)
+            ->pluck('city_id');
+
+        return City::query()
+            ->with('province:id,name')
+            ->whereIn('id', $ids)
+            ->get(['id', 'name', 'province_id'])
+            ->sortBy(fn (City $city) => $ids->search($city->id))
+            ->values();
     }
 
     public function show(Request $request, Listing $listing, NotificationReadService $notificationReadService)
