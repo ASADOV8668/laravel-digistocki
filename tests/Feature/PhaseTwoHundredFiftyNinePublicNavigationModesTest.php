@@ -16,6 +16,8 @@ class PhaseTwoHundredFiftyNinePublicNavigationModesTest extends TestCase
         $response = $this->get(route('home'));
 
         $response->assertOk()
+            ->assertSee('<span>خانه</span>', false)
+            ->assertDontSee('<span>آگهی‌ها</span>', false)
             ->assertSee('آگهی‌ها')
             ->assertSee('موردعلاقه')
             ->assertSee('فروشگاه‌ها')

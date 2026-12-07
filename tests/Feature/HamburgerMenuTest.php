@@ -17,11 +17,11 @@ class HamburgerMenuTest extends TestCase
 
         $this->actingAs($user)->get(route('home'))
             ->assertOk()
-            ->assertSee('خانه')
             ->assertSee('گزارش‌های من')
             ->assertSee('پروفایل')
             ->assertSee('راهنما و پشتیبانی')
             ->assertSee('درخواست پنل فروشگاهی')
+            ->assertDontSee('> خانه</a>', false)
             ->assertDontSee('چت‌ها')
             ->assertDontSee('علاقه‌مندی‌ها')
             ->assertDontSee('آگهی‌ها</a>', false);
