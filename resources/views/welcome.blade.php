@@ -7,24 +7,25 @@
                 class="rounded-full bg-white px-4 py-2 text-xs font-bold text-primary shadow-lg ring-1 ring-primary/10"
                 x-text="refreshing ? 'در حال تازه‌سازی...' : 'برای تازه‌سازی رها کنید'"></span></div>
 
-        <div x-data="homeSearch(@js(url('/locations/provinces')), @js(route('listings.search.suggestions')), @js(url('/listings/models')))" class="rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+        <div x-data="homeSearch(@js(url('/locations/provinces')), @js(route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()))" @keydown.escape.window="closeLocationPicker()" class="home-search-shell relative sticky top-0 z-30 -mx-4 border-y border-slate-200 bg-slate-50/95 p-2 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:static lg:z-auto lg:mx-0 lg:rounded-xl lg:border lg:bg-slate-50/95 lg:shadow-sm lg:dark:bg-slate-900/95">
             <form method="GET" action="{{ route('listings.index') }}">
                 <input type="hidden" name="province_id" x-model="provinceId"><input type="hidden" name="city_id"
                     x-model="cityId"><input type="hidden" name="q" x-model="searchQuery">
                 <template x-for="cityIdValue in cityIds" :key="'home-hidden-city-' + cityIdValue"><input type="hidden"
                         name="city_ids[]" :value="cityIdValue"></template>
-                <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-xl bg-slate-100 dark:bg-slate-800">
-                    <div class="relative" @click.outside="open = false"><label for="home-search"
+                <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:gap-3">
+                    <div class="relative min-w-0 rounded-full border border-slate-200 bg-white shadow-sm transition focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/10 dark:border-slate-700 dark:bg-slate-900" @click.outside="open = false"><label for="home-search"
                             class="sr-only">جستجو</label>
                         <button type="submit" aria-label="جستجوی آگهی‌ها"
-                            class="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-primary hover:bg-white focus-visible:ring-2 focus-visible:ring-primary">
+                            class="absolute right-1 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full text-primary hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-primary/10">
                             <x-heroicon-o-magnifying-glass class="h-5 w-5" />
                         </button>
+                        <div class="pointer-events-none absolute inset-y-0 right-14 flex items-center gap-1 text-right" x-show="!query" x-cloak><span class="text-[10px] font-bold text-slate-400 dark:text-slate-500">جستجو در</span><span class="text-xs font-black text-primary">دیجی استوکی</span></div>
                         <input
                             id="home-search" x-model="query" @input="search"
                             @focus="query.length >= 2 && (open = true)" @keydown.escape="open = false" type="search"
-                            autocomplete="off" placeholder="جستجو" :readonly="Boolean(selectedModelId)"
-                            class="public-input w-full rounded-xl border-0 bg-transparent pr-12 pl-9 shadow-none dark:bg-transparent"><button x-show="selectedModelId" x-cloak
+                            autocomplete="off" placeholder="" :readonly="Boolean(selectedModelId)"
+                            class="public-input h-14 w-full rounded-full border-0 bg-transparent pr-14 pl-9 shadow-none dark:bg-transparent"><button x-show="selectedModelId" x-cloak
                             type="button" @click="resetModelSelection" aria-label="پاک کردن انتخاب مدل"
                             class="absolute left-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-primary"><x-heroicon-o-x-mark
                                 class="h-4 w-4" /></button><input
@@ -101,10 +102,10 @@
                                 class="w-full rounded-lg bg-primary-50 px-3 py-2 text-xs font-bold text-primary">تغییر حافظه یا رنگ</button>
                         </div>
                     </div>
-                    <button type="button" @click="openLocationPicker" :disabled="locationLoading"
-                        class="flex flex-row-reverse items-center justify-center gap-1.5 rounded-xl bg-transparent px-2 py-3 text-xs font-black text-slate-500 transition hover:bg-white/60 hover:text-primary disabled:opacity-60 dark:hover:bg-slate-700 sm:px-3"><x-heroicon-o-map-pin
-                            class="h-5 w-5 text-slate-400" /><span class="max-w-28 truncate"
-                            x-text="locationLoading ? 'در حال یافتن...' : locationLabel">همه ایران</span></button>
+                    <button type="button" @click="openLocationPicker" aria-haspopup="dialog"
+                        class="relative flex h-14 w-[7.5rem] min-w-0 flex-row-reverse items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 sm:w-40"><x-heroicon-o-map-pin
+                            class="h-6 w-6 shrink-0 text-primary" /><span class="max-w-24 truncate"
+                            x-text="locationLabel">همه ایران</span><x-heroicon-o-chevron-down class="h-4 w-4 shrink-0 text-slate-400" /></button>
                 </div>
                 <template x-for="attribute in quickAttributes()" :key="`home-hidden-attribute-${attribute.id}`">
                     <input type="hidden" :name="`filters[${attribute.id}]`" x-model="filters[attribute.id]">
@@ -112,60 +113,50 @@
             </form>
 
             <div x-show="locationModalOpen" x-cloak x-transition.opacity
-                class="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/45 p-3 sm:items-center">
-                <div x-show="locationModalOpen" x-transition @click.outside="confirmLocation" role="dialog"
+                class="pointer-events-none absolute left-2 top-[calc(100%+0.5rem)] z-[80] w-[min(calc(100vw-1rem),24rem)]">
+                <div x-show="locationModalOpen" x-transition @click.outside="closeLocationPicker()" role="dialog"
                     aria-modal="true" aria-labelledby="home-location-title"
-                    class="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-lg bg-white p-5 shadow-2xl">
-                    <div class="flex items-start justify-between gap-3">
-                        <div>
-                            <p class="text-xs font-bold text-primary">محدوده جستجو</p>
-                            <h3 id="home-location-title" class="mt-1 text-lg font-black text-neutral">کجا جستجو کنیم؟
-                            </h3>
-                        </div><button type="button" @click="confirmLocation" aria-label="بستن"
-                            class="rounded-xl p-2 text-slate-500 hover:bg-slate-100"><x-heroicon-o-x-mark
-                                class="h-5 w-5" /></button>
+                    class="pointer-events-auto relative flex max-h-[min(72vh,36rem)] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                    <span aria-hidden="true" class="absolute -top-2 left-24 h-4 w-4 rotate-45 border-l border-t border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"></span>
+                    <div class="relative flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 dark:border-slate-700">
+                        <button type="button" @click="closeLocationPicker()" aria-label="بستن"
+                            class="rounded-xl p-2 text-slate-500 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-primary"><x-heroicon-o-x-mark class="h-5 w-5" /></button>
+                        <h3 id="home-location-title" class="text-base font-black text-neutral dark:text-white">انتخاب موقعیت<span class="sr-only">کجا جستجو کنیم؟</span></h3>
+                        <span class="sr-only">محدوده جستجو</span>
+                        <span class="w-9"></span>
                     </div>
-                    <button type="button" @click="useLocation" :disabled="locationLoading"
-                        class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary-50 px-4 py-3 text-sm font-black text-primary disabled:opacity-60"><x-heroicon-o-map-pin
-                            class="h-5 w-5" /><span
-                            x-text="locationLoading ? 'در حال دریافت موقعیت شما...' : 'استفاده از موقعیت فعلی'">استفاده
-                            از موقعیت فعلی</span></button>
-                    <p x-show="locationLoading" class="mt-3 text-center text-xs text-slate-400">اگر GPS موقعیت را پیدا
-                        نکند، انتخاب دستی در همین پنجره فعال است.</p>
-                    <div x-show="locationError" x-cloak
-                        class="mt-3 rounded-xl bg-error/10 px-3 py-2 text-xs font-bold leading-6 text-error"
-                        x-text="locationError"></div>
-                    <div class="mt-5 border-t border-slate-100 pt-5">
-                        <p class="mb-3 text-sm font-black text-neutral">یا محدوده را دستی انتخاب کنید</p><label
-                            for="home-province"
-                            class="mb-1.5 block text-xs font-bold text-slate-600">استان</label><select
-                            id="home-province" x-model="provinceId" @change="loadCities" class="public-select"
-                            data-flowbite-focus="focus:ring-2 focus:ring-primary/30">
-                            <option value="">همه استان‌ها</option>
-                            @foreach ($provinces as $province)
-                                <option value="{{ $province->id }}">{{ $province->name }}</option>
-                            @endforeach
-                        </select>
+                    <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+                        <div class="relative mt-4">
+                            <x-heroicon-o-magnifying-glass class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                            <input type="search" x-model="locationSearchQuery" @input="searchLocations" autocomplete="off" aria-label="جستجوی استان یا شهر"
+                                placeholder="جستجوی استان یا شهر" class="public-input w-full rounded-xl pr-10 pl-10">
+                            <button x-show="locationSearchQuery" x-cloak type="button" @click="locationSearchQuery = ''; searchLocations()" aria-label="پاک کردن جستجو"
+                                class="absolute left-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100"><x-heroicon-o-x-mark class="h-4 w-4" /></button>
+                        </div>
+                        <div x-show="locationSearchQuery.length >= 2" x-cloak class="mt-3 space-y-2">
+                            <div x-show="locationSearchLoading" class="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">در حال جستجو...</div>
+                            <template x-for="province in locationSearchResults.provinces" :key="'location-search-province-' + province.id"><button type="button" @click="selectProvince(province.id); locationSearchQuery = ''" class="flex w-full items-center justify-between rounded-xl border border-slate-100 px-3 py-3 text-right text-sm font-bold text-neutral hover:border-primary/30 hover:bg-primary-50 dark:border-slate-700 dark:text-white dark:hover:bg-primary/10"><span x-text="province.name"></span><span class="text-[10px] text-slate-400">استان</span></button></template>
+                            <template x-for="city in locationSearchResults.cities" :key="'location-search-city-' + city.id"><button type="button" @click="selectCity(city); locationSearchQuery = ''" class="flex w-full items-center justify-between rounded-xl border border-slate-100 px-3 py-3 text-right text-sm font-bold text-neutral hover:border-primary/30 hover:bg-primary-50 dark:border-slate-700 dark:text-white dark:hover:bg-primary/10"><span x-text="city.name"></span><span class="text-[10px] text-slate-400" x-text="city.province_name"></span></button></template>
+                            <p x-show="!locationSearchLoading && !locationSearchResults.provinces.length && !locationSearchResults.cities.length" class="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">موردی پیدا نشد.</p>
+                        </div>
+                        <div x-show="locationSearchQuery.length < 2" class="mt-4 space-y-4">
+                            <button type="button" @click="selectAllIran()" class="flex w-full items-center justify-between rounded-xl border px-3 py-3 text-right text-sm font-black" :class="!provinceId ? 'border-primary bg-primary-50 text-primary dark:bg-primary/10' : 'border-slate-200 text-neutral dark:border-slate-700 dark:text-white'"><span>همه ایران</span><x-heroicon-o-check x-show="!provinceId" class="h-5 w-5" /></button>
+                            <div x-show="popularCities.length" x-cloak>
+                                <p class="mb-2 text-xs font-black text-slate-500">شهرهای پرجستجو</p>
+                                <div class="flex flex-wrap gap-2"><template x-for="city in popularCities" :key="'popular-city-' + city.id"><button type="button" @click="selectCity(city)" class="rounded-full border border-slate-200 px-3 py-2 text-xs font-bold text-neutral hover:border-primary hover:text-primary dark:border-slate-700 dark:text-white" x-text="city.name"></button></template></div>
+                            </div>
+                            <div>
+                                <p class="mb-2 text-xs font-black text-slate-500">استان‌ها<span class="sr-only">همه استان‌ها</span></p>
+                                <div class="grid grid-cols-2 gap-2"><template x-for="province in provinces" :key="'province-option-' + province.id"><button type="button" @click="selectProvince(province.id)" class="flex items-center justify-between rounded-xl border px-3 py-3 text-right text-xs font-bold text-neutral hover:border-primary hover:bg-primary-50 dark:border-slate-700 dark:text-white dark:hover:bg-primary/10"><span class="truncate" x-text="province.name"></span><x-heroicon-o-chevron-left class="h-4 w-4 shrink-0 text-slate-400" /></button></template></div>
+                            </div>
+                        </div>
+                        <div x-show="provinceId && locationSearchQuery.length < 2" x-cloak class="mt-4 border-t border-slate-100 pt-4 dark:border-slate-700">
+                            <div class="mb-2 flex items-center justify-between"><p class="text-xs font-black text-slate-500">شهرهای استان</p><button type="button" @click="selectAllIran()" class="text-[11px] font-bold text-primary">حذف استان</button></div>
+                            <div class="grid max-h-44 grid-cols-2 gap-2 overflow-y-auto"><template x-for="city in cities" :key="'home-modal-city-' + city.id"><button type="button" @click="toggleCity(city.id)" class="flex items-center justify-between rounded-xl border px-3 py-3 text-right text-xs font-bold" :class="cityIds.includes(String(city.id)) ? 'border-primary bg-primary-50 text-primary dark:bg-primary/10' : 'border-slate-200 text-neutral dark:border-slate-700 dark:text-white'"><span class="truncate" x-text="city.name"></span><x-heroicon-o-check x-show="cityIds.includes(String(city.id))" class="h-4 w-4" /></button></template></div>
+                            <p x-show="citiesLoading" class="mt-2 text-center text-[11px] text-slate-400">در حال دریافت شهرها...</p>
+                        </div>
                     </div>
-                    <div x-show="provinceId" x-cloak class="mt-4" x-data="{ cityQuery: '' }" x-init="$watch('provinceId', () => cityQuery = '')">
-                        <p class="mb-2 text-xs font-bold text-slate-600">شهرها</p>
-                        <input type="search" x-model="cityQuery" autocomplete="off" aria-label="جستجوی شهر"
-                            placeholder="چند حرف از نام شهر را بنویسید" class="public-input mb-2 w-full">
-                        <div
-                            class="grid max-h-44 grid-cols-2 gap-2 overflow-y-auto rounded-xl bg-slate-50 p-2 sm:grid-cols-3">
-                            <template x-for="city in matchCityOptions(cities, cityQuery)" :key="'home-modal-city-' + city.id"><label
-                                    class="flex cursor-pointer items-center gap-2 rounded-lg bg-white px-2 py-2 text-xs font-bold text-slate-600"><input
-                                        type="checkbox" :value="city.id"
-                                        :checked="cityIds.includes(String(city.id))" @change="toggleCity(city.id)"
-                                        class="public-check"><span x-text="city.name"></span></label></template></div>
-                        <p x-show="citiesLoading" class="mt-2 text-[11px] text-slate-400">در حال دریافت شهرها...</p>
-                        <p x-show="!citiesLoading && !matchCityOptions(cities, cityQuery).length" class="mt-2 text-[11px] text-slate-400">شهری پیدا نشد.</p>
-                    </div>
-                    <div class="mt-5 flex gap-2"><button type="button" @click="clearLocation"
-                            class="flex-1 rounded-xl bg-slate-100 px-4 py-3 text-xs font-black text-slate-600">همه
-                            ایران</button><button type="button" @click="confirmLocation"
-                            class="flex-1 rounded-xl bg-primary px-4 py-3 text-xs font-black text-white">اعمال
-                            محدوده</button></div>
+                    <div class="border-t border-slate-100 bg-white px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 dark:border-slate-700 dark:bg-slate-900"><button type="button" @click="confirmLocation" class="w-full rounded-xl bg-primary px-4 py-3 text-sm font-black text-white shadow-sm transition hover:bg-primary-600 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">اعمال موقعیت</button></div>
                 </div>
             </div>
         </div>

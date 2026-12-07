@@ -257,19 +257,27 @@ const initOtpAutofill = () => {
 
 window.addEventListener('DOMContentLoaded', initOtpAutofill);
 
-window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '/listings/models') => ({
+window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '/listings/models', initialLocation = {}, initialProvinces = [], popularCities = []) => ({
     citiesEndpoint,
     suggestionsEndpoint,
     attributesEndpoint,
-    provinceId: '',
-    cityId: '',
-    cityIds: [],
+    locationSearchEndpoint: '/locations/search',
+    provinceId: initialLocation?.province_id ? String(initialLocation.province_id) : '',
+    cityId: initialLocation?.city_ids?.[0] ? String(initialLocation.city_ids[0]) : '',
+    cityIds: (initialLocation?.city_ids || []).map(String),
     cities: [],
+    provinces: initialProvinces || [],
+    popularCities: popularCities || [],
     citiesLoading: false,
-    locationLoading: false,
-    locationLabel: 'همه ایران',
+    locationLabel: initialLocation?.label || 'همه ایران',
     locationModalOpen: false,
     locationError: '',
+    locationSnapshot: null,
+    locationSearchQuery: '',
+    locationSearchResults: { provinces: [], cities: [] },
+    locationSearchLoading: false,
+    locationSearchTimer: null,
+    locationSearchController: null,
     query: '',
     searchQuery: '',
     selectedBrandId: '',
@@ -287,11 +295,44 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     requestController: null,
     citiesController: null,
 
-    async loadCities() {
+    init() {
+        this.$watch('locationModalOpen', (open) => document.body.classList.toggle('overflow-hidden', open));
+        if (this.provinceId) this.loadCities(false);
+    },
+
+    normalizeLocationText(value) {
+        return String(value || '')
+            .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/ۀ/g, 'ه')
+            .replace(/[\u200c\u200d]/g, ' ').replace(/\s+/g, ' ')
+            .trim().toLocaleLowerCase('fa');
+    },
+
+    matchCityOptions(options, query) {
+        const needle = this.normalizeLocationText(query);
+        if (!needle) return options || [];
+        return (options || []).filter((city) => this.normalizeLocationText(city.name).includes(needle));
+    },
+
+    refreshLocationLabel() {
+        const selected = this.cities.filter((city) => this.cityIds.includes(String(city.id)));
+        if (this.cityIds.length === 1 && selected[0]) this.locationLabel = selected[0].name;
+        else if (this.cityIds.length > 1) this.locationLabel = `${this.cityIds.length} شهر`;
+        else if (this.provinceId) this.locationLabel = this.provinces.find((province) => String(province.id) === String(this.provinceId))?.name || 'همه شهرهای استان';
+        else this.locationLabel = 'همه ایران';
+    },
+
+    persistLocation() {
+        const payload = JSON.stringify({ province_id: this.provinceId || null, city_ids: this.cityIds });
+        document.cookie = `digistocki_location=${encodeURIComponent(payload)}; Max-Age=31536000; Path=/; SameSite=Lax`;
+    },
+
+    async loadCities(reset = true) {
         this.citiesController?.abort();
         this.citiesController = null;
-        this.cityId = '';
-        this.cityIds = [];
+        if (reset) {
+            this.cityId = '';
+            this.cityIds = [];
+        }
         this.cities = [];
         this.locationLabel = this.provinceId ? 'همه شهرهای استان' : 'همه ایران';
         if (!this.provinceId) {
@@ -309,6 +350,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             });
             if (!response.ok) throw new Error('City request failed');
             this.cities = await response.json();
+            this.refreshLocationLabel();
         } catch (error) {
             if (error.name !== 'AbortError') this.cities = [];
         } finally {
@@ -325,31 +367,95 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             ? this.cityIds.filter((item) => item !== id)
             : [...this.cityIds, id];
         this.cityId = this.cityIds[0] || '';
-        const city = this.cities.find((item) => String(item.id) === id);
-        if (this.cityIds.length === 1 && city) this.locationLabel = city.name;
-        if (this.cityIds.length > 1) this.locationLabel = this.cityIds.length + ' شهر';
-        if (!this.cityIds.length) this.locationLabel = this.provinceId ? 'همه شهرهای استان' : 'همه ایران';
+        this.refreshLocationLabel();
     },
 
-    openLocationPicker() {
-        this.locationModalOpen = true;
-        this.locationError = '';
-        this.useLocation();
+    selectProvince(provinceId) {
+        this.provinceId = String(provinceId);
+        this.loadCities(true);
     },
 
-    confirmLocation() {
-        this.locationModalOpen = false;
-        this.locationError = '';
+    selectCity(city) {
+        const id = String(city.id);
+        this.provinceId = String(city.province_id);
+        if (!this.cities.some((item) => String(item.id) === id)) this.cities = [city, ...this.cities];
+        this.cityIds = [id];
+        this.cityId = id;
+        this.refreshLocationLabel();
     },
 
-    clearLocation() {
+    selectAllIran() {
         this.provinceId = '';
         this.cityId = '';
         this.cityIds = [];
         this.cities = [];
-        this.locationLabel = 'همه ایران';
+        this.refreshLocationLabel();
+    },
+
+    openLocationPicker() {
+        this.locationSnapshot = { provinceId: this.provinceId, cityId: this.cityId, cityIds: [...this.cityIds], label: this.locationLabel, cities: [...this.cities] };
+        this.locationModalOpen = true;
         this.locationError = '';
+        this.locationSearchQuery = '';
+        this.locationSearchResults = { provinces: [], cities: [] };
+    },
+
+    closeLocationPicker(restore = true) {
+        if (restore && this.locationSnapshot) {
+            this.provinceId = this.locationSnapshot.provinceId;
+            this.cityId = this.locationSnapshot.cityId;
+            this.cityIds = [...this.locationSnapshot.cityIds];
+            this.locationLabel = this.locationSnapshot.label;
+            this.cities = [...this.locationSnapshot.cities];
+        }
         this.locationModalOpen = false;
+        this.locationError = '';
+        this.locationSnapshot = null;
+    },
+
+    confirmLocation() {
+        this.persistLocation();
+        this.closeLocationPicker(false);
+        window.location.reload();
+    },
+
+    clearLocation() {
+        this.selectAllIran();
+        this.confirmLocation();
+    },
+
+    searchLocations() {
+        clearTimeout(this.locationSearchTimer);
+        this.locationSearchTimer = setTimeout(() => this.fetchLocationResults(), 180);
+    },
+
+    async fetchLocationResults() {
+        const query = this.locationSearchQuery.trim();
+        if (query.length < 2) {
+            this.locationSearchController?.abort();
+            this.locationSearchResults = { provinces: [], cities: [] };
+            this.locationSearchLoading = false;
+            return;
+        }
+        this.locationSearchController?.abort();
+        const controller = new AbortController();
+        this.locationSearchController = controller;
+        this.locationSearchLoading = true;
+        try {
+            const response = await fetch(`${this.locationSearchEndpoint}?q=${encodeURIComponent(query)}`, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                signal: controller.signal,
+            });
+            if (!response.ok) throw new Error('Location search failed');
+            this.locationSearchResults = await response.json();
+        } catch (error) {
+            if (error.name !== 'AbortError') this.locationSearchResults = { provinces: [], cities: [] };
+        } finally {
+            if (this.locationSearchController === controller) {
+                this.locationSearchController = null;
+                this.locationSearchLoading = false;
+            }
+        }
     },
 
     useLocation() {

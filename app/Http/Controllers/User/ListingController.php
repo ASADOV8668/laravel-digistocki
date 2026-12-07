@@ -25,6 +25,7 @@ use App\Services\NaturalListingSearch;
 use App\Services\NotificationReadService;
 use App\Services\SystemOptions;
 use App\Support\ListingTitle;
+use App\Support\LocationPreference;
 use App\Support\PersianNumber;
 use App\Support\PersianSearch;
 use Illuminate\Database\Eloquent\Builder;
@@ -55,7 +56,7 @@ class ListingController extends Controller
         }
 
         $likes = $this->searchLikes($rawTerm);
-        $listings = Listing::query()
+        $listings = LocationPreference::apply(Listing::query(), LocationPreference::resolve($request))
             ->published()
             ->with(['brand', 'phoneModel', 'primaryImage', 'images', 'attributeValues.attribute'])
             ->where(function (Builder $query) use ($likes) {
@@ -90,7 +91,8 @@ class ListingController extends Controller
 
         $likes = $this->searchLikes($rawTerm);
         $activeOnly = $request->input('active_only', '1') !== '0';
-        $visibleListings = fn () => Listing::query()
+        $location = LocationPreference::resolve($request);
+        $visibleListings = fn () => LocationPreference::apply(Listing::query(), $location)
             ->approved()
             ->where(function (Builder $query): void {
                 $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
@@ -183,13 +185,14 @@ class ListingController extends Controller
     public function models(Request $request)
     {
         $likes = $this->searchLikes((string) $request->input('q'));
+        $location = LocationPreference::resolve($request);
 
         $models = PhoneModel::query()
             ->where('is_active', true)
             ->with('brand')
             ->when($request->input('scope') === 'search', function (Builder $query) use ($request): void {
                 $activeOnly = $request->input('active_only', '1') !== '0';
-                $visibleListings = Listing::query()
+                $visibleListings = LocationPreference::apply(Listing::query(), $location)
                     ->approved()
                     ->where(function (Builder $listingQuery): void {
                         $listingQuery->whereNull('expires_at')->orWhere('expires_at', '>', now());
@@ -345,6 +348,55 @@ class ListingController extends Controller
         return response()->json($province->cities()->orderBy('name')->get(['id', 'name', 'province_id']));
     }
 
+    public function locationSearch(Request $request): JsonResponse
+    {
+        $term = PersianSearch::normalize(trim((string) $request->input('q')));
+        if (mb_strlen($term) < 2) {
+            return response()->json(['provinces' => [], 'cities' => []]);
+        }
+
+        $likes = PersianSearch::likes($term);
+        if ($likes === []) {
+            return response()->json(['provinces' => [], 'cities' => []]);
+        }
+        $whereAnyLike = static function (Builder $query, array $columns) use ($likes): void {
+            $query->where(function (Builder $query) use ($columns, $likes): void {
+                foreach ($columns as $column) {
+                    foreach ($likes as $like) {
+                        $query->orWhere($column, 'like', $like);
+                    }
+                }
+            });
+        };
+
+        $provinces = Province::query()
+            ->where(fn (Builder $query) => $whereAnyLike($query, ['name']))
+            ->orderBy('name')
+            ->limit(8)
+            ->get(['id', 'name']);
+        $cities = City::query()
+            ->with('province:id,name')
+            ->where(fn (Builder $query) => $whereAnyLike($query, ['name']))
+            ->orderBy('name')
+            ->limit(12)
+            ->get(['id', 'name', 'province_id']);
+
+        return response()->json([
+            'provinces' => $provinces->map(fn (Province $province): array => [
+                'id' => $province->id,
+                'name' => $province->name,
+                'type' => 'province',
+            ])->values(),
+            'cities' => $cities->map(fn (City $city): array => [
+                'id' => $city->id,
+                'name' => $city->name,
+                'province_id' => $city->province_id,
+                'province_name' => $city->province?->name,
+                'type' => 'city',
+            ])->values(),
+        ]);
+    }
+
     public function reverseLocation(Request $request, LocationResolver $resolver)
     {
         $validated = $request->validate([
@@ -431,15 +483,10 @@ class ListingController extends Controller
         if ($criteria !== null) {
             $naturalSearch->apply($query, $criteria);
         }
-        $query->when($request->integer('province_id'), fn (Builder $query, int $provinceId) => $query->where('province_id', $provinceId));
-        $selectedCityId = $request->integer('city_id');
-        $cityIds = collect((array) $request->input('city_ids', []))
-            ->filter(fn ($id) => is_numeric($id))
-            ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values();
-        $query->when($cityIds->isNotEmpty(), fn (Builder $query) => $query->whereIn('city_id', $cityIds->all()))
-            ->when($cityIds->isEmpty() && $selectedCityId, fn (Builder $query) => $query->where('city_id', $selectedCityId));
+        $location = LocationPreference::resolve($request);
+        LocationPreference::apply($query, $location);
+        $selectedCityId = $location['city_ids'][0] ?? null;
+        $cityIds = collect($location['city_ids']);
         $query->when($request->integer('min_price'), fn (Builder $query, int $price) => $query->where('price', '>=', $price));
         $query->when($request->integer('max_price'), fn (Builder $query, int $price) => $query->where('price', '<=', $price));
         $query->when($searchLikes !== [], function (Builder $query) use ($searchLikes) {
@@ -506,8 +553,8 @@ class ListingController extends Controller
         };
 
         $selectedBrand = $selectedBrandId ? Brand::query()->where('is_active', true)->find($selectedBrandId) : null;
-        $selectedProvince = $request->integer('province_id') ? Province::query()->find($request->integer('province_id')) : null;
-        $selectedCity = $cityIds->isEmpty() && $request->integer('city_id') ? City::query()->find($request->integer('city_id')) : null;
+        $selectedProvince = $location['province_id'] ? Province::query()->find($location['province_id']) : null;
+        $selectedCity = $cityIds->isEmpty() && $selectedCityId ? City::query()->find($selectedCityId) : null;
         $selectedCities = $cityIds->isNotEmpty() ? City::query()->whereIn('id', $cityIds)->orderBy('name')->get() : collect();
         $without = fn (array $keys): string => route('listings.index', Arr::except($request->query(), $keys));
         $activeFilters = [];
