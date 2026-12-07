@@ -29,6 +29,31 @@ class PhaseTwoHundredCardAndPersianDateTest extends TestCase
         $this->assertStringContainsString('PersianNumber::digits', $view);
         $this->assertStringContainsString('PersianDate::human', $view);
         $this->assertStringNotContainsString('آگهی فعال', $view);
+        $this->assertStringNotContainsString("'storage'", $view);
+        $this->assertStringNotContainsString('$brandName', $view);
+        $this->assertStringNotContainsString('$modelName', $view);
+        $this->assertStringContainsString('h-32', $view);
+        $this->assertStringNotContainsString('flex h-40', $view);
+        $this->assertStringContainsString('listing-card--list flex min-h-40', $view);
+        $this->assertStringContainsString('{{ $isList ? \'mt-1 flex items-end justify-between gap-2 pt-2\' : \'mt-3 pt-3\' }}', $view);
+        $this->assertStringContainsString('mt-1 flex items-end justify-between gap-2 pt-2', $view);
+        $this->assertStringContainsString('order-1 min-w-0 flex-1', $view);
+        $this->assertStringContainsString('order-2 mt-0 shrink-0 text-left text-[13px]', $view);
+        $this->assertStringContainsString("PersianNumber::format(\$listing->price) . ' ت'", $view);
+        $this->assertStringNotContainsString('ListingTitle::priceUnit($isEnglishTitle)', $view);
+        $this->assertStringContainsString('mt-0 shrink-0 text-left text-[13px]', $view);
+        $this->assertStringContainsString('images/registration-icon.png', $view);
+        $this->assertStringContainsString('class="h-5 w-5 shrink-0 object-contain"', $view);
+        $this->assertStringContainsString("in_array(\$attribute['slug'], ['registration_status', 'registered'], true)", $view);
+    }
+
+    public function test_listing_card_does_not_render_the_inline_compare_checkbox(): void
+    {
+        $view = file_get_contents(resource_path('views/components/listing-card.blade.php'));
+
+        $this->assertStringNotContainsString('listingCompare.ids.includes', $view);
+        $this->assertStringNotContainsString('>مقایسه</label>', $view);
+        $this->assertStringNotContainsString('دیدن مقایسه', $view);
     }
 
     public function test_admin_filters_use_persian_datepicker_and_server_side_jalali_conversion(): void
