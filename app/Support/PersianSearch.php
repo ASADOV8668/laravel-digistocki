@@ -12,15 +12,27 @@ final class PersianSearch
             'ده' => '10', 'یازده' => '11', 'دوازده' => '12', 'سیزده' => '13', 'چهارده' => '14',
             'پانزده' => '15', 'شانزده' => '16', 'هفده' => '17', 'هجده' => '18', 'نوزده' => '19',
             'پرو' => 'Pro', 'مکس' => 'Max', 'پلاس' => 'Plus', 'مینی' => 'mini', 'اولترا' => 'Ultra',
+            'ایفون' => 'iPhone', 'اپل' => 'Apple', 'سامسونگ' => 'Samsung', 'شیائومی' => 'Xiaomi',
+            'هواوی' => 'Huawei', 'نوکیا' => 'Nokia', 'سونی' => 'Sony', 'گوگل' => 'Google',
+            'وانپلاس' => 'OnePlus', 'اوپو' => 'Oppo', 'ویوو' => 'Vivo', 'ریلمی' => 'Realme',
+            'ایسوس' => 'Asus', 'موتورولا' => 'Motorola',
+            'حافظهداخلی' => 'storage', 'سلامتباتری' => 'battery_health',
+            'وضعیتریجستری' => 'registration_status', 'پارتنامبر' => 'part_number',
         ];
-        $words = preg_split('/[\s\x{200C}]+/u', self::normalize($term), -1, PREG_SPLIT_NO_EMPTY);
+        $normalized = self::normalize($term);
+        $compactNormalized = preg_replace('/[\s\-_]+/u', '', $normalized) ?: $normalized;
+        $words = preg_split('/[\s]+/u', $normalized, -1, PREG_SPLIT_NO_EMPTY);
         $numeric = implode(' ', array_map(fn ($word) => is_numeric($aliases[$word] ?? null) ? $aliases[$word] : $word, $words));
         $english = implode(' ', array_map(fn ($word) => $aliases[$word] ?? $word, $words));
         $compact = str_replace('Pro Plus', 'Pro+', $english);
+        $compactEnglish = preg_replace('/[\s\-_]+/u', '', $english) ?: $english;
+        $aliasEnglish = $aliases[$compactNormalized] ?? null;
 
         return array_values(array_unique([
             ...array_slice(self::likes($english), 0, 48),
             ...array_slice(self::likes($compact), 0, 48),
+            ...array_slice(self::likes($compactEnglish), 0, 48),
+            ...($aliasEnglish ? self::likes($aliasEnglish) : []),
             ...array_slice(self::likes($term), 0, 96),
             ...array_slice(self::likes($numeric), 0, 48),
             ...array_slice(self::likes(PersianNumber::digits($numeric)), 0, 48),
@@ -60,9 +72,17 @@ final class PersianSearch
 
     public static function normalize(string $term): string
     {
-        return trim(strtr(PersianDigits::toEnglish($term), [
-            'آ' => 'ا', 'ي' => 'ی', 'ى' => 'ی', 'ك' => 'ک', 'ۀ' => 'ه', 'ة' => 'ه',
-        ]));
+        $term = PersianDigits::toEnglish($term);
+        $term = preg_replace('/[\x{064B}-\x{065F}\x{0670}]/u', '', $term) ?: $term;
+        $term = strtr($term, [
+            'آ' => 'ا', 'أ' => 'ا', 'إ' => 'ا', 'ٱ' => 'ا',
+            'ي' => 'ی', 'ى' => 'ی', 'ك' => 'ک', 'ۀ' => 'ه', 'ة' => 'ه',
+            'ؤ' => 'و', 'ئ' => 'ی', 'ـ' => '',
+            "\u{200C}" => ' ', "\u{200D}" => ' ',
+        ]);
+        $term = preg_replace('/\s+/u', ' ', $term) ?: $term;
+
+        return mb_strtolower(trim($term), 'UTF-8');
     }
 
     /** @return array<int, string> */

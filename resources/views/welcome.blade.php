@@ -7,14 +7,15 @@
                 class="rounded-full bg-white px-4 py-2 text-xs font-bold text-primary shadow-lg ring-1 ring-primary/10"
                 x-text="refreshing ? 'در حال تازه‌سازی...' : 'برای تازه‌سازی رها کنید'"></span></div>
 
-        <div x-data="homeSearch(@js(url('/locations/provinces')), @js(route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()), true, 'catalog', true)" @keydown.escape.window="closeLocationPicker()" class="home-search-shell relative sticky top-0 z-30 -mx-4 border-y border-slate-200 bg-slate-50/95 p-2 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:static lg:z-auto lg:mx-0 lg:rounded-xl lg:border lg:bg-slate-50/95 lg:shadow-sm lg:dark:bg-slate-900/95">
-            <form method="GET" action="{{ route('listings.index') }}">
+        <div x-data="homeSearch(@js(url('/locations/provinces')), @js(route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()), true, 'catalog', true)" @keydown.escape.window="closeSearchOverlay(); closeLocationPicker()" :class="{ 'search-shell-active': searchMode }" class="home-search-shell relative sticky top-0 z-30 -mx-4 border-y border-slate-200 bg-slate-50/95 p-2 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:static lg:z-auto lg:mx-0 lg:rounded-xl lg:border lg:bg-slate-50/95 lg:shadow-sm lg:dark:bg-slate-900/95">
+            <form method="GET" action="{{ route('listings.index') }}" class="min-h-0">
                 <input type="hidden" name="province_id" x-model="provinceId"><input type="hidden" name="city_id"
                     x-model="cityId"><input type="hidden" name="q" x-model="searchQuery">
                 <template x-for="cityIdValue in cityIds" :key="'home-hidden-city-' + cityIdValue"><input type="hidden"
                         name="city_ids[]" :value="cityIdValue"></template>
-                <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:gap-3">
-                    <div class="relative min-w-0 rounded-full border border-slate-200 bg-white shadow-sm transition focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/10 dark:border-slate-700 dark:bg-slate-900" @click.outside="open = false"><label for="home-search"
+                <div x-show="searchMode" x-cloak class="search-mode-header flex items-center gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700"><button type="button" @click="closeSearchOverlay()" aria-label="بستن جستجو" class="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-800"><x-heroicon-o-arrow-right class="h-5 w-5" /></button><span class="text-sm font-black text-neutral dark:text-white">جستجو</span></div>
+                <div class="search-form-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-2 sm:gap-3">
+                    <div class="search-input-container relative min-w-0 rounded-full border border-slate-200 bg-white shadow-sm transition focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/10 dark:border-slate-700 dark:bg-slate-900" @click.outside="open = false"><label for="home-search"
                             class="sr-only">جستجو</label>
                         <button type="submit" aria-label="جستجوی آگهی‌ها"
                             class="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-primary hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-primary/10">
@@ -23,8 +24,8 @@
                         <div class="pointer-events-none absolute inset-y-0 right-14 flex items-center gap-1 text-right" x-show="!query" x-cloak><span class="text-[10px] font-bold text-slate-400 dark:text-slate-500">جستجو در</span><span class="text-xs font-black text-primary">دیجی استوکی</span></div>
                         <input
                             id="home-search" x-model="query" @input="search"
-                            @focus="query.length >= 2 && (open = true)" @keydown.escape="open = false" type="search"
-                            autocomplete="off" placeholder="" :readonly="Boolean(selectedModelId)"
+                            @focus="openSearchMode()" @keydown.escape="closeSearchOverlay()" @keydown.arrow-down.prevent="moveSuggestion(1)" @keydown.arrow-up.prevent="moveSuggestion(-1)" @keydown.enter.prevent="activateHighlightedSuggestion()" :dir="queryDirection" type="search"
+                            autocomplete="off" placeholder=""
                             class="public-input h-10 w-full rounded-full border-0 bg-transparent pr-14 pl-9 shadow-none dark:bg-transparent"><button x-show="selectedModelId" x-cloak
                             type="button" @click="resetModelSelection" aria-label="پاک کردن انتخاب مدل"
                             class="absolute left-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-primary"><x-heroicon-o-x-mark
@@ -32,14 +33,24 @@
                             type="hidden" name="brand_id" x-model="selectedBrandId"><input type="hidden"
                             name="phone_model_id" x-model="selectedModelId">
                         <div x-show="open && !selectedModelId" x-cloak
-                            class="absolute inset-x-0 top-full z-30 mt-2 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+                            class="search-suggestions-panel absolute inset-x-0 top-full z-30 mt-2 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+                            <div x-show="!query.trim() && recentSearches.length" x-cloak class="space-y-1"><div class="flex items-center justify-between px-3 pb-1 pt-2"><p class="text-[11px] font-black text-slate-400">جستجوهای اخیر</p><button type="button" @click="clearRecentSearches()" class="text-[11px] font-bold text-primary">پاک کردن همه</button></div><template x-for="recent in recentSearches" :key="`home-recent-${recent.createdAt}-${recent.params}`"><div class="search-suggestion-row flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-primary-50 dark:hover:bg-primary/10"><button type="button" @click="selectRecentSearch(recent)" class="flex min-w-0 flex-1 items-center gap-3 truncate py-2 text-right text-sm font-bold text-neutral dark:text-white"><x-heroicon-o-magnifying-glass class="h-5 w-5 shrink-0 text-slate-500" /><span class="truncate" x-text="recent.label"></span></button><button type="button" @click.stop.prevent="continueRecentSearch(recent)" aria-label="ادامه جستجوی اخیر" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary transition hover:bg-primary-50 dark:hover:bg-primary/10">↗</button></div></template></div>
                             <div x-show="loading" class="px-3 py-3 text-xs text-slate-500">در حال جستجو...</div>
+                            <template x-if="!loading && suggestions.families.length">
+                                <div><p class="px-3 pb-1 pt-2 text-[11px] font-bold text-slate-400">خانواده محصول</p><template x-for="family in suggestions.families" :key="'home-family-' + family.id"><div class="search-suggestion-row flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-primary-50 dark:hover:bg-primary/10"><button type="button" data-search-option="true" aria-selected="false" @click="completeCatalogSearch(family)" class="min-w-0 flex-1 truncate py-2 text-right text-sm font-bold text-neutral dark:text-white"><span x-text="family.label"></span><span x-show="family.secondary" x-text="` · ${family.secondary}`" class="mr-1 text-xs font-medium text-slate-400"></span></button><button type="button" @click.stop.prevent="completeCatalogSuggestion(family)" aria-label="ادامه با خانواده محصول" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary transition hover:bg-primary-50 dark:hover:bg-primary/10">↗</button></div></template></div>
+                            </template>
+                            <template x-if="!loading && suggestions.series.length">
+                                <div><p class="px-3 pb-1 pt-2 text-[11px] font-bold text-slate-400">سری‌ها</p><template x-for="series in suggestions.series" :key="'home-series-' + series.id"><div class="search-suggestion-row flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-primary-50 dark:hover:bg-primary/10"><button type="button" data-search-option="true" aria-selected="false" @click="completeCatalogSearch(series)" class="min-w-0 flex-1 truncate py-2 text-right text-sm font-bold text-neutral dark:text-white"><span x-text="series.label"></span><span x-show="series.secondary" x-text="` · ${series.secondary}`" class="mr-1 text-xs font-medium text-slate-400"></span></button><button type="button" @click.stop.prevent="completeCatalogSuggestion(series)" aria-label="ادامه با سری محصول" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary transition hover:bg-primary-50 dark:hover:bg-primary/10">↗</button></div></template></div>
+                            </template>
+                            <template x-if="!loading && suggestions.attributes.length">
+                                <div><p class="px-3 pb-1 pt-2 text-[11px] font-bold text-slate-400">ویژگی‌ها</p><template x-for="attribute in suggestions.attributes" :key="'home-attribute-' + attribute.id"><div class="search-suggestion-row flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-primary-50 dark:hover:bg-primary/10"><button type="button" data-search-option="true" aria-selected="false" @click="selectSuggestion(attribute)" class="min-w-0 flex-1 truncate py-2 text-right text-sm font-bold text-neutral dark:text-white"><span x-text="attribute.label"></span><span x-show="attribute.secondary" x-text="` · ${attribute.secondary}`" class="mr-1 text-xs font-medium text-slate-400"></span></button><button type="button" @click.stop.prevent="continueSuggestion(attribute)" aria-label="ادامه با ویژگی" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary transition hover:bg-primary-50 dark:hover:bg-primary/10">↗</button></div></template></div>
+                            </template>
                             <template x-if="!loading && suggestions.brands.length">
                                 <div>
                                     <p class="px-3 pb-1 pt-2 text-[11px] font-bold text-slate-400">برندها</p><template
                                         x-for="brand in suggestions.brands" :key="'home-brand-' + brand.id"><div
-                                            class="flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-primary-50 dark:hover:bg-primary/10"><button
-                                                type="button" @click="completeCatalogSearch(brand)"
+                                            class="search-suggestion-row flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-primary-50 dark:hover:bg-primary/10"><button
+                                                type="button" data-search-option="true" aria-selected="false" @click="completeCatalogSearch(brand)"
                                                 class="min-w-0 flex-1 truncate py-2 text-right text-sm font-bold text-neutral dark:text-white"><span
                                                     x-text="brand.label"></span><span x-show="brand.secondary"
                                                     x-text="` · ${brand.secondary}`"
@@ -52,8 +63,8 @@
                                 <div>
                                     <p class="px-3 pb-1 pt-2 text-[11px] font-bold text-slate-400">مدل‌ها</p><template
                                         x-for="model in suggestions.models" :key="'home-model-' + model.id"><div
-                                            class="flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-primary-50 dark:hover:bg-primary/10"><button
-                                                type="button" @click="completeCatalogSearch(model)"
+                                            class="search-suggestion-row flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-primary-50 dark:hover:bg-primary/10"><button
+                                                type="button" data-search-option="true" aria-selected="false" @click="completeCatalogSearch(model)"
                                                 class="min-w-0 flex-1 truncate py-2 text-right text-sm font-bold text-neutral dark:text-white"><span
                                                     x-text="model.label"></span><span x-show="model.brand"
                                                     x-text="` · ${model.brand}`"
@@ -65,32 +76,20 @@
                                         </div></template>
                                 </div>
                             </template>
-                            <div x-show="!loading && !suggestions.brands.length && !suggestions.models.length"
+                            <div x-show="!loading && query.trim().length >= 2 && !suggestions.families.length && !suggestions.series.length && !suggestions.attributes.length && !suggestions.brands.length && !suggestions.models.length"
                                 class="px-3 py-3 text-xs text-slate-500">موردی پیدا نشد.</div>
                         </div>
                         <div x-show="open && selectedModelId" x-cloak
-                            class="absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+                            class="search-suggestions-panel absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
                             <div x-show="attributesLoading" class="px-2 py-2 text-xs text-slate-500">در حال بارگذاری
                                 ویژگی‌های موجود...</div>
                             <template x-if="!attributesLoading && currentQuickAttribute()">
                                 <div>
                                     <p class="px-2 pb-2 text-[11px] font-black text-slate-400"><span x-text="currentQuickAttribute().name"></span> را انتخاب کنید</p>
-                                    <div class="flex flex-wrap gap-2">
-                                        <button type="button" @click="completeCatalogAttribute(currentQuickAttribute(), '')"
-                                            class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-neutral hover:border-primary hover:bg-primary-50">همه
-                                            موارد</button>
+                                    <div class="space-y-1">
+                                        <template x-if="hasQuickSelection()"><div class="search-suggestion-row flex items-center gap-1 border-b border-slate-100 px-2 py-2 dark:border-slate-700"><button type="button" @click="completeCatalogSearch({ type: 'current' })" class="min-w-0 flex-1 truncate text-right text-sm font-bold text-neutral dark:text-white"><span x-text="quickDisplayQuery()"></span></button><button type="button" @click="continueCurrentQuickStage()" aria-label="ادامه مرحله ویژگی" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary transition hover:bg-primary-50 dark:hover:bg-primary/10">↗</button></div></template>
                                         <template x-for="option in quickOptionsForAttribute(currentQuickAttribute())" :key="`home-quick-${currentQuickAttribute().id}-${option}`">
-                                            <div class="inline-flex items-center rounded-lg border border-slate-200 hover:border-primary hover:bg-primary-50">
-                                                <button type="button" @click="completeCatalogAttribute(currentQuickAttribute(), option)"
-                                                    class="inline-flex items-center gap-1.5 rounded-r-lg px-3 py-2 text-xs font-bold text-neutral">
-                                                    <span x-show="currentQuickAttribute().slug === 'color'" class="h-3.5 w-3.5 rounded-full border border-slate-300"
-                                                        :style="`background-color: ${window.listingColorHex?.[option] || '#94a3b8'}`"></span>
-                                                    <span x-text="quickOptionLabel(currentQuickAttribute(), option)"></span>
-                                                    <span x-show="currentQuickAttribute().unit" class="text-[10px] text-slate-400" x-text="currentQuickAttribute().unit"></span>
-                                                </button>
-                                                <button type="button" @click.stop.prevent="completeCatalogSuggestion({ type: 'attribute', attribute: currentQuickAttribute(), value: option })" aria-label="ادامه با این ویژگی"
-                                                    class="rounded-l-lg px-2 py-2 text-base leading-none text-primary hover:bg-primary-100">↗</button>
-                                            </div>
+                                            <div class="search-suggestion-row flex items-center gap-1 border-b border-slate-100 px-2 py-2 hover:bg-primary-50 dark:border-slate-700 dark:hover:bg-primary/10"><button type="button" @click="completeCatalogSearch({ type: 'attribute', attribute: currentQuickAttribute(), value: option })" class="min-w-0 flex-1 truncate text-right text-sm font-bold text-neutral dark:text-white"><span x-show="currentQuickAttribute().slug === 'color'" class="ml-2 inline-block h-3.5 w-3.5 rounded-full border border-slate-300 align-middle" :style="`background-color: ${window.listingColorHex?.[option] || '#94a3b8'}`"></span><span x-text="quickDisplayQuery(currentQuickAttribute(), option)"></span></button><button type="button" @click.stop.prevent="completeCatalogSuggestion({ type: 'attribute', attribute: currentQuickAttribute(), value: option })" aria-label="ادامه با این ویژگی" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary hover:bg-primary-100">↗</button></div>
                                         </template>
                                     </div>
                                 </div>
@@ -99,7 +98,7 @@
                                 class="w-full rounded-lg bg-primary-50 px-3 py-2 text-xs font-bold text-primary">تغییر مراحل انتخاب</button>
                         </div>
                     </div>
-                    <button type="button" @click="openLocationPicker" aria-haspopup="dialog"
+                    <button x-show="!searchMode" x-cloak type="button" @click="openLocationPicker" aria-haspopup="dialog"
                         class="relative flex h-10 w-[86px] min-w-0 flex-row-reverse items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 sm:w-56"><x-heroicon-o-map-pin
                             class="h-5 w-5 shrink-0 text-primary" /><span class="max-w-[2.75rem] truncate sm:max-w-none sm:overflow-visible sm:text-clip"
                             x-text="locationLabel">همه ایران</span><x-heroicon-o-chevron-down class="h-4 w-4 shrink-0 text-slate-400" /></button>

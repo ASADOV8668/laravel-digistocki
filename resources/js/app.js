@@ -276,7 +276,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     selectedBrandId: '',
     selectedModelId: '',
     selectedModelLabel: '',
-    suggestions: { brands: [], models: [], items: [] },
+    suggestions: { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [], items: [] },
     attributes: [],
     filters: {},
     attributesLoading: false,
@@ -285,13 +285,130 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     quickStageIndex: 0,
     loading: false,
     open: false,
+    searchMode: false,
+    queryDirection: 'rtl',
+    keyboardIndex: -1,
+    recentSearches: [],
+    recentSearchStorageKey: '',
     searchTimer: null,
     requestController: null,
     citiesController: null,
 
     init() {
         this.$watch('locationModalOpen', (open) => document.body.classList.toggle('overflow-hidden', open));
+        this.recentSearchStorageKey = `digistocki-recent-searches-${this.suggestionMode || 'catalog'}`;
+        try {
+            const stored = JSON.parse(window.localStorage.getItem(this.recentSearchStorageKey) || '[]');
+            this.recentSearches = Array.isArray(stored) ? stored.filter((item) => item?.label && item?.params).slice(0, 10) : [];
+        } catch {
+            this.recentSearches = [];
+        }
         if (this.provinceId) this.loadCities(false);
+    },
+
+    openSearchMode() {
+        this.searchMode = true;
+        this.open = true;
+        this.$nextTick(() => this.$root.querySelector('input[type="search"]')?.focus());
+    },
+
+    closeSearchOverlay() {
+        this.searchMode = false;
+        this.open = false;
+        this.resetKeyboardSelection();
+    },
+
+    resetKeyboardSelection() {
+        this.keyboardIndex = -1;
+        this.syncKeyboardHighlight();
+    },
+
+    keyboardSuggestionOptions() {
+        return [...(this.$root?.querySelectorAll('.search-suggestion-row > button:first-child') || [])]
+            .filter((element) => element.getClientRects().length > 0 && !element.disabled);
+    },
+
+    syncKeyboardHighlight() {
+        const options = this.keyboardSuggestionOptions();
+        options.forEach((element, index) => {
+            element.classList.toggle('search-keyboard-active', index === this.keyboardIndex);
+            element.setAttribute('aria-selected', index === this.keyboardIndex ? 'true' : 'false');
+        });
+    },
+
+    moveSuggestion(direction) {
+        const options = this.keyboardSuggestionOptions();
+        if (!options.length) return;
+        this.keyboardIndex = (this.keyboardIndex + direction + options.length) % options.length;
+        this.syncKeyboardHighlight();
+        options[this.keyboardIndex]?.scrollIntoView({ block: 'nearest' });
+    },
+
+    activateHighlightedSuggestion() {
+        const options = this.keyboardSuggestionOptions();
+        if (!options.length) return;
+        const index = this.keyboardIndex < 0 ? 0 : this.keyboardIndex;
+        options[index]?.click();
+    },
+
+    updateQueryDirection(value = this.query) {
+        const firstStrongCharacter = String(value || '').match(/[A-Za-z\u0600-\u06FF]/)?.[0] || '';
+        this.queryDirection = /[A-Za-z]/.test(firstStrongCharacter) ? 'ltr' : 'rtl';
+    },
+
+    persistRecentSearch(label = this.query, form = null) {
+        const searchForm = form || this.$root?.querySelector('form');
+        if (!searchForm || !String(label || '').trim()) return;
+
+        const params = new URLSearchParams(new FormData(searchForm)).toString();
+        const entry = { label: String(label).trim(), params, createdAt: Date.now() };
+        this.recentSearches = [entry, ...this.recentSearches.filter((item) => item.params !== params)].slice(0, 10);
+        try {
+            window.localStorage.setItem(this.recentSearchStorageKey, JSON.stringify(this.recentSearches));
+        } catch {
+            // Recent searches remain available for the current page session.
+        }
+    },
+
+    clearRecentSearches() {
+        this.recentSearches = [];
+        try { window.localStorage.removeItem(this.recentSearchStorageKey); } catch { /* no-op */ }
+    },
+
+    selectRecentSearch(recent) {
+        const form = this.$root.querySelector('form');
+        if (!form || !recent?.params) return;
+        this.closeSearchOverlay();
+        window.location.assign(`${form.action}?${recent.params}`);
+    },
+
+    async continueRecentSearch(recent) {
+        if (!recent?.params) return;
+        const params = new URLSearchParams(recent.params);
+        this.query = params.get('q') || recent.label || '';
+        this.searchQuery = this.query;
+        this.updateQueryDirection(this.query);
+        this.selectedBrandId = params.get('brand_id') || '';
+        this.selectedModelId = params.get('phone_model_id') || '';
+        this.selectedModelLabel = this.selectedModelId ? this.query.split(' · ')[0] : '';
+        this.filters = {};
+        params.forEach((value, key) => {
+            const match = key.match(/^filters\[(\d+)\]$/);
+            if (match) this.filters[match[1]] = value;
+        });
+        this.open = true;
+        this.searchMode = true;
+        if (this.selectedModelId) {
+            await this.loadAttributes();
+            const nextStage = this.quickAttributes().findIndex((attribute) => {
+                const value = this.filters[attribute.id];
+                return value === undefined || value === null || value === '';
+            });
+            this.quickStageIndex = nextStage >= 0 ? nextStage : this.quickAttributes().length;
+            this.syncQuickStage();
+        } else {
+            this.search();
+        }
     },
 
     normalizeLocationText(value) {
@@ -498,8 +615,10 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
 
     search() {
         clearTimeout(this.searchTimer);
+        this.resetKeyboardSelection();
         const query = this.query.trim();
         this.searchQuery = query;
+        this.updateQueryDirection(query);
 
         if (!this.catalogSearch) {
             if (query.length < 2) {
@@ -507,7 +626,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
                 this.requestController = null;
                 this.loading = false;
                 this.suggestions = { items: [] };
-                this.open = false;
+                this.open = this.searchMode;
                 return;
             }
 
@@ -527,8 +646,8 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             this.requestController?.abort();
             this.requestController = null;
             this.loading = false;
-            this.suggestions = { brands: [], models: [] };
-            this.open = false;
+            this.suggestions = { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [] };
+            this.open = this.searchMode;
             return;
         }
 
@@ -552,16 +671,22 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             if (this.requestController !== controller) return;
             if (this.catalogSearch) {
                 const unique = (items) => [...new Map((Array.isArray(items) ? items : []).map((item) => [item.id, item])).values()];
+                const family = payload.family || null;
                 this.suggestions = {
+                    family,
+                    families: family ? [family] : [],
+                    familySeries: family ? unique(payload.series) : [],
                     brands: unique(payload.brands),
-                    models: unique(payload.models),
+                    series: [],
+                    attributes: unique(payload.attributes),
+                    models: family ? [] : unique(payload.models),
                 };
             } else {
                 const unique = [...new Map((Array.isArray(payload.suggestions) ? payload.suggestions : []).map((item) => [item.id, item])).values()];
                 this.suggestions = { items: unique };
             }
         } catch (error) {
-            if (error.name !== 'AbortError') this.suggestions = this.catalogSearch ? { brands: [], models: [] } : { items: [] };
+            if (error.name !== 'AbortError') this.suggestions = this.catalogSearch ? { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [] } : { items: [] };
         } finally {
             if (this.requestController === controller) {
                 this.requestController = null;
@@ -577,8 +702,16 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.loading = false;
         this.query = suggestion.label || '';
         this.searchQuery = this.query;
-        this.suggestions = this.catalogSearch ? { brands: [], models: [] } : { items: [] };
+        this.updateQueryDirection(this.query);
+        this.suggestions = this.catalogSearch ? { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [] } : { items: [] };
         this.open = false;
+    },
+
+    continueSuggestion(suggestion) {
+        this.fillSuggestion(suggestion);
+        this.searchMode = true;
+        this.open = true;
+        this.search();
     },
 
     async completeCatalogSuggestion(suggestion) {
@@ -588,6 +721,16 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         }
 
         const type = suggestion?.type || (suggestion?.brand_id ? 'model' : '');
+
+        if (type === 'family') {
+            this.selectFamily(suggestion);
+            return;
+        }
+
+        if (type === 'series') {
+            await this.selectSeries(suggestion);
+            return;
+        }
 
         if (type === 'brand') {
             await this.selectBrand(suggestion);
@@ -614,7 +757,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.requestController?.abort();
         this.requestController = null;
         this.loading = false;
-        this.suggestions = { brands: [], models: [] };
+        this.suggestions = { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [] };
 
         const type = suggestion?.type || (suggestion?.brand_id ? 'model' : '');
 
@@ -625,20 +768,34 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             this.attributes = [];
             this.filters = {};
             this.query = suggestion.label || '';
+        } else if (type === 'family') {
+            this.selectedBrandId = suggestion.brand_id || suggestion.id || '';
+            this.selectedModelId = '';
+            this.selectedModelLabel = '';
+            this.query = suggestion.label || 'iPhone';
         } else if (type === 'model') {
             this.selectedBrandId = suggestion.brand_id || '';
             this.selectedModelId = suggestion.id || '';
             this.selectedModelLabel = suggestion.label || '';
             this.query = suggestion.label || '';
-        } else if (suggestion?.type === 'attribute' && suggestion.attribute) {
-            this.filters[suggestion.attribute.id] = suggestion.value ?? '';
-            this.query = this.buildQuickQuery();
+        } else if (type === 'attribute') {
+            if (suggestion.attribute) {
+                this.filters[suggestion.attribute.id] = suggestion.value ?? '';
+                this.query = this.buildQuickQuery();
+            } else {
+                this.query = suggestion.label || this.query;
+            }
         }
 
         this.searchQuery = this.query;
-        this.open = false;
         const form = this.$root.querySelector('form');
-        this.$nextTick(() => form?.requestSubmit());
+        this.updateQueryDirection(this.query);
+        this.$nextTick(() => {
+            this.persistRecentSearch(this.query, form);
+            this.open = false;
+            this.searchMode = false;
+            form?.requestSubmit();
+        });
     },
 
     completeCatalogAttribute(attribute, value) {
@@ -647,7 +804,11 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
 
     selectSuggestion(suggestion) {
         this.fillSuggestion(suggestion);
-        this.$root.querySelector('form')?.requestSubmit();
+        const form = this.$root.querySelector('form');
+        this.$nextTick(() => {
+            this.persistRecentSearch(this.query, form);
+            form?.requestSubmit();
+        });
     },
 
     async selectBrand(brand) {
@@ -660,16 +821,76 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.quickStageIndex = 0;
         this.query = brand.label;
         this.searchQuery = brand.label;
+        this.updateQueryDirection(this.query);
         this.loading = true;
         this.open = true;
         try {
-            const response = await fetch(`${this.attributesEndpoint}?brand_id=${encodeURIComponent(brand.id)}&scope=search&active_only=1`, {
+            const response = await fetch(`${this.attributesEndpoint}?brand_id=${encodeURIComponent(brand.id)}&active_only=1`, {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
             });
             if (!response.ok) throw new Error('Model request failed');
-            this.suggestions = { brands: [], models: await response.json() };
+        this.suggestions = { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: await response.json() };
         } catch {
-            this.suggestions = { brands: [], models: [] };
+            this.suggestions = { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [] };
+        } finally {
+            this.loading = false;
+        }
+    },
+
+    selectFamily(family) {
+        this.selectedBrandId = family.brand_id || family.id || '';
+        this.selectedModelId = '';
+        this.selectedModelLabel = '';
+        this.attributes = [];
+        this.filters = {};
+        this.quickStep = 'storage';
+        this.quickStageIndex = 0;
+        this.query = family.label || 'iPhone';
+        this.searchQuery = this.query;
+        this.updateQueryDirection(this.query);
+        this.suggestions = {
+            family: null,
+            families: [],
+            familySeries: [],
+            brands: [],
+            series: this.suggestions.familySeries || [],
+            attributes: [],
+            models: [],
+        };
+        this.keyboardIndex = -1;
+        this.open = true;
+        this.searchMode = true;
+    },
+
+    async selectSeries(series) {
+        this.selectedBrandId = series.brand_id || this.selectedBrandId;
+        this.selectedModelId = '';
+        this.selectedModelLabel = '';
+        this.attributes = [];
+        this.filters = {};
+        this.quickStep = 'storage';
+        this.quickStageIndex = 0;
+        this.query = series.label || '';
+        this.searchQuery = this.query;
+        this.updateQueryDirection(this.query);
+        this.loading = true;
+        this.open = true;
+        this.searchMode = true;
+        this.suggestions = { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [] };
+        this.resetKeyboardSelection();
+        try {
+            const params = new URLSearchParams({
+                brand_id: String(this.selectedBrandId || ''),
+                series_id: String(series.id || ''),
+                active_only: '1',
+            });
+            const response = await fetch(`${this.attributesEndpoint}?${params.toString()}`, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            if (!response.ok) throw new Error('Series model request failed');
+            this.suggestions = { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: await response.json() };
+        } catch {
+            this.suggestions = { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [] };
         } finally {
             this.loading = false;
         }
@@ -681,6 +902,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.selectedModelLabel = model.label;
         this.query = model.label;
         this.searchQuery = model.label;
+        this.updateQueryDirection(this.query);
         this.filters = {};
         this.quickStep = 'storage';
         this.quickStageIndex = 0;
@@ -771,6 +993,32 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         return String(value);
     },
 
+    quickDisplayQuery(attribute = null, value = null) {
+        const parts = [this.selectedModelLabel];
+        this.quickAttributes().forEach((stage) => {
+            let stageValue = this.filters[stage.id];
+            if (attribute && String(stage.id) === String(attribute.id)) stageValue = value;
+            if (stageValue !== undefined && stageValue !== null && stageValue !== '') {
+                parts.push(Array.isArray(stageValue) ? stageValue.join(' ') : String(stageValue));
+            }
+        });
+
+        return parts.filter(Boolean).join(' ');
+    },
+
+    hasQuickSelection() {
+        return this.quickAttributes().some((attribute) => {
+            const value = this.filters[attribute.id];
+            return value !== undefined && value !== null && value !== '';
+        });
+    },
+
+    continueCurrentQuickStage() {
+        this.open = true;
+        this.searchMode = true;
+        this.syncQuickStage();
+    },
+
     buildQuickQuery() {
         const parts = [this.selectedModelLabel];
         this.quickAttributes().forEach((attribute) => {
@@ -789,6 +1037,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         const currentIndex = stages.findIndex((stage) => stage.id === attribute.id);
         this.quickStageIndex = currentIndex >= 0 ? currentIndex + 1 : this.quickStageIndex;
         this.query = this.buildQuickQuery();
+        this.updateQueryDirection(this.query);
         this.syncQuickStage();
 
         if (this.quickStep !== 'done') {

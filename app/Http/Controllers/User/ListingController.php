@@ -12,6 +12,7 @@ use App\Models\Listing;
 use App\Models\ListingAttributeValue;
 use App\Models\ListingImage;
 use App\Models\PhoneModel;
+use App\Models\PhoneSeries;
 use App\Models\User;
 use App\Notifications\PendingListingNotification;
 use App\Services\ContactOtpService;
@@ -90,18 +91,8 @@ class ListingController extends Controller
         }
 
         $likes = $this->searchLikes($rawTerm);
-        $activeOnly = $request->input('active_only', '1') !== '0';
-        $location = LocationPreference::resolve($request);
-        $visibleListings = fn () => LocationPreference::apply(Listing::query(), $location)
-            ->approved()
-            ->where(function (Builder $query): void {
-                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
-            })
-            ->when($activeOnly, fn (Builder $query) => $query->where('is_user_disabled', false));
-
         $brands = Brand::query()
             ->where('is_active', true)
-            ->whereIn('id', $visibleListings()->select('brand_id'))
             ->where(fn (Builder $query) => $this->whereAnyLike($query, ['name', 'name_en'], $likes))
             ->orderBy('name')
             ->limit(6)
@@ -109,22 +100,68 @@ class ListingController extends Controller
 
         $models = PhoneModel::query()
             ->where('is_active', true)
-            ->whereIn('id', $visibleListings()->select('phone_model_id'))
             ->with('brand')
-            ->where(function (Builder $query) use ($likes) {
-                $query->where(fn (Builder $model) => $this->whereAnyLike($model, ['name', 'name_fa', 'name_en'], $likes))
-                    ->orWhereHas('brand', fn (Builder $brand) => $this->whereAnyLike($brand, ['name', 'name_en'], $likes));
-            })
+            ->where(fn (Builder $query) => $this->whereAnyLike($query, ['name', 'name_fa', 'name_en'], $likes))
             ->orderBy('name_fa')
             ->limit(12)
             ->get();
 
+        $attributes = Attribute::query()
+            ->where('is_active', true)
+            ->where(fn (Builder $query) => $this->whereAnyLike($query, ['name', 'slug'], $likes))
+            ->orderBy('sort_order')
+            ->limit(8)
+            ->get();
+
+        // Keep the iPhone family search progressive: "iph"/"iphone" first
+        // exposes the family, then the active series, and only then models.
+        $familySearchTerm = preg_replace('/[\s\-_]+/u', '', PersianSearch::normalize($rawTerm)) ?: PersianSearch::normalize($rawTerm);
+        $isIphoneFamilySearch = in_array($familySearchTerm, ['ip', 'iph', 'iphone', 'ایفون'], true);
+        $iphoneFamily = null;
+        $series = collect();
+        if ($isIphoneFamilySearch) {
+            $apple = Brand::query()->where('is_active', true)->where('name_en', 'Apple')->first();
+            if ($apple) {
+                $iphoneFamily = [
+                    'id' => $apple->id,
+                    'brand_id' => $apple->id,
+                    'label' => 'iPhone',
+                    'secondary' => $apple->name,
+                    'type' => 'family',
+                ];
+                $series = PhoneSeries::query()
+                    ->where('brand_id', $apple->id)
+                    ->where('is_active', true)
+                    ->whereHas('phoneModels', fn (Builder $query) => $query->where('is_active', true))
+                    ->get()
+                    ->sortBy(fn (PhoneSeries $item): array => [
+                        preg_match('/^\d+$/', (string) $item->name) ? 0 : 1,
+                        preg_match('/^\d+$/', (string) $item->name) ? (int) $item->name : 999,
+                        (string) $item->name,
+                    ]);
+            }
+        }
+
         return response()->json([
+            'family' => $iphoneFamily,
+            'series' => $series->map(fn (PhoneSeries $item) => [
+                'id' => $item->id,
+                'brand_id' => $item->brand_id,
+                'label' => 'iPhone '.$item->name,
+                'secondary' => $item->name_en ?: $item->name,
+                'type' => 'series',
+            ])->values(),
             'brands' => $brands->map(fn (Brand $brand) => [
                 'id' => $brand->id,
                 'label' => $brand->name,
                 'secondary' => $brand->name_en,
                 'type' => 'brand',
+            ])->values(),
+            'attributes' => $attributes->map(fn (Attribute $attribute) => [
+                'id' => $attribute->id,
+                'label' => $attribute->name,
+                'secondary' => $attribute->slug,
+                'type' => 'attribute',
             ])->values(),
             'models' => $models->map(fn (PhoneModel $model) => [
                 'id' => $model->id,
@@ -242,7 +279,7 @@ class ListingController extends Controller
         $models = PhoneModel::query()
             ->where('is_active', true)
             ->with('brand')
-            ->when($request->input('scope') === 'search', function (Builder $query) use ($request): void {
+            ->when($request->input('scope') === 'search', function (Builder $query) use ($request, $location): void {
                 $activeOnly = $request->input('active_only', '1') !== '0';
                 $visibleListings = LocationPreference::apply(Listing::query(), $location)
                     ->approved()
