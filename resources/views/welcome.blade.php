@@ -7,7 +7,7 @@
                 class="rounded-full bg-white px-4 py-2 text-xs font-bold text-primary shadow-lg ring-1 ring-primary/10"
                 x-text="refreshing ? 'در حال تازه‌سازی...' : 'برای تازه‌سازی رها کنید'"></span></div>
 
-        <div x-data="homeSearch(@js(url('/locations/provinces')), @js(route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()))" @keydown.escape.window="closeLocationPicker()" class="home-search-shell relative sticky top-0 z-30 -mx-4 border-y border-slate-200 bg-slate-50/95 p-2 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:static lg:z-auto lg:mx-0 lg:rounded-xl lg:border lg:bg-slate-50/95 lg:shadow-sm lg:dark:bg-slate-900/95">
+        <div x-data="homeSearch(@js(url('/locations/provinces')), @js(route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()), true, 'catalog', true)" @keydown.escape.window="closeLocationPicker()" class="home-search-shell relative sticky top-0 z-30 -mx-4 border-y border-slate-200 bg-slate-50/95 p-2 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:static lg:z-auto lg:mx-0 lg:rounded-xl lg:border lg:bg-slate-50/95 lg:shadow-sm lg:dark:bg-slate-900/95">
             <form method="GET" action="{{ route('listings.index') }}">
                 <input type="hidden" name="province_id" x-model="provinceId"><input type="hidden" name="city_id"
                     x-model="cityId"><input type="hidden" name="q" x-model="searchQuery">
@@ -37,24 +37,32 @@
                             <template x-if="!loading && suggestions.brands.length">
                                 <div>
                                     <p class="px-3 pb-1 pt-2 text-[11px] font-bold text-slate-400">برندها</p><template
-                                        x-for="brand in suggestions.brands" :key="'home-brand-' + brand.id"><button
-                                            type="button" @click="selectBrand(brand)"
-                                            class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-right text-sm hover:bg-primary-50"><span
-                                                x-text="brand.label" class="font-bold text-neutral"></span><span
-                                                x-text="brand.secondary"
-                                                class="text-xs text-slate-400"></span></button></template>
+                                        x-for="brand in suggestions.brands" :key="'home-brand-' + brand.id"><div
+                                            class="flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-primary-50 dark:hover:bg-primary/10"><button
+                                                type="button" @click="completeCatalogSearch(brand)"
+                                                class="min-w-0 flex-1 truncate py-2 text-right text-sm font-bold text-neutral dark:text-white"><span
+                                                    x-text="brand.label"></span><span x-show="brand.secondary"
+                                                    x-text="` · ${brand.secondary}`"
+                                                    class="mr-1 text-xs font-medium text-slate-400"></span></button><button
+                                                type="button" @click.stop.prevent="completeCatalogSuggestion(brand)" aria-label="ادامه با پیشنهاد برند"
+                                                class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary transition hover:bg-primary-50 dark:hover:bg-primary/10">↗</button>
+                                        </div></template>
                                 </div>
                             </template><template x-if="!loading && suggestions.models.length">
                                 <div>
                                     <p class="px-3 pb-1 pt-2 text-[11px] font-bold text-slate-400">مدل‌ها</p><template
-                                        x-for="model in suggestions.models" :key="'home-model-' + model.id"><button
-                                            type="button" @click="selectModel(model)"
-                                            class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-right text-sm hover:bg-primary-50"><span><span
-                                                    x-text="model.label" class="font-bold text-neutral"></span><span
-                                                    x-text="model.brand ? ' · ' + model.brand : ''"
-                                                    class="mr-1 text-xs text-slate-400"></span></span><span
-                                                x-text="model.secondary"
-                                                class="text-xs text-slate-400"></span></button></template>
+                                        x-for="model in suggestions.models" :key="'home-model-' + model.id"><div
+                                            class="flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-primary-50 dark:hover:bg-primary/10"><button
+                                                type="button" @click="completeCatalogSearch(model)"
+                                                class="min-w-0 flex-1 truncate py-2 text-right text-sm font-bold text-neutral dark:text-white"><span
+                                                    x-text="model.label"></span><span x-show="model.brand"
+                                                    x-text="` · ${model.brand}`"
+                                                    class="mr-1 text-xs font-medium text-slate-400"></span><span
+                                                    x-show="model.secondary" x-text="` · ${model.secondary}`"
+                                                    class="mr-1 text-xs font-medium text-slate-400"></span></button><button
+                                                type="button" @click.stop.prevent="completeCatalogSuggestion(model)" aria-label="ادامه با پیشنهاد مدل"
+                                                class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary transition hover:bg-primary-50 dark:hover:bg-primary/10">↗</button>
+                                        </div></template>
                                 </div>
                             </template>
                             <div x-show="!loading && !suggestions.brands.length && !suggestions.models.length"
@@ -64,42 +72,31 @@
                             class="absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
                             <div x-show="attributesLoading" class="px-2 py-2 text-xs text-slate-500">در حال بارگذاری
                                 ویژگی‌های موجود...</div>
-                            <template x-if="!attributesLoading && quickStep === 'storage' && quickAttribute('storage')">
+                            <template x-if="!attributesLoading && currentQuickAttribute()">
                                 <div>
-                                    <p class="px-2 pb-2 text-[11px] font-black text-slate-400">حافظه داخلی را انتخاب کنید</p>
+                                    <p class="px-2 pb-2 text-[11px] font-black text-slate-400"><span x-text="currentQuickAttribute().name"></span> را انتخاب کنید</p>
                                     <div class="flex flex-wrap gap-2">
-                                        <button type="button" @click="selectQuickAttribute(quickAttribute('storage'), '')"
+                                        <button type="button" @click="completeCatalogAttribute(currentQuickAttribute(), '')"
                                             class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-neutral hover:border-primary hover:bg-primary-50">همه
                                             موارد</button>
-                                        <template x-for="option in quickOptions('storage')" :key="`home-storage-${option}`">
-                                            <button type="button" @click="selectQuickAttribute(quickAttribute('storage'), option)"
-                                                class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-neutral hover:border-primary hover:bg-primary-50">
-                                                <span x-text="option"></span> <span class="text-[10px] text-slate-400">GB</span>
-                                            </button>
+                                        <template x-for="option in quickOptionsForAttribute(currentQuickAttribute())" :key="`home-quick-${currentQuickAttribute().id}-${option}`">
+                                            <div class="inline-flex items-center rounded-lg border border-slate-200 hover:border-primary hover:bg-primary-50">
+                                                <button type="button" @click="completeCatalogAttribute(currentQuickAttribute(), option)"
+                                                    class="inline-flex items-center gap-1.5 rounded-r-lg px-3 py-2 text-xs font-bold text-neutral">
+                                                    <span x-show="currentQuickAttribute().slug === 'color'" class="h-3.5 w-3.5 rounded-full border border-slate-300"
+                                                        :style="`background-color: ${window.listingColorHex?.[option] || '#94a3b8'}`"></span>
+                                                    <span x-text="quickOptionLabel(currentQuickAttribute(), option)"></span>
+                                                    <span x-show="currentQuickAttribute().unit" class="text-[10px] text-slate-400" x-text="currentQuickAttribute().unit"></span>
+                                                </button>
+                                                <button type="button" @click.stop.prevent="completeCatalogSuggestion({ type: 'attribute', attribute: currentQuickAttribute(), value: option })" aria-label="ادامه با این ویژگی"
+                                                    class="rounded-l-lg px-2 py-2 text-base leading-none text-primary hover:bg-primary-100">↗</button>
+                                            </div>
                                         </template>
                                     </div>
                                 </div>
                             </template>
-                            <template x-if="!attributesLoading && quickStep === 'color' && quickAttribute('color')">
-                                <div>
-                                    <p class="px-2 pb-2 text-[11px] font-black text-slate-400">حالا رنگ را انتخاب کنید</p>
-                                    <div class="flex flex-wrap gap-2">
-                                        <button type="button" @click="selectQuickAttribute(quickAttribute('color'), '')"
-                                            class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-neutral hover:border-primary hover:bg-primary-50">همه
-                                            موارد</button>
-                                        <template x-for="option in quickOptions('color')" :key="`home-color-${option}`">
-                                            <button type="button" @click="selectQuickAttribute(quickAttribute('color'), option)"
-                                                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-neutral hover:border-primary hover:bg-primary-50">
-                                                <span class="h-3.5 w-3.5 rounded-full border border-slate-300"
-                                                    :style="`background-color: ${window.listingColorHex?.[option] || '#94a3b8'}`"></span>
-                                                <span x-text="option"></span>
-                                            </button>
-                                        </template>
-                                    </div>
-                                </div>
-                            </template>
-                            <button x-show="quickStep === 'done'" type="button" @click="quickStep = 'storage'; open = true"
-                                class="w-full rounded-lg bg-primary-50 px-3 py-2 text-xs font-bold text-primary">تغییر حافظه یا رنگ</button>
+                            <button x-show="quickStep === 'done'" type="button" @click="quickStageIndex = 0; syncQuickStage(); open = true"
+                                class="w-full rounded-lg bg-primary-50 px-3 py-2 text-xs font-bold text-primary">تغییر مراحل انتخاب</button>
                         </div>
                     </div>
                     <button type="button" @click="openLocationPicker" aria-haspopup="dialog"
@@ -206,13 +203,6 @@
             @endif
         @endforeach
         <div>
-            <div class="mb-3 flex items-center justify-between">
-                <div>
-                    <h2 class="text-lg font-black text-neutral">آخرین آگهی‌ها</h2>
-                    <p class="mt-1 text-xs text-slate-400">تازه‌ترین فرصت‌های خرید موبایل</p>
-                </div>
-                <x-listing-view-switcher />
-            </div>
             @include('home.partials.latest-listings', [
                 'latestListings' => $latestListings,
                 'paginationMode' => $paginationMode,

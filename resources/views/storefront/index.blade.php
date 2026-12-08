@@ -1,7 +1,9 @@
 <x-app-layout title="فروشگاه‌ها">
     <section class="space-y-5 px-4 py-6">
         <x-public-search-bar action="{{ route('storefront.index') }}" search-input-id="storefront-search"
-            :location-preference="$locationPreference" :provinces="$provinces" :popular-cities="$popularCities" />
+            :location-preference="$locationPreference" :provinces="$provinces" :popular-cities="$popularCities"
+            :sticky="true" :catalog-search="false" :suggestions-endpoint="route('storefront.directory.suggestions')"
+            suggestion-mode="store" :smart-search="false" search-placeholder="جستجوی فروشگاه" />
 
         <div class="grid grid-cols-2 gap-4 lg:grid-cols-2">
             @forelse ($stores as $store)

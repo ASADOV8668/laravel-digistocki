@@ -86,7 +86,7 @@
                                     <form method="POST" action="{{ route('admin.brands.posting-toggle', $brand) }}">@csrf @method('PATCH')
                                         <button class="rounded-full px-3 py-1.5 text-[11px] font-black transition {{ $brand->can_post_listings ? 'bg-info/10 text-info hover:bg-info/20' : 'bg-warning/10 text-warning hover:bg-warning/20' }}">{{ $brand->can_post_listings ? 'ثبت آگهی مجاز' : 'ثبت آگهی بسته' }}</button>
                                     </form>
-                                    <a href="{{ route('admin.brands.wizard-steps.index', $brand) }}" class="rounded-lg bg-accent/10 px-3 py-2 text-[11px] font-bold text-accent hover:bg-accent/20">مرحله‌ساز</a>
+                                    <a href="{{ route('admin.brands.wizard-steps.index', $brand) }}" class="rounded-lg bg-accent/10 px-3 py-2 text-[11px] font-bold text-accent hover:bg-accent/20">مرحله‌ساز جستجو</a>
                                     @if ($brand->listings_exists)
                                         <span class="text-[11px] text-slate-500">آگهی وابسته دارد</span>
                                     @else

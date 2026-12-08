@@ -52,8 +52,8 @@ class StorefrontController extends Controller
                 $query->where(function (Builder $storeQuery) use ($searchLikes): void {
                     foreach ($searchLikes as $like) {
                         $storeQuery->orWhere('name', 'like', $like)
-                            ->orWhere('first_name', 'like', $like)
-                            ->orWhere('last_name', 'like', $like);
+                            ->orWhere('slug', 'like', $like)
+                            ->orWhere('legacy_slug', 'like', $like);
                     }
                 });
             })
@@ -68,6 +68,42 @@ class StorefrontController extends Controller
             'provinces' => Province::query()->orderBy('name')->get(['id', 'name']),
             'popularCities' => $this->popularCities(),
             'locationPreference' => LocationPreference::viewPayload($request),
+        ]);
+    }
+
+    public function directorySuggestions(Request $request): JsonResponse
+    {
+        $likes = PersianSearch::catalogLikes((string) $request->input('q'));
+        if ($likes === []) {
+            return response()->json(['suggestions' => []]);
+        }
+
+        $stores = SellerStore::query()
+            ->where('approval_status', 'approved')
+            ->where('is_enabled', true)
+            ->where('is_admin_disabled', false)
+            ->where(function (Builder $query) use ($likes): void {
+                foreach ($likes as $like) {
+                    $query->orWhere('name', 'like', $like)
+                        ->orWhere('slug', 'like', $like)
+                        ->orWhere('legacy_slug', 'like', $like);
+                }
+            })
+            ->with(['province', 'city'])
+            ->orderByRaw('CASE WHEN sort_order > 0 THEN 0 ELSE 1 END')
+            ->orderByRaw('CASE WHEN sort_order > 0 THEN sort_order ELSE 0 END')
+            ->orderBy('name')
+            ->limit(8)
+            ->get();
+
+        return response()->json([
+            'suggestions' => $stores->map(fn (SellerStore $store): array => [
+                'id' => $store->id,
+                'label' => $store->name,
+                'secondary' => $store->slug,
+                'type' => 'store',
+                'url' => route('storefront.show', $store),
+            ])->values(),
         ]);
     }
 

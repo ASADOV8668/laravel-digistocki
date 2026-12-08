@@ -1,9 +1,7 @@
 @props(['listing'])
 @php
-    $listingView = in_array(request()->input('view', request()->cookie('listing_view', 'list')), ['list', 'grid'], true)
-        ? request()->input('view', request()->cookie('listing_view', 'list'))
-        : 'list';
-    $isList = $listingView === 'list';
+    $listingView = 'list';
+    $isList = true;
     $image = $listing->primaryImage ?? $listing->images->first();
     $storefront = $listing->user?->storefront;
     $showListStorefront = $isList && $storefront?->isPubliclyEnabled();
@@ -83,8 +81,8 @@
             </div>
         @endif
         <div class="{{ $isList ? 'mt-1 pt-1.5' : 'mt-2 pt-2' }} border-t border-slate-100">
-            <p dir="rtl" class="{{ $isList ? 'text-left text-[12px]' : 'text-sm' }} font-black text-primary">
-                {{ $listing->price_on_request ? ($isEnglishTitle ? 'Contact seller' : 'تماس بگیرید') : \App\Support\PersianNumber::format($listing->price) . ' ت' }}
+            <p dir="rtl" class="{{ $isList ? 'text-left text-sm' : 'text-base' }} font-black text-primary">
+                {{ $listing->price_on_request ? ($isEnglishTitle ? 'Contact seller' : 'تماس بگیرید') : \App\Support\PersianNumber::format($listing->price) . ' تومان' }}
             </p>
             <div dir="rtl" class="{{ $isList ? 'mt-1 text-[9px]' : 'mt-2 text-[10px]' }} flex items-center justify-between gap-1 font-medium text-slate-400"><span
                     class="inline-flex min-w-0 items-center gap-1 truncate"><x-heroicon-o-map-pin

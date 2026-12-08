@@ -50,6 +50,7 @@ Route::get('/listings/search/suggestions', [ListingController::class, 'searchSug
 Route::get('/listings/models', [ListingController::class, 'models'])->middleware('throttle:60,1')->name('listings.models');
 Route::get('/listings/wizard/brands/{brand}', [ListingController::class, 'wizardConfig'])->middleware('throttle:60,1')->name('listings.wizard.config');
 Route::get('/listings/models/{phoneModel}/attributes', [ListingController::class, 'modelAttributes'])->middleware('throttle:60,1')->name('listings.models.attributes');
+Route::get('/listings/models/{phoneModel}/smart-search-attributes', [ListingController::class, 'smartSearchAttributes'])->middleware('throttle:60,1')->name('listings.models.smart-search-attributes');
 Route::get('/locations/provinces/{province}/cities', [ListingController::class, 'cities'])->middleware('throttle:60,1')->name('locations.provinces.cities');
 Route::get('/locations/search', [ListingController::class, 'locationSearch'])->middleware('throttle:60,1')->name('locations.search');
 Route::get('/locations/reverse', [ListingController::class, 'reverseLocation'])->middleware('throttle:10,1')->name('locations.reverse');
@@ -57,6 +58,7 @@ Route::get('/listings/create', [ListingController::class, 'create'])->middleware
 Route::post('/listings', [ListingController::class, 'store'])->middleware(['auth', 'active'])->name('listings.store');
 Route::get('/listings/media', [ListingController::class, 'media'])->middleware(['auth', 'active'])->name('listings.media.index');
 Route::get('/stores', [StorefrontController::class, 'index'])->name('storefront.index');
+Route::get('/stores/search/suggestions', [StorefrontController::class, 'directorySuggestions'])->middleware('throttle:60,1')->name('storefront.directory.suggestions');
 Route::get('/store/{sellerStore:slug}/search/suggestions', [StorefrontController::class, 'searchSuggestions'])->middleware('throttle:60,1')->name('storefront.search.suggestions');
 Route::get('/store/{sellerStore:slug}/models', [StorefrontController::class, 'models'])->middleware('throttle:60,1')->name('storefront.models');
 Route::get('/store/{sellerStore:slug}/models/{phoneModel}/attributes', [StorefrontController::class, 'modelAttributes'])->middleware('throttle:60,1')->name('storefront.models.attributes');

@@ -182,6 +182,58 @@ class ListingController extends Controller
         ));
     }
 
+    public function smartSearchAttributes(Request $request, PhoneModel $phoneModel, ListingFilterOptionService $filterOptions): JsonResponse
+    {
+        abort_unless($phoneModel->is_active, 404);
+
+        $attributes = Attribute::query()
+            ->where('is_active', true)
+            ->visibleForModel($phoneModel->id)
+            ->with([
+                'optionRestrictions',
+                'modelAttributes' => fn ($query) => $query->where('phone_model_id', $phoneModel->id),
+            ])
+            ->get();
+        $scope = Listing::query()
+            ->approved()
+            ->where('phone_model_id', $phoneModel->id)
+            ->where(function (Builder $query): void {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->when($request->input('active_only', '1') !== '0', fn (Builder $query) => $query->where('is_user_disabled', false));
+        $payload = collect($filterOptions->payload(
+            $attributes,
+            $scope,
+            (array) $request->input('filters', []),
+            true,
+            $phoneModel->id,
+        ));
+        $payloadById = $payload->keyBy('id');
+        $configuredSteps = $phoneModel->brand()->first()?->wizardSteps()->with('attribute')->get() ?? collect();
+        $orderedIds = $configuredSteps
+            ->where('step_type', 'attribute')
+            ->map(fn ($step): int => (int) $step->attribute_id)
+            ->filter(fn (int $attributeId): bool => $payloadById->has($attributeId))
+            ->unique()
+            ->values();
+        $hasConfiguredSteps = $configuredSteps->isNotEmpty();
+
+        if (! $hasConfiguredSteps) {
+            $orderedIds = $phoneModel->attributes()
+                ->where('attributes.is_active', true)
+                ->orderBy('model_attributes.sort_order')
+                ->orderBy('attributes.sort_order')
+                ->pluck('attributes.id');
+        }
+
+        $ordered = $orderedIds->map(fn (int $attributeId) => $payloadById->get($attributeId))->filter();
+        $remaining = $hasConfiguredSteps
+            ? collect()
+            : $payload->reject(fn (array $attribute): bool => $orderedIds->contains((int) $attribute['id']));
+
+        return response()->json($ordered->merge($remaining)->values());
+    }
+
     public function models(Request $request)
     {
         $likes = $this->searchLikes((string) $request->input('q'));

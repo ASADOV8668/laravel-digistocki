@@ -82,16 +82,6 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('DOMContentLoaded', syncPublicThemeControls);
 
-document.addEventListener('click', (event) => {
-    const link = event.target.closest('[data-listing-view-link]');
-    if (!link) return;
-
-    const view = link.dataset.view;
-    if (!['list', 'grid'].includes(view)) return;
-
-    document.cookie = `listing_view=${view}; Max-Age=${60 * 60 * 24 * 365}; Path=/; SameSite=Lax`;
-});
-
 const initListingCarouselGestures = () => {
     document.querySelectorAll('[data-listing-carousel]').forEach((carousel) => {
         if (carousel.dataset.gestureReady === 'true') return;
@@ -257,10 +247,13 @@ const initOtpAutofill = () => {
 
 window.addEventListener('DOMContentLoaded', initOtpAutofill);
 
-window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '/listings/models', initialLocation = {}, initialProvinces = [], popularCities = []) => ({
+window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '/listings/models', initialLocation = {}, initialProvinces = [], popularCities = [], catalogSearch = true, suggestionMode = 'catalog', smartSearch = false) => ({
     citiesEndpoint,
     suggestionsEndpoint,
     attributesEndpoint,
+    catalogSearch,
+    suggestionMode,
+    smartSearch,
     locationSearchEndpoint: '/locations/search',
     provinceId: initialLocation?.province_id ? String(initialLocation.province_id) : '',
     cityId: initialLocation?.city_ids?.[0] ? String(initialLocation.city_ids[0]) : '',
@@ -283,12 +276,13 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     selectedBrandId: '',
     selectedModelId: '',
     selectedModelLabel: '',
-    suggestions: { brands: [], models: [] },
+    suggestions: { brands: [], models: [], items: [] },
     attributes: [],
     filters: {},
     attributesLoading: false,
     attributesController: null,
     quickStep: 'storage',
+    quickStageIndex: 0,
     loading: false,
     open: false,
     searchTimer: null,
@@ -506,12 +500,28 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         clearTimeout(this.searchTimer);
         const query = this.query.trim();
         this.searchQuery = query;
+
+        if (!this.catalogSearch) {
+            if (query.length < 2) {
+                this.requestController?.abort();
+                this.requestController = null;
+                this.loading = false;
+                this.suggestions = { items: [] };
+                this.open = false;
+                return;
+            }
+
+            this.searchTimer = setTimeout(() => this.fetchSuggestions(query), 250);
+            return;
+        }
+
         this.selectedBrandId = '';
         this.selectedModelId = '';
         this.selectedModelLabel = '';
         this.attributes = [];
         this.filters = {};
         this.quickStep = 'storage';
+        this.quickStageIndex = 0;
 
         if (query.length < 2) {
             this.requestController?.abort();
@@ -538,15 +548,106 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
                 signal: controller.signal,
             });
             if (!response.ok) throw new Error('Search request failed');
-            this.suggestions = await response.json();
+            const payload = await response.json();
+            if (this.requestController !== controller) return;
+            if (this.catalogSearch) {
+                const unique = (items) => [...new Map((Array.isArray(items) ? items : []).map((item) => [item.id, item])).values()];
+                this.suggestions = {
+                    brands: unique(payload.brands),
+                    models: unique(payload.models),
+                };
+            } else {
+                const unique = [...new Map((Array.isArray(payload.suggestions) ? payload.suggestions : []).map((item) => [item.id, item])).values()];
+                this.suggestions = { items: unique };
+            }
         } catch (error) {
-            if (error.name !== 'AbortError') this.suggestions = { brands: [], models: [] };
+            if (error.name !== 'AbortError') this.suggestions = this.catalogSearch ? { brands: [], models: [] } : { items: [] };
         } finally {
             if (this.requestController === controller) {
                 this.requestController = null;
                 this.loading = false;
             }
         }
+    },
+
+    fillSuggestion(suggestion) {
+        clearTimeout(this.searchTimer);
+        this.requestController?.abort();
+        this.requestController = null;
+        this.loading = false;
+        this.query = suggestion.label || '';
+        this.searchQuery = this.query;
+        this.suggestions = this.catalogSearch ? { brands: [], models: [] } : { items: [] };
+        this.open = false;
+    },
+
+    async completeCatalogSuggestion(suggestion) {
+        if (!this.catalogSearch) {
+            this.fillSuggestion(suggestion);
+            return;
+        }
+
+        const type = suggestion?.type || (suggestion?.brand_id ? 'model' : '');
+
+        if (type === 'brand') {
+            await this.selectBrand(suggestion);
+            return;
+        }
+
+        if (type === 'model') {
+            await this.selectModel(suggestion);
+            return;
+        }
+
+        if (suggestion?.type === 'attribute' && suggestion.attribute) {
+            this.selectQuickAttribute(suggestion.attribute, suggestion.value ?? '');
+        }
+    },
+
+    completeCatalogSearch(suggestion) {
+        if (!this.catalogSearch) {
+            this.selectSuggestion(suggestion);
+            return;
+        }
+
+        clearTimeout(this.searchTimer);
+        this.requestController?.abort();
+        this.requestController = null;
+        this.loading = false;
+        this.suggestions = { brands: [], models: [] };
+
+        const type = suggestion?.type || (suggestion?.brand_id ? 'model' : '');
+
+        if (type === 'brand') {
+            this.selectedBrandId = suggestion.id;
+            this.selectedModelId = '';
+            this.selectedModelLabel = '';
+            this.attributes = [];
+            this.filters = {};
+            this.query = suggestion.label || '';
+        } else if (type === 'model') {
+            this.selectedBrandId = suggestion.brand_id || '';
+            this.selectedModelId = suggestion.id || '';
+            this.selectedModelLabel = suggestion.label || '';
+            this.query = suggestion.label || '';
+        } else if (suggestion?.type === 'attribute' && suggestion.attribute) {
+            this.filters[suggestion.attribute.id] = suggestion.value ?? '';
+            this.query = this.buildQuickQuery();
+        }
+
+        this.searchQuery = this.query;
+        this.open = false;
+        const form = this.$root.querySelector('form');
+        this.$nextTick(() => form?.requestSubmit());
+    },
+
+    completeCatalogAttribute(attribute, value) {
+        this.completeCatalogSearch({ type: 'attribute', attribute, value });
+    },
+
+    selectSuggestion(suggestion) {
+        this.fillSuggestion(suggestion);
+        this.$root.querySelector('form')?.requestSubmit();
     },
 
     async selectBrand(brand) {
@@ -556,6 +657,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.attributes = [];
         this.filters = {};
         this.quickStep = 'storage';
+        this.quickStageIndex = 0;
         this.query = brand.label;
         this.searchQuery = brand.label;
         this.loading = true;
@@ -581,6 +683,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.searchQuery = model.label;
         this.filters = {};
         this.quickStep = 'storage';
+        this.quickStageIndex = 0;
         this.open = true;
         await this.loadAttributes();
     },
@@ -603,12 +706,14 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         });
 
         try {
-            const response = await fetch(`${this.attributesEndpoint}/${this.selectedModelId}/attributes?${params.toString()}`, {
+            const attributesPath = this.smartSearch ? 'smart-search-attributes' : 'attributes';
+            const response = await fetch(`${this.attributesEndpoint}/${this.selectedModelId}/${attributesPath}?${params.toString()}`, {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 signal: controller.signal,
             });
             if (!response.ok) throw new Error('Attribute request failed');
             this.attributes = await response.json();
+            this.syncQuickStage();
         } catch (error) {
             if (error.name !== 'AbortError') this.attributes = [];
         } finally {
@@ -620,13 +725,33 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     },
 
     attributeOptions(attribute) {
+        if (this.smartSearch && Array.isArray(attribute.options) && attribute.options.length) {
+            return attribute.options;
+        }
+
         return Array.isArray(attribute.values)
             ? attribute.values
             : (Array.isArray(attribute.options) ? attribute.options : []);
     },
 
     quickAttributes() {
-        return this.attributes.filter((attribute) => ['storage', 'color'].includes(attribute.slug));
+        return this.attributes.filter((attribute) => Array.isArray(attribute.options) && attribute.options.length);
+    },
+
+    currentQuickAttribute() {
+        return this.quickAttributes()[this.quickStageIndex] || null;
+    },
+
+    syncQuickStage() {
+        const stages = this.quickAttributes();
+        if (!stages.length) {
+            this.quickStep = 'done';
+            this.quickStageIndex = 0;
+            return;
+        }
+
+        this.quickStageIndex = Math.min(this.quickStageIndex, stages.length);
+        this.quickStep = this.quickStageIndex >= stages.length ? 'done' : (stages[this.quickStageIndex].slug || `stage-${this.quickStageIndex}`);
     },
 
     quickAttribute(slug) {
@@ -638,18 +763,40 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         return attribute ? this.attributeOptions(attribute) : [];
     },
 
+    quickOptionsForAttribute(attribute) {
+        return attribute ? this.attributeOptions(attribute) : [];
+    },
+
+    quickOptionLabel(attribute, value) {
+        return String(value);
+    },
+
+    buildQuickQuery() {
+        const parts = [this.selectedModelLabel];
+        this.quickAttributes().forEach((attribute) => {
+            const value = this.filters[attribute.id];
+            if (value !== undefined && value !== null && value !== '') {
+                parts.push(`${value}${attribute.unit ? ` ${attribute.unit}` : ''}`);
+            }
+        });
+
+        return parts.filter(Boolean).join(' · ');
+    },
+
     selectQuickAttribute(attribute, value) {
         this.filters[attribute.id] = value;
-        if (attribute.slug === 'storage') {
-            this.quickStep = 'color';
-            this.query = `${this.selectedModelLabel} · ${value}${attribute.unit ? ` ${attribute.unit}` : ''}`;
+        const stages = this.quickAttributes();
+        const currentIndex = stages.findIndex((stage) => stage.id === attribute.id);
+        this.quickStageIndex = currentIndex >= 0 ? currentIndex + 1 : this.quickStageIndex;
+        this.query = this.buildQuickQuery();
+        this.syncQuickStage();
+
+        if (this.quickStep !== 'done') {
             this.loadAttributes();
             this.open = true;
             return;
         }
 
-        this.quickStep = 'done';
-        this.query = `${this.selectedModelLabel}${this.filters[this.quickAttribute('storage')?.id] ? ` · ${this.filters[this.quickAttribute('storage').id]} GB` : ''} · ${value}`;
         this.open = false;
     },
 
@@ -662,6 +809,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.attributes = [];
         this.filters = {};
         this.quickStep = 'storage';
+        this.quickStageIndex = 0;
         this.open = false;
     },
 

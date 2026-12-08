@@ -1,8 +1,8 @@
-<x-admin-layout title="مرحله‌ساز برند">
+<x-admin-layout title="مرحله‌ساز جستجوی هوشمند">
     <x-slot name="header">
         <div>
-            <h2 class="text-xl font-black text-slate-900">مرحله‌ساز {{ $brand->name }}</h2>
-            <p class="mt-1 text-xs text-slate-400">ترتیب و نوع نمایش مراحل فرم ثبت آگهی این برند را تعیین کنید.</p>
+            <h2 class="text-xl font-black text-slate-900">مرحله‌ساز جستجوی هوشمند {{ $brand->name }}</h2>
+            <p class="mt-1 text-xs text-slate-400">ترتیب پیشنهاد حافظه، پارت‌نامبر، رنگ و سایر ویژگی‌های این برند را تعیین کنید.</p>
         </div>
     </x-slot>
     <section class="space-y-6">
@@ -10,7 +10,7 @@
         @php($steps = $hasCustomSteps ? $brand->wizardSteps : $defaultSteps)
         <x-admin.feedback />
         <div class="rounded-2xl border border-accent/20 bg-accent/5 p-4 text-xs leading-7 text-slate-600">
-            مرحله‌ها بعد از انتخاب برند به‌صورت خودکار و با یک کلیک نمایش داده می‌شوند. برای گزینه‌های زیاد، حالت Swiper حرکت افقی فعال می‌شود.
+            این مرحله‌ساز، هم ترتیب فرم ثبت آگهی و هم پیشنهادهای مرحله‌ای جستجوی هوشمند را کنترل می‌کند. پس از انتخاب مدل، گزینه‌های هر ویژگی از همین ترتیب نمایش داده می‌شوند؛ برای گزینه‌های زیاد، حالت Swiper حرکت افقی فعال می‌شود.
             @if (!$hasCustomSteps)
                 <span class="font-black text-accent">این فهرست، مسیر پیش‌فرض فعال برای این برند است.</span>
                 <form method="POST" action="{{ route('admin.brands.wizard-steps.materialize', $brand) }}" class="mt-3" onsubmit="return confirm('مراحل پیش‌فرض به مراحل قابل ویرایش تبدیل شوند؟')">

@@ -28,12 +28,11 @@
             <x-flowbite-alert type="success">{{ session('status') }}</x-flowbite-alert>
             @endif
             @php
-                $favoritesListingView = request()->input('view', request()->cookie('listing_view', 'list'));
-                $favoritesListingView = in_array($favoritesListingView, ['list', 'grid'], true) ? $favoritesListingView : 'list';
+                $favoritesListingView = 'list';
             @endphp
             @if ($favorites->count())
                 <div data-listing-items
-                    class="{{ $favoritesListingView === 'list' ? 'space-y-3' : 'grid grid-cols-2 gap-4' }}">
+                    class="-mx-2 space-y-2 sm:mx-0 sm:space-y-3">
                     @foreach ($favorites as $favorite)
                         <x-listing-card :listing="$favorite->listing" />
                     @endforeach
