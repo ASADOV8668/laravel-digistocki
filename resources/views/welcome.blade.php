@@ -162,22 +162,26 @@
         </div>
 
         <div>
-            <div class="mb-3 flex items-center justify-between">
-                <div>
-                    <h2 class="text-lg font-black text-neutral">دسته‌های محبوب</h2>
-                    <p class="mt-1 text-xs text-slate-400">سریع‌تر به مدل موردنظرت برس</p>
-                </div><a href="{{ route('listings.index') }}" class="text-xs font-bold text-primary">مشاهده همه</a>
-            </div>
-            <div class="grid grid-cols-3 gap-3">
+            <div data-drag-scroll class="flex cursor-grab select-none snap-x snap-mandatory gap-3 overflow-x-auto pb-2 scrollbar-thin">
                 @foreach ($popularBrands as $brand)
-                    <a href="{{ route('listings.index', ['brand_id' => $brand->id]) }}"
-                        class="group rounded-lg border border-slate-200 bg-white p-3 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                        <div class="mx-auto mb-2 h-16 w-16 overflow-hidden rounded-xl bg-white transition group-hover:scale-105">
-                            <img src="{{ $brand->featuredImageUrl() }}" alt="{{ $brand->name }}" loading="lazy"
-                                class="h-full w-full object-contain">
+                    @if ($brand->is_active)
+                        <a href="{{ route('listings.index', ['brand_id' => $brand->id]) }}"
+                            class="group w-28 shrink-0 snap-start rounded-lg border border-slate-200 bg-white p-3 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                            <div class="mx-auto mb-2 h-11 w-11 overflow-hidden rounded-xl bg-white transition group-hover:scale-105">
+                                <img src="{{ $brand->featuredImageUrl() }}" alt="{{ $brand->name }}" loading="lazy"
+                                    class="h-full w-full object-contain">
+                            </div>
+                            <span class="text-xs font-black text-neutral">{{ $brand->name }}</span>
+                        </a>
+                    @else
+                        <div aria-disabled="true" class="w-28 shrink-0 snap-start cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 p-3 text-center opacity-60 grayscale">
+                            <div class="mx-auto mb-2 h-11 w-11 overflow-hidden rounded-xl bg-white">
+                                <img src="{{ $brand->featuredImageUrl() }}" alt="{{ $brand->name }}" loading="lazy"
+                                    class="h-full w-full object-contain">
+                            </div>
+                            <span class="text-xs font-black text-slate-700">{{ $brand->name }}</span>
                         </div>
-                        <span class="text-xs font-black text-neutral">{{ $brand->name }}</span>
-                    </a>
+                    @endif
                 @endforeach
             </div>
         </div>
@@ -201,19 +205,6 @@
                 </section>
             @endif
         @endforeach
-        @if ($activeStores->isNotEmpty())
-            <section class="space-y-3">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-lg font-black text-neutral">فروشگاه‌های فعال</h2>
-                    <a href="{{ route('storefront.index') }}" class="text-xs font-bold text-primary">همهٔ فروشگاه‌ها</a>
-                </div>
-                <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    @foreach ($activeStores as $store)
-                        <a href="{{ route('storefront.show', $store) }}" class="truncate rounded-lg border border-slate-200 bg-white p-3 text-sm font-bold dark:border-slate-700 dark:bg-slate-900">{{ $store->name }}</a>
-                    @endforeach
-                </div>
-            </section>
-        @endif
         <div>
             <div class="mb-3 flex items-center justify-between">
                 <div>

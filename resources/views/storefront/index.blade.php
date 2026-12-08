@@ -1,14 +1,4 @@
 <x-app-layout title="فروشگاه‌ها">
-    <x-slot name="header">
-        <div class="flex items-center gap-3"><span
-                class="flex h-11 w-11 items-center justify-center rounded-lg bg-primary-50 text-primary"><x-heroicon-o-building-storefront
-                    class="h-6 w-6" /></span>
-            <div>
-                <p class="text-xs font-bold text-primary">فروشندگان دیجی استوکی</p>
-                <h1 class="mt-1 text-xl font-black text-neutral">فروشگاه‌ها</h1>
-            </div>
-        </div>
-    </x-slot>
     <section class="space-y-5 px-4 py-6">
         <x-public-search-bar action="{{ route('storefront.index') }}" search-input-id="storefront-search"
             :location-preference="$locationPreference" :provinces="$provinces" :popular-cities="$popularCities" />

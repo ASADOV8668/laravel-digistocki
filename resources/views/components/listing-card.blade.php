@@ -31,8 +31,7 @@
             ];
         })
         ->filter(fn($item) => filled($item['name']) && filled($item['value']));
-    $colorAttribute = $allCardAttributes->firstWhere('slug', 'color');
-    $cardAttributes = collect(['registration_status'])
+    $cardAttributes = collect(['color', 'registration_status'])
         ->map(fn ($slug) => $allCardAttributes->firstWhere('slug', $slug))
         ->filter();
     if (!$cardAttributes->contains('slug', 'registration_status') && ($registered = $allCardAttributes->firstWhere('slug', 'registered'))) {
@@ -67,15 +66,8 @@
     </div>
     <div class="{{ $isList ? 'w-[60%] basis-[60%] flex-none' : 'min-w-0 flex-1' }}">
     <a href="{{ route('listings.show', $listing) }}" class="block {{ $isList ? 'p-1.5 sm:p-2' : 'p-2.5' }}">
-        <div dir="{{ $isEnglishTitle ? 'ltr' : 'rtl' }}" class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-2 items-end gap-x-1">
-            <h3 class="col-start-1 row-span-2 min-w-0 line-clamp-2 {{ $isList ? 'min-h-9 text-[13px] leading-5' : 'min-h-10 text-sm leading-5' }} {{ $isEnglishTitle ? 'text-left' : 'text-right' }} font-black text-neutral">{{ $listing->title }}</h3>
-            @if ($colorAttribute)
-                <span class="col-start-2 row-start-2 inline-flex min-w-0 items-center gap-1 truncate text-[10px] text-slate-500">
-                    <span class="h-3 w-3 shrink-0 rounded-full border border-slate-300"
-                        @if ($colorAttribute['color']) style="background-color: {{ $colorAttribute['color'] }}" @else style="background-color: rgb(148 163 184 / .8)" @endif></span>
-                    <span class="truncate">رنگ: {{ $colorAttribute['value'] }}</span>
-                </span>
-            @endif
+        <div dir="{{ $isEnglishTitle ? 'ltr' : 'rtl' }}" class="min-w-0">
+            <h3 class="min-w-0 line-clamp-2 {{ $isList ? 'min-h-9 text-[13px] leading-5' : 'min-h-10 text-sm leading-5' }} {{ $isEnglishTitle ? 'text-left' : 'text-right' }} font-black text-neutral">{{ $listing->title }}</h3>
         </div>
         @if ($cardAttributes->isNotEmpty())
             <div dir="{{ $isEnglishTitle ? 'ltr' : 'rtl' }}" class="mt-1 flex flex-col gap-y-0.5 text-slate-500">

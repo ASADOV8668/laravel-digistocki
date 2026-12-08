@@ -5,7 +5,6 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Models\Listing;
-use App\Models\SellerStore;
 use App\Services\SystemOptions;
 use App\Support\LocationPreference;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,18 +51,13 @@ class HomeController extends Controller
                 ->where('price_changed_at', '>=', now()->subDays(7))
                 ->where(fn ($query) => $query->whereNull('previous_price')->orWhereColumn('price', '>=', 'previous_price'))
                 ->latest('price_changed_at')->limit(4)->get(),
-            'activeStores' => SellerStore::query()->where('approval_status', 'approved')->where('is_enabled', true)
-                ->where('is_admin_disabled', false)->whereHas('user.listings', fn (Builder $query) => $this->locationQuery($query->published(), $location))
-                ->latest('updated_at')->limit(4)->get(),
             'provinces' => Province::query()->orderBy('name')->get(['id', 'name']),
             'popularCities' => $this->popularCities(),
             'locationPreference' => $locationPreference,
             'popularBrands' => Brand::query()
-                ->where('is_active', true)
-                ->whereIn('name_en', ['Apple', 'Samsung', 'Xiaomi'])
-                ->get()
-                ->sortBy(fn (Brand $brand): int => array_search($brand->name_en, ['Apple', 'Samsung', 'Xiaomi'], true))
-                ->values(),
+                ->orderByDesc('is_active')
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 

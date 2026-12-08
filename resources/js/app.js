@@ -2350,5 +2350,65 @@ window.initInfiniteListingFeeds = (root = document) => {
     });
 };
 
+window.initHorizontalDragScroll = (root = document) => {
+    root.querySelectorAll('[data-drag-scroll]').forEach((scroller) => {
+        if (scroller.dataset.dragScrollReady === 'true') return;
+
+        let dragging = false;
+        let dragged = false;
+        let startX = 0;
+        let startScrollLeft = 0;
+        let pointerId = null;
+
+        scroller.addEventListener('pointerdown', (event) => {
+            if (event.pointerType !== 'mouse' || event.button !== 0) return;
+
+            dragging = true;
+            dragged = false;
+            pointerId = event.pointerId;
+            startX = event.clientX;
+            startScrollLeft = scroller.scrollLeft;
+            scroller.classList.remove('cursor-grab');
+            scroller.classList.add('cursor-grabbing');
+            scroller.setPointerCapture?.(pointerId);
+        });
+
+        scroller.addEventListener('pointermove', (event) => {
+            if (!dragging || event.pointerId !== pointerId) return;
+
+            const distance = event.clientX - startX;
+            if (Math.abs(distance) < 4) return;
+
+            dragged = true;
+            scroller.scrollLeft = startScrollLeft - distance;
+            event.preventDefault();
+        });
+
+        const stopDragging = (event) => {
+            if (!dragging || (event.pointerId !== undefined && event.pointerId !== pointerId)) return;
+
+            dragging = false;
+            scroller.classList.remove('cursor-grabbing');
+            scroller.classList.add('cursor-grab');
+            if (dragged) scroller.dataset.dragged = 'true';
+            scroller.releasePointerCapture?.(pointerId);
+            pointerId = null;
+        };
+
+        scroller.addEventListener('pointerup', stopDragging);
+        scroller.addEventListener('pointercancel', stopDragging);
+        scroller.addEventListener('click', (event) => {
+            if (scroller.dataset.dragged !== 'true') return;
+
+            event.preventDefault();
+            event.stopPropagation();
+            delete scroller.dataset.dragged;
+        }, true);
+
+        scroller.dataset.dragScrollReady = 'true';
+    });
+};
+
 Alpine.start();
 window.initInfiniteListingFeeds();
+window.initHorizontalDragScroll();
