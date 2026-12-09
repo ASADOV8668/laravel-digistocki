@@ -46,11 +46,10 @@
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <link rel="stylesheet" href="{{ asset('css/public-desktop-layout.css') }}?v=2" media="(min-width: 1024px)">
 </head>
 
-<body class="bg-slate-50 font-sans text-brandtext antialiased dark:bg-slate-950 dark:text-slate-100">
-    <div class="mobile-shell relative pb-24 dark:bg-slate-950">
+<body class="public-viewport font-sans text-brandtext antialiased">
+    <div class="public-shell mobile-shell relative pb-24 dark:bg-slate-950">
         <div x-data="networkStatus()" x-init="init()" x-cloak x-show="!online" x-transition
             class="fixed inset-x-4 top-3 z-[60] mx-auto flex max-w-md items-center gap-3 rounded-lg border border-warning/30 bg-warning-50 px-4 py-3 text-sm font-bold text-amber-900 shadow-lg"
             role="status" aria-live="polite">
