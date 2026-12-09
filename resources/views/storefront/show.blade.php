@@ -174,7 +174,7 @@
             <button type="button" data-drawer-target="storefront-filters" data-drawer-show="storefront-filters"
                 data-drawer-placement="left" @click="filtersOpen = true" :aria-expanded="filtersOpen.toString()"
                 aria-controls="storefront-filters" aria-label="باز کردن فیلترهای فروشگاه"
-                class="fixed bottom-24 left-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-xl shadow-primary/30 transition hover:bg-primary-600 focus:outline-none focus:ring-4 focus:ring-primary/30 md:bottom-8 md:left-8">
+                class="storefront-filters-toggle fixed bottom-24 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-xl shadow-primary/30 transition hover:bg-primary-600 focus:outline-none focus:ring-4 focus:ring-primary/30 md:bottom-8">
                 <x-heroicon-o-adjustments-horizontal class="h-6 w-6" />
                 <span x-show="activeFilterCount()" x-cloak
                     class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-neutral px-1 text-[10px] font-black text-white"
