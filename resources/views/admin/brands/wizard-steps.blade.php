@@ -36,8 +36,16 @@
                     <option value="buttons">دکمه‌ای</option>
                     <option value="swiper">Swiper افقی</option>
                 </select>
+                <select name="parent_step_id" class="w-full rounded-xl border-slate-200 text-sm">
+                    <option value="">بدون مرحلهٔ والد؛ مستقل</option>
+                    @foreach ($steps as $parent)<option value="{{ $parent->id ?? '' }}">{{ $parent->attribute?->name ?: ($parent->step_type === 'model' ? 'مدل' : 'سری') }}</option>@endforeach
+                </select>
+                <select name="next_action" required class="w-full rounded-xl border-slate-200 text-sm"><option value="continue">فلش، مرحلهٔ بعد را باز کند</option><option value="complete">فلش، جستجو را کامل کند</option></select>
                 <input name="sort_order" type="number" min="1" value="1" required placeholder="اولویت مرحله" class="w-full rounded-xl border-slate-200 text-sm">
+                <input name="priority" type="number" min="0" value="0" placeholder="اولویت نمایش" class="w-full rounded-xl border-slate-200 text-sm">
                 <label class="flex items-center gap-2 text-xs font-bold text-slate-600"><input type="checkbox" name="is_required" value="1" checked> مرحله الزامی باشد</label>
+                <label class="flex items-center gap-2 text-xs font-bold text-slate-600"><input type="checkbox" name="is_independent" value="1"> مرحله مستقل باشد</label>
+                <label class="flex items-center gap-2 text-xs font-bold text-slate-600"><input type="checkbox" name="is_active" value="1" checked> پیشنهاد فعال باشد</label>
                 <button class="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white hover:bg-accent">افزودن مرحله</button>
             </form>
             <div class="admin-card overflow-hidden">
@@ -74,9 +82,13 @@
                             @if ($hasCustomSteps)
                                 <form method="POST" action="{{ route('admin.brands.wizard-steps.update', [$brand, $step]) }}" class="mt-3 flex flex-wrap items-center gap-2">
                                     @csrf @method('PATCH')
-                                    <input name="sort_order" type="number" min="1" value="{{ $step->sort_order }}" class="w-24 rounded-lg border-slate-200 text-xs">
+                                    <input name="sort_order" type="number" min="1" value="{{ $step->sort_order }}" class="w-20 rounded-lg border-slate-200 text-xs">
+                                    <input name="priority" type="number" min="0" value="{{ $step->priority ?? 0 }}" class="w-20 rounded-lg border-slate-200 text-xs" title="اولویت نمایش">
                                     <select name="display_type" class="rounded-lg border-slate-200 text-xs"><option value="buttons" @selected($step->display_type === 'buttons')>دکمه‌ای</option><option value="swiper" @selected($step->display_type === 'swiper')>Swiper</option></select>
+                                    <select name="next_action" class="rounded-lg border-slate-200 text-xs"><option value="continue" @selected(($step->next_action ?? 'continue') === 'continue')>ادامهٔ مرحله</option><option value="complete" @selected(($step->next_action ?? 'continue') === 'complete')>تکمیل جستجو</option></select>
                                     <label class="flex items-center gap-1 text-xs"><input type="checkbox" name="is_required" value="1" @checked($step->is_required)> الزامی</label>
+                                    <label class="flex items-center gap-1 text-xs"><input type="checkbox" name="is_independent" value="1" @checked($step->is_independent ?? false)> مستقل</label>
+                                    <label class="flex items-center gap-1 text-xs"><input type="checkbox" name="is_active" value="1" @checked($step->is_active ?? true)> فعال</label>
                                     <button class="rounded-lg bg-accent px-3 py-2 text-xs font-bold text-white">به‌روزرسانی</button>
                                 </form>
                             @else

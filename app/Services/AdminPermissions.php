@@ -15,6 +15,7 @@ class AdminPermissions
         'listing-imports' => 'ایمپورت آگهی',
         'listings' => 'آگهی‌ها',
         'catalog' => 'کاتالوگ و ویژگی‌ها',
+        'search' => 'مدیریت جستجو',
     ];
 
     private const LANDING_ROUTES = [
@@ -26,6 +27,7 @@ class AdminPermissions
         'media' => 'admin.media.index',
         'listing-imports' => 'admin.listing-imports.index',
         'catalog' => 'admin.brands.index',
+        'search' => 'admin.search.index',
     ];
 
     public function __construct(private SystemOptions $options) {}
@@ -90,6 +92,13 @@ class AdminPermissions
 
         $area = explode('.', $route)[1] ?? '';
 
-        return in_array($area, ['brands', 'phone-models', 'phone-series', 'attributes'], true) ? 'catalog' : $area;
+        if (in_array($area, ['brands', 'phone-models', 'phone-series', 'attributes'], true)) {
+            return 'catalog';
+        }
+        if (in_array($area, ['search'], true)) {
+            return 'search';
+        }
+
+        return $area;
     }
 }

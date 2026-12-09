@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Notifications\PendingStorefrontNotification;
 use App\Services\ImageService;
 use App\Services\ListingFilterOptionService;
+use App\Services\SearchSuggestionRanker;
+use App\Services\SearchQueryExpander;
 use App\Services\SystemOptions;
 use App\Support\PersianDate;
 use App\Support\PersianSearch;
@@ -39,7 +41,7 @@ class StorefrontController extends Controller
         $randomBindings = $randomOrder === 'RAND(?)' ? [$randomSeed] : [];
         $location = LocationPreference::resolve($request);
         $cityIds = collect($location['city_ids']);
-        $searchLikes = PersianSearch::catalogLikes((string) $request->input('q'));
+        $searchLikes = $this->searchLikes((string) $request->input('q'));
 
         $stores = SellerStore::query()
             ->with(['province', 'city'])
@@ -73,9 +75,11 @@ class StorefrontController extends Controller
 
     public function directorySuggestions(Request $request): JsonResponse
     {
-        $likes = PersianSearch::catalogLikes((string) $request->input('q'));
+        $rawTerm = (string) $request->input('q');
+        $likes = $this->searchLikes($rawTerm);
+        $correction = PersianSearch::correction($rawTerm);
         if ($likes === []) {
-            return response()->json(['suggestions' => []]);
+            return response()->json(['correction' => $correction, 'suggestions' => []]);
         }
 
         $stores = SellerStore::query()
@@ -97,6 +101,7 @@ class StorefrontController extends Controller
             ->get();
 
         return response()->json([
+            'correction' => $correction,
             'suggestions' => $stores->map(fn (SellerStore $store): array => [
                 'id' => $store->id,
                 'label' => $store->name,
@@ -178,7 +183,7 @@ class StorefrontController extends Controller
             ->get();
 
         $search = trim((string) $request->input('q'));
-        $searchLikes = PersianSearch::catalogLikes($search);
+        $searchLikes = $this->searchLikes($search);
         $query = (clone $storeScope)
             ->when($selectedBrandId, fn (Builder $query) => $query->where('brand_id', $selectedBrandId))
             ->when($selectedModel, fn (Builder $query) => $query->where('phone_model_id', $selectedModel->id))
@@ -261,12 +266,14 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function searchSuggestions(Request $request, SellerStore $sellerStore): JsonResponse
+    public function searchSuggestions(Request $request, SellerStore $sellerStore, SearchSuggestionRanker $ranker): JsonResponse
     {
         abort_unless($sellerStore->isPubliclyEnabled(), 404);
-        $likes = PersianSearch::catalogLikes((string) $request->input('q'));
+        $rawTerm = trim((string) $request->input('q'));
+        $likes = $this->searchLikes($rawTerm);
+        $correction = PersianSearch::correction($rawTerm);
         if ($likes === []) {
-            return response()->json(['brands' => [], 'models' => []]);
+            return response()->json(['correction' => $correction, 'brands' => [], 'models' => []]);
         }
 
         $activeOnly = $request->input('active_only', '1') !== '0';
@@ -279,7 +286,10 @@ class StorefrontController extends Controller
                     $query->orWhere('name', 'like', $like)->orWhere('name_en', 'like', $like);
                 }
             })
-            ->orderBy('name')->limit(6)->get();
+            ->withCount(['listings as listing_count' => fn (Builder $listing) => $this->applyStoreListingScope($listing, $sellerStore, $activeOnly)])
+            ->withSum(['listings as popularity_views' => fn (Builder $listing) => $this->applyStoreListingScope($listing, $sellerStore, $activeOnly)], 'views_count')
+            ->withMax(['listings as latest_listing_at' => fn (Builder $listing) => $this->applyStoreListingScope($listing, $sellerStore, $activeOnly)], 'published_at')
+            ->limit(50)->get();
         $models = PhoneModel::query()
             ->where('is_active', true)->with('brand')
             ->whereIn('id', (clone $scope)->select('phone_model_id'))
@@ -288,18 +298,45 @@ class StorefrontController extends Controller
                     $query->orWhere('name', 'like', $like)->orWhere('name_fa', 'like', $like)->orWhere('name_en', 'like', $like);
                 }
             })
-            ->orderBy('name_fa')->limit(12)->get();
+            ->withCount(['listings as listing_count' => fn (Builder $listing) => $this->applyStoreListingScope($listing, $sellerStore, $activeOnly)])
+            ->withSum(['listings as popularity_views' => fn (Builder $listing) => $this->applyStoreListingScope($listing, $sellerStore, $activeOnly)], 'views_count')
+            ->withMax(['listings as latest_listing_at' => fn (Builder $listing) => $this->applyStoreListingScope($listing, $sellerStore, $activeOnly)], 'published_at')
+            ->limit(50)->get();
+
+        $brandSuggestions = $ranker->rank($brands->map(fn (Brand $brand) => [
+            'id' => $brand->id,
+            'label' => $brand->name,
+            'secondary' => $brand->name_en,
+            'type' => 'brand',
+            'count' => (int) $brand->listing_count,
+            'popularity_views' => (int) ($brand->popularity_views ?? 0),
+            'latest_listing_at' => $brand->latest_listing_at,
+            'is_active' => (bool) $brand->is_active,
+        ]), $rawTerm)->take(6)->values();
+        $modelSuggestions = $ranker->rank($models->map(fn (PhoneModel $model) => [
+            'id' => $model->id,
+            'brand_id' => $model->brand_id,
+            'label' => $model->name_fa ?: $model->name,
+            'secondary' => $model->name_en ?: $model->name,
+            'brand' => $model->brand?->name,
+            'type' => 'model',
+            'count' => (int) $model->listing_count,
+            'popularity_views' => (int) ($model->popularity_views ?? 0),
+            'latest_listing_at' => $model->latest_listing_at,
+            'is_active' => (bool) $model->is_active,
+        ]), $rawTerm)->take(12)->values();
 
         return response()->json([
-            'brands' => $brands->map(fn (Brand $brand) => ['id' => $brand->id, 'label' => $brand->name, 'secondary' => $brand->name_en, 'type' => 'brand'])->values(),
-            'models' => $models->map(fn (PhoneModel $model) => ['id' => $model->id, 'brand_id' => $model->brand_id, 'label' => $model->name_fa ?: $model->name, 'secondary' => $model->name_en ?: $model->name, 'brand' => $model->brand?->name, 'type' => 'model'])->values(),
+            'correction' => $correction,
+            'brands' => $brandSuggestions,
+            'models' => $modelSuggestions,
         ]);
     }
 
     public function models(Request $request, SellerStore $sellerStore): JsonResponse
     {
         abort_unless($sellerStore->isPubliclyEnabled(), 404);
-        $likes = PersianSearch::catalogLikes((string) $request->input('q'));
+        $likes = $this->searchLikes((string) $request->input('q'));
         $activeOnly = $request->input('active_only', '1') !== '0';
         $models = PhoneModel::query()
             ->where('is_active', true)->with('brand')
@@ -344,9 +381,23 @@ class StorefrontController extends Controller
         ));
     }
 
+    private function searchLikes(string $term): array
+    {
+        return collect(app(SearchQueryExpander::class)->expand($term))
+            ->flatMap(fn (string $expanded): array => PersianSearch::catalogLikes($expanded))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     private function storeListingQuery(SellerStore $store, bool $activeOnly = true): Builder
     {
-        return Listing::query()
+        return $this->applyStoreListingScope(Listing::query(), $store, $activeOnly);
+    }
+
+    private function applyStoreListingScope(Builder $query, SellerStore $store, bool $activeOnly = true): Builder
+    {
+        return $query
             ->approved()
             ->where('user_id', $store->user_id)
             ->where(function (Builder $query): void {

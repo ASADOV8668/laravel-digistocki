@@ -8,7 +8,81 @@ final class PersianSearch
 {
     public static function catalogLikes(string $term): array
     {
-        $aliases = [
+        $aliases = self::catalogAliases();
+        $normalized = self::normalize($term);
+        $corrected = self::correct($normalized);
+        $compactNormalized = self::compact($corrected);
+        $words = preg_split('/[\s]+/u', $corrected, -1, PREG_SPLIT_NO_EMPTY);
+        $numeric = implode(' ', array_map(fn ($word) => is_numeric($aliases[$word] ?? null) ? $aliases[$word] : $word, $words));
+        $english = implode(' ', array_map(fn ($word) => $aliases[$word] ?? $word, $words));
+        $compact = str_replace('Pro Plus', 'Pro+', $english);
+        $compactEnglish = self::compact($english);
+        $aliasEnglish = $aliases[$compactNormalized] ?? null;
+
+        return array_values(array_unique([
+            ...array_slice(self::likes($english), 0, 48),
+            ...array_slice(self::likes($compact), 0, 48),
+            ...array_slice(self::likes($compactEnglish), 0, 48),
+            ...($aliasEnglish ? self::likes($aliasEnglish) : []),
+            ...array_slice(self::likes($corrected), 0, 48),
+            ...array_slice(self::likes($term), 0, 96),
+            ...array_slice(self::likes($numeric), 0, 48),
+            ...array_slice(self::likes(PersianNumber::digits($numeric)), 0, 48),
+        ]));
+    }
+
+    public static function correction(string $term): ?string
+    {
+        $normalized = self::normalize($term);
+        $corrected = self::correct($normalized);
+
+        return $corrected !== $normalized ? $corrected : null;
+    }
+
+    public static function compact(string $term): string
+    {
+        return preg_replace('/[\s\-_]+/u', '', self::normalize($term)) ?: self::normalize($term);
+    }
+
+    public static function compactLike(string $like): string
+    {
+        return str_replace([' ', '-', '_', "\u{200C}", "\u{200D}"], '', $like);
+    }
+
+    private static function correct(string $term): string
+    {
+        $typos = [
+            'iphon' => 'iphone',
+            'iphne' => 'iphone',
+            'ipone' => 'iphone',
+            'samsong' => 'samsung',
+            'samsun' => 'samsung',
+            'سامسونگگ' => 'سامسونگ',
+        ];
+
+        return collect(preg_split('/\s+/u', $term, -1, PREG_SPLIT_NO_EMPTY))
+            ->map(function (string $word) use ($typos): string {
+                if (isset($typos[$word])) {
+                    return $typos[$word];
+                }
+
+                foreach ($typos as $wrong => $right) {
+                    if (! str_starts_with($word, $right)
+                        && str_starts_with($word, $wrong)
+                        && preg_match('/\d+$/u', substr($word, strlen($wrong)))) {
+                        return $right.substr($word, strlen($wrong));
+                    }
+                }
+
+                return $word;
+            })
+            ->implode(' ');
+    }
+
+    /** @return array<string, string> */
+    private static function catalogAliases(): array
+    {
+        return [
             'ده' => '10', 'یازده' => '11', 'دوازده' => '12', 'سیزده' => '13', 'چهارده' => '14',
             'پانزده' => '15', 'شانزده' => '16', 'هفده' => '17', 'هجده' => '18', 'نوزده' => '19',
             'پرو' => 'Pro', 'مکس' => 'Max', 'پلاس' => 'Plus', 'مینی' => 'mini', 'اولترا' => 'Ultra',
@@ -19,24 +93,6 @@ final class PersianSearch
             'حافظهداخلی' => 'storage', 'سلامتباتری' => 'battery_health',
             'وضعیتریجستری' => 'registration_status', 'پارتنامبر' => 'part_number',
         ];
-        $normalized = self::normalize($term);
-        $compactNormalized = preg_replace('/[\s\-_]+/u', '', $normalized) ?: $normalized;
-        $words = preg_split('/[\s]+/u', $normalized, -1, PREG_SPLIT_NO_EMPTY);
-        $numeric = implode(' ', array_map(fn ($word) => is_numeric($aliases[$word] ?? null) ? $aliases[$word] : $word, $words));
-        $english = implode(' ', array_map(fn ($word) => $aliases[$word] ?? $word, $words));
-        $compact = str_replace('Pro Plus', 'Pro+', $english);
-        $compactEnglish = preg_replace('/[\s\-_]+/u', '', $english) ?: $english;
-        $aliasEnglish = $aliases[$compactNormalized] ?? null;
-
-        return array_values(array_unique([
-            ...array_slice(self::likes($english), 0, 48),
-            ...array_slice(self::likes($compact), 0, 48),
-            ...array_slice(self::likes($compactEnglish), 0, 48),
-            ...($aliasEnglish ? self::likes($aliasEnglish) : []),
-            ...array_slice(self::likes($term), 0, 96),
-            ...array_slice(self::likes($numeric), 0, 48),
-            ...array_slice(self::likes(PersianNumber::digits($numeric)), 0, 48),
-        ]));
     }
 
     public static function filterCatalog(Builder $query, string $term, array $columns): Builder

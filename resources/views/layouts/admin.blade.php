@@ -140,6 +140,15 @@
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.attributes.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">ویژگی‌های محصول</span>
                     </a>
+                    @if (auth()->user()->canAccessAdminArea('search'))
+                        <a href="{{ route('admin.search.index') }}" title="مدیریت جستجو"
+                            class="menu-item group {{ request()->routeIs('admin.search.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
+                            :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <x-heroicon-o-magnifying-glass
+                                class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.search.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
+                            <span x-show="!sidebarCollapsed">مدیریت جستجو</span>
+                        </a>
+                    @endif
 
                     <p x-show="!sidebarCollapsed"
                         class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">سیستم

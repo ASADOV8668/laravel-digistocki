@@ -38,6 +38,7 @@ class SystemOptions
         'storefront_listings_per_page' => '100',
         'listings_pagination_type' => 'pagination',
         'chat_archive_days' => '120',
+        'search_wizard_enabled' => '1',
     ];
 
     private ?Collection $values = null;
@@ -202,6 +203,11 @@ class SystemOptions
     public function chatArchiveDays(): int
     {
         return min(3650, max(1, (int) $this->get('chat_archive_days', 120)));
+    }
+
+    public function searchWizardEnabled(): bool
+    {
+        return $this->bool('search_wizard_enabled');
     }
 
     public function pageTitle(?string $page = null): string

@@ -57,7 +57,10 @@ class NaturalListingSearch
             $remaining = '';
         }
 
-        return $remaining === '' ? $filters : null;
+        // A model-only query should use the catalog search path. This keeps
+        // `iphone13` and `iphone 13` equivalent and still reserves the
+        // natural-search parser for queries that include real attributes.
+        return $remaining === '' && count($filters) > 1 ? $filters : null;
     }
 
     public function apply(Builder $query, array $criteria): Builder

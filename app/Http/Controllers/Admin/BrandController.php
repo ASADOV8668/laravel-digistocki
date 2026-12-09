@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -180,13 +181,20 @@ class BrandController extends Controller
         }
 
         foreach ($this->defaultWizardSteps($brand) as $step) {
-            $brand->wizardSteps()->create([
+            $data = [
                 'step_type' => $step->step_type,
                 'attribute_id' => $step->attribute?->id,
                 'display_type' => $step->display_type,
                 'is_required' => $step->is_required,
+                'priority' => $step->sort_order,
                 'sort_order' => $step->sort_order,
-            ]);
+            ];
+            if ($this->extendedWizardSchemaReady()) {
+                $data += ['is_active' => true, 'is_independent' => false, 'next_action' => 'continue'];
+            } else {
+                unset($data['priority']);
+            }
+            $brand->wizardSteps()->create($data);
         }
 
         return back()->with('status', 'مراحل پیش‌فرض به مراحل اختصاصی تبدیل شدند و اکنون قابل جابه‌جایی و حذف هستند.');
@@ -263,6 +271,11 @@ class BrandController extends Controller
             'attribute_id' => ['nullable', 'integer', 'exists:attributes,id'],
             'display_type' => ['required', 'in:buttons,swiper'],
             'is_required' => ['nullable', 'boolean'],
+            'is_active' => ['nullable', 'boolean'],
+            'is_independent' => ['nullable', 'boolean'],
+            'parent_step_id' => ['nullable', 'integer', 'exists:brand_listing_wizard_steps,id'],
+            'next_action' => ['nullable', 'in:continue,complete'],
+            'priority' => ['nullable', 'integer', 'min:0', 'max:999'],
             'sort_order' => ['required', 'integer', 'min:1', 'max:999'],
         ], [
             'sort_order.required' => 'اولویت مرحله را وارد کنید.',
@@ -276,14 +289,30 @@ class BrandController extends Controller
             $validated['attribute_id'] = null;
         }
 
+        if (! empty($validated['parent_step_id'])) {
+            $parent = BrandListingWizardStep::query()->whereKey($validated['parent_step_id'])->firstOrFail();
+            abort_unless($parent->brand_id === $brand->id, 422);
+        }
+
         if ($validated['step_type'] === 'attribute' && BrandListingWizardStep::query()->where('brand_id', $brand->id)->where('step_type', 'attribute')->where('attribute_id', $validated['attribute_id'])->exists()) {
             return back()->withInput()->withErrors(['attribute_id' => 'این ویژگی قبلاً در مرحله‌ساز برند اضافه شده است.']);
         }
 
-        $brand->wizardSteps()->create([
+        $data = [
             ...$validated,
             'is_required' => (bool) ($validated['is_required'] ?? true),
-        ]);
+            'priority' => (int) ($validated['priority'] ?? $validated['sort_order']),
+        ];
+        if ($this->extendedWizardSchemaReady()) {
+            $data += [
+                'is_active' => (bool) ($validated['is_active'] ?? true),
+                'is_independent' => (bool) ($validated['is_independent'] ?? false),
+                'next_action' => $validated['next_action'] ?? 'continue',
+            ];
+        } else {
+            unset($data['is_active'], $data['is_independent'], $data['parent_step_id'], $data['next_action'], $data['priority']);
+        }
+        $brand->wizardSteps()->create($data);
 
         return back()->with('status', 'مرحله به مرحله‌ساز برند اضافه شد.');
     }
@@ -294,12 +323,32 @@ class BrandController extends Controller
         $validated = $request->validate([
             'display_type' => ['required', 'in:buttons,swiper'],
             'is_required' => ['nullable', 'boolean'],
+            'is_active' => ['nullable', 'boolean'],
+            'is_independent' => ['nullable', 'boolean'],
+            'parent_step_id' => ['nullable', 'integer', 'exists:brand_listing_wizard_steps,id'],
+            'next_action' => ['nullable', 'in:continue,complete'],
+            'priority' => ['nullable', 'integer', 'min:0', 'max:999'],
             'sort_order' => ['required', 'integer', 'min:1', 'max:999'],
         ]);
-        $wizardStep->update([
+        if (! empty($validated['parent_step_id'])) {
+            $parent = BrandListingWizardStep::query()->whereKey($validated['parent_step_id'])->firstOrFail();
+            abort_unless($parent->brand_id === $brand->id && $parent->id !== $wizardStep->id, 422);
+        }
+        $data = [
             ...$validated,
             'is_required' => (bool) ($validated['is_required'] ?? false),
-        ]);
+        ];
+        if ($this->extendedWizardSchemaReady()) {
+            $data += [
+                'is_active' => array_key_exists('is_active', $validated) ? (bool) $validated['is_active'] : (bool) ($wizardStep->is_active ?? true),
+                'is_independent' => array_key_exists('is_independent', $validated) ? (bool) $validated['is_independent'] : (bool) ($wizardStep->is_independent ?? false),
+                'priority' => (int) ($validated['priority'] ?? ($wizardStep->priority ?? $validated['sort_order'])),
+                'next_action' => $validated['next_action'] ?? ($wizardStep->next_action ?? 'continue'),
+            ];
+        } else {
+            unset($data['is_active'], $data['is_independent'], $data['parent_step_id'], $data['next_action'], $data['priority']);
+        }
+        $wizardStep->update($data);
 
         return back()->with('status', 'مرحله به‌روزرسانی شد.');
     }
@@ -345,5 +394,10 @@ class BrandController extends Controller
         }
 
         return $slug;
+    }
+
+    private function extendedWizardSchemaReady(): bool
+    {
+        return Schema::hasColumn('brand_listing_wizard_steps', 'is_active');
     }
 }

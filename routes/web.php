@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\PhoneModelController as AdminPhoneModelController
 use App\Http\Controllers\Admin\PhoneSeriesController as AdminPhoneSeriesController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SearchManagementController;
 use App\Http\Controllers\Admin\StorefrontController as AdminStorefrontController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\BaleWebhookController;
@@ -122,6 +123,16 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::put('/users/roles/{department}', [\App\Http\Controllers\Admin\AdminRoleController::class, 'update'])->name('admin.roles.update');
     Route::get('/priority-modules', [\App\Http\Controllers\Admin\PriorityModuleController::class, 'edit'])->name('admin.priority-modules.edit');
     Route::put('/priority-modules', [\App\Http\Controllers\Admin\PriorityModuleController::class, 'update'])->name('admin.priority-modules.update');
+    Route::get('/search', [SearchManagementController::class, 'index'])->name('admin.search.index');
+    Route::patch('/search/settings', [SearchManagementController::class, 'updateSettings'])->name('admin.search.settings.update');
+    Route::post('/search/aliases', [SearchManagementController::class, 'storeAlias'])->name('admin.search.aliases.store');
+    Route::patch('/search/aliases/{alias}', [SearchManagementController::class, 'updateAlias'])->name('admin.search.aliases.update');
+    Route::delete('/search/aliases/{alias}', [SearchManagementController::class, 'destroyAlias'])->name('admin.search.aliases.destroy');
+    Route::post('/search/synonyms', [SearchManagementController::class, 'storeSynonym'])->name('admin.search.synonyms.store');
+    Route::patch('/search/synonyms/{synonym}', [SearchManagementController::class, 'updateSynonym'])->name('admin.search.synonyms.update');
+    Route::delete('/search/synonyms/{synonym}', [SearchManagementController::class, 'destroySynonym'])->name('admin.search.synonyms.destroy');
+    Route::post('/search/constraints', [SearchManagementController::class, 'storeConstraint'])->name('admin.search.constraints.store');
+    Route::delete('/search/constraints/{constraint}', [SearchManagementController::class, 'destroyConstraint'])->name('admin.search.constraints.destroy');
     Route::view('/finance', 'admin.finance.index')->name('admin.finance.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':finance');
     Route::get('/finance/orders', [\App\Http\Controllers\Admin\ListingPackageOrderController::class, 'index'])->name('admin.finance.orders.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':finance');
     Route::post('/finance/orders', [\App\Http\Controllers\Admin\ListingPackageOrderController::class, 'store'])->name('admin.finance.orders.store')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':finance');

@@ -80,6 +80,18 @@ class PhaseFiftyTwoSearchNormalizationTest extends TestCase
         $response->assertJsonMissing(['label' => $expiredModel->name_fa]);
     }
 
+    public function test_suggestions_correct_typos_match_compact_terms_and_include_listing_counts(): void
+    {
+        $response = $this->getJson(route('listings.search.suggestions', ['q' => 'iphon13']))
+            ->assertOk()
+            ->assertJsonPath('correction', 'iphone13');
+
+        $model = collect($response->json('models'))->firstWhere('secondary', 'iPhone 13 Pro');
+
+        $this->assertNotNull($model);
+        $this->assertSame(1, $model['count']);
+    }
+
     private function createVisibleCatalogListings(): void
     {
         $seller = User::factory()->create();

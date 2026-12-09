@@ -276,7 +276,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     selectedBrandId: '',
     selectedModelId: '',
     selectedModelLabel: '',
-    suggestions: { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [], items: [] },
+    suggestions: { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [], items: [], correction: null },
     attributes: [],
     filters: {},
     attributesLoading: false,
@@ -354,6 +354,59 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     updateQueryDirection(value = this.query) {
         const firstStrongCharacter = String(value || '').match(/[A-Za-z\u0600-\u06FF]/)?.[0] || '';
         this.queryDirection = /[A-Za-z]/.test(firstStrongCharacter) ? 'ltr' : 'rtl';
+    },
+
+    escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>'"]/g, (character) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;',
+        }[character]));
+    },
+
+    normalizeHighlightTerm(value) {
+        return String(value || '')
+            .replace(/[۰-۹]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))
+            .replace(/[يى]/g, 'ی').replace(/ك/g, 'ک')
+            .replace(/[\u200c\u200d]/g, ' ')
+            .replace(/\s+/g, ' ').trim().toLocaleLowerCase('fa');
+    },
+
+    highlightSuggestion(value) {
+        const text = this.escapeHtml(value);
+        const sourceTerms = [this.query, this.suggestions?.correction]
+            .filter((term) => String(term || '').trim().length >= 2)
+            .flatMap((term) => {
+                const normalized = this.normalizeHighlightTerm(term);
+                const separated = normalized
+                    .replace(/([a-z\u0600-\u06ff])(\d)/gi, '$1 $2')
+                    .replace(/(\d)([a-z\u0600-\u06ff])/gi, '$1 $2');
+                return [normalized, separated];
+            });
+        const patterns = [...new Set(sourceTerms)]
+            .map((term) => term.split(/[\s\-_]+/u).filter(Boolean).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\-_]*'))
+            .filter(Boolean)
+            .sort((a, b) => b.length - a.length);
+
+        if (!patterns.length) return text;
+
+        return text.replace(new RegExp(`(${patterns.join('|')})`, 'giu'), '<mark class="rounded bg-primary/15 px-0.5 text-primary">$1</mark>');
+    },
+
+    formatSuggestionCount(count) {
+        const value = Number(count);
+        return Number.isFinite(value) && value > 0 ? `${value.toLocaleString('fa-IR')} آگهی` : '';
+    },
+
+    applyCorrection() {
+        const correction = String(this.suggestions?.correction || '').trim();
+        if (!correction) return;
+        this.query = correction;
+        this.searchQuery = correction;
+        this.selectedBrandId = '';
+        this.selectedModelId = '';
+        this.selectedModelLabel = '';
+        this.filters = {};
+        this.updateQueryDirection(correction);
+        this.search();
     },
 
     persistRecentSearch(label = this.query, form = null) {
@@ -680,13 +733,14 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
                     series: [],
                     attributes: unique(payload.attributes),
                     models: family ? [] : unique(payload.models),
+                    correction: payload.correction || null,
                 };
             } else {
                 const unique = [...new Map((Array.isArray(payload.suggestions) ? payload.suggestions : []).map((item) => [item.id, item])).values()];
-                this.suggestions = { items: unique };
+                this.suggestions = { items: unique, correction: payload.correction || null };
             }
         } catch (error) {
-            if (error.name !== 'AbortError') this.suggestions = this.catalogSearch ? { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [] } : { items: [] };
+            if (error.name !== 'AbortError') this.suggestions = this.catalogSearch ? { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [], correction: null } : { items: [], correction: null };
         } finally {
             if (this.requestController === controller) {
                 this.requestController = null;

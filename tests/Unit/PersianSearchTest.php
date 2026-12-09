@@ -27,4 +27,18 @@ class PersianSearchTest extends TestCase
         $this->assertSame('ایفون 13', PersianSearch::normalize('آیفون ۱۳'));
         $this->assertContains('%آیفون 13%', PersianSearch::likes('آیفون ۱۳'));
     }
+
+    public function test_common_typos_are_corrected_before_catalog_matching(): void
+    {
+        $this->assertSame('iphone', PersianSearch::correction('iphon'));
+        $this->assertSame('iphone13', PersianSearch::correction('iphon13'));
+        $this->assertSame('سامسونگ', PersianSearch::correction('سامسونگگ'));
+        $this->assertContains('%samsung%', PersianSearch::catalogLikes('samsong'));
+    }
+
+    public function test_compact_likes_remove_separators_for_space_insensitive_matching(): void
+    {
+        $this->assertSame('%iphone13%', PersianSearch::compactLike('%iphone 13%'));
+        $this->assertSame('%iphone13%', PersianSearch::compactLike('%iphone-13%'));
+    }
 }

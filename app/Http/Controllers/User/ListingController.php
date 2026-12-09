@@ -24,6 +24,8 @@ use App\Services\ListingRules;
 use App\Services\LocationResolver;
 use App\Services\NaturalListingSearch;
 use App\Services\NotificationReadService;
+use App\Services\SearchSuggestionRanker;
+use App\Services\SearchQueryExpander;
 use App\Services\SystemOptions;
 use App\Support\ListingTitle;
 use App\Support\LocationPreference;
@@ -36,6 +38,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -61,11 +64,8 @@ class ListingController extends Controller
             ->published()
             ->with(['brand', 'phoneModel', 'primaryImage', 'images', 'attributeValues.attribute'])
             ->where(function (Builder $query) use ($likes) {
-                $query->where(function (Builder $title) use ($likes) {
-                    foreach ($likes as $like) {
-                        $title->orWhere('title', 'like', $like);
-                    }
-                })->orWhereHas('brand', fn (Builder $brand) => $this->whereAnyLike($brand, ['name', 'name_en'], $likes))
+                $query->where(fn (Builder $title) => $this->whereAnyLike($title, ['title'], $likes))
+                    ->orWhereHas('brand', fn (Builder $brand) => $this->whereAnyLike($brand, ['name', 'name_en'], $likes))
                     ->orWhereHas('phoneModel', fn (Builder $model) => $this->whereAnyLike($model, ['name', 'name_fa', 'name_en'], $likes));
             })
             ->latest('published_at')
@@ -81,36 +81,51 @@ class ListingController extends Controller
         ])->values());
     }
 
-    public function searchSuggestions(Request $request)
+    public function searchSuggestions(Request $request, SearchSuggestionRanker $ranker)
     {
         $rawTerm = trim((string) $request->input('q'));
         $term = $this->normalizeSearchTerm($rawTerm);
+        $correction = PersianSearch::correction($rawTerm);
 
         if (mb_strlen($term) < 2) {
-            return response()->json(['brands' => [], 'models' => []]);
+            return response()->json(['correction' => $correction, 'brands' => [], 'models' => []]);
         }
 
         $likes = $this->searchLikes($rawTerm);
+        $location = LocationPreference::resolve($request);
+        $visibleListingIds = fn () => (clone LocationPreference::apply(Listing::query()->published(), $location))->select('id');
         $brands = Brand::query()
             ->where('is_active', true)
+            ->whereHas('listings', fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location))
             ->where(fn (Builder $query) => $this->whereAnyLike($query, ['name', 'name_en'], $likes))
-            ->orderBy('name')
-            ->limit(6)
+            ->withCount(['listings as listing_count' => fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location)])
+            ->withCount(['listings as global_count' => fn (Builder $listing) => $listing->published()])
+            ->withSum(['listings as popularity_views' => fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location)], 'views_count')
+            ->withMax(['listings as latest_listing_at' => fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location)], 'published_at')
+            ->limit(50)
             ->get();
 
         $models = PhoneModel::query()
             ->where('is_active', true)
             ->with('brand')
-            ->where(fn (Builder $query) => $this->whereAnyLike($query, ['name', 'name_fa', 'name_en'], $likes))
-            ->orderBy('name_fa')
-            ->limit(12)
+            ->whereHas('listings', fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location))
+            ->where(function (Builder $query) use ($likes): void {
+                $this->whereAnyLike($query, ['name', 'name_fa', 'name_en'], $likes);
+                $query->orWhereHas('brand', fn (Builder $brand) => $this->whereAnyLike($brand, ['name', 'name_en'], $likes));
+            })
+            ->withCount(['listings as listing_count' => fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location)])
+            ->withCount(['listings as global_count' => fn (Builder $listing) => $listing->published()])
+            ->withSum(['listings as popularity_views' => fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location)], 'views_count')
+            ->withMax(['listings as latest_listing_at' => fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location)], 'published_at')
+            ->limit(50)
             ->get();
 
         $attributes = Attribute::query()
             ->where('is_active', true)
+            ->whereHas('listingValues', fn (Builder $value) => $value->whereIn('listing_id', $visibleListingIds()))
             ->where(fn (Builder $query) => $this->whereAnyLike($query, ['name', 'slug'], $likes))
-            ->orderBy('sort_order')
-            ->limit(8)
+            ->withCount(['listingValues as listing_count' => fn (Builder $value) => $value->whereIn('listing_id', $visibleListingIds())])
+            ->limit(50)
             ->get();
 
         // Keep the iPhone family search progressive: "iph"/"iphone" first
@@ -120,7 +135,12 @@ class ListingController extends Controller
         $iphoneFamily = null;
         $series = collect();
         if ($isIphoneFamilySearch) {
-            $apple = Brand::query()->where('is_active', true)->where('name_en', 'Apple')->first();
+            $apple = Brand::query()
+                ->where('is_active', true)
+                ->where('name_en', 'Apple')
+                ->whereHas('listings', fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location))
+                ->withCount(['listings as listing_count' => fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location)])
+                ->first();
             if ($apple) {
                 $iphoneFamily = [
                     'id' => $apple->id,
@@ -128,49 +148,76 @@ class ListingController extends Controller
                     'label' => 'iPhone',
                     'secondary' => $apple->name,
                     'type' => 'family',
+                    'count' => (int) $apple->listing_count,
                 ];
                 $series = PhoneSeries::query()
                     ->where('brand_id', $apple->id)
                     ->where('is_active', true)
-                    ->whereHas('phoneModels', fn (Builder $query) => $query->where('is_active', true))
+                    ->whereHas('phoneModels', function (Builder $query) use ($location): void {
+                        $query->where('is_active', true)
+                            ->whereHas('listings', fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location));
+                    })
+                    ->with(['phoneModels' => function ($query) use ($location): void {
+                        $query->where('is_active', true)
+                            ->whereHas('listings', fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location))
+                            ->withCount(['listings as listing_count' => fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location)]);
+                    }])
                     ->get()
-                    ->sortBy(fn (PhoneSeries $item): array => [
-                        preg_match('/^\d+$/', (string) $item->name) ? 0 : 1,
-                        preg_match('/^\d+$/', (string) $item->name) ? (int) $item->name : 999,
-                        (string) $item->name,
-                    ]);
+                    ->values();
             }
         }
 
+        $brandSuggestions = $ranker->rank($brands->map(fn (Brand $brand) => [
+            'id' => $brand->id,
+            'label' => $brand->name,
+            'secondary' => $brand->name_en,
+            'type' => 'brand',
+            'count' => (int) $brand->listing_count,
+            'global_count' => (int) $brand->global_count,
+            'popularity_views' => (int) ($brand->popularity_views ?? 0),
+            'latest_listing_at' => $brand->latest_listing_at,
+            'is_active' => (bool) $brand->is_active,
+        ]), $rawTerm)->take(6)->values();
+        $attributeSuggestions = $ranker->rank($attributes->map(fn (Attribute $attribute) => [
+            'id' => $attribute->id,
+            'label' => $attribute->name,
+            'secondary' => $attribute->slug,
+            'type' => 'attribute',
+            'count' => (int) $attribute->listing_count,
+            'global_count' => (int) $attribute->listing_count,
+            'is_active' => (bool) $attribute->is_active,
+        ]), $rawTerm)->take(8)->values();
+        $modelSuggestions = $ranker->rank($models->map(fn (PhoneModel $model) => [
+            'id' => $model->id,
+            'brand_id' => $model->brand_id,
+            'label' => $model->name_fa ?: $model->name,
+            'secondary' => $model->name_en ?: $model->name,
+            'brand' => $model->brand?->name,
+            'type' => 'model',
+            'count' => (int) $model->listing_count,
+            'global_count' => (int) $model->global_count,
+            'popularity_views' => (int) ($model->popularity_views ?? 0),
+            'latest_listing_at' => $model->latest_listing_at,
+            'is_active' => (bool) $model->is_active,
+        ]), $rawTerm)->take(12)->values();
+        $seriesSuggestions = $ranker->rank($series->map(fn (PhoneSeries $item) => [
+            'id' => $item->id,
+            'brand_id' => $item->brand_id,
+            'label' => 'iPhone '.$item->name,
+            'secondary' => $item->name_en ?: $item->name,
+            'type' => 'series',
+            'count' => (int) $item->phoneModels->sum('listing_count'),
+            'global_count' => (int) $item->phoneModels->sum('listing_count'),
+            'is_active' => (bool) $item->is_active,
+        ]), $rawTerm)->values();
+
         return response()->json([
             'family' => $iphoneFamily,
-            'series' => $series->map(fn (PhoneSeries $item) => [
-                'id' => $item->id,
-                'brand_id' => $item->brand_id,
-                'label' => 'iPhone '.$item->name,
-                'secondary' => $item->name_en ?: $item->name,
-                'type' => 'series',
-            ])->values(),
-            'brands' => $brands->map(fn (Brand $brand) => [
-                'id' => $brand->id,
-                'label' => $brand->name,
-                'secondary' => $brand->name_en,
-                'type' => 'brand',
-            ])->values(),
-            'attributes' => $attributes->map(fn (Attribute $attribute) => [
-                'id' => $attribute->id,
-                'label' => $attribute->name,
-                'secondary' => $attribute->slug,
-                'type' => 'attribute',
-            ])->values(),
-            'models' => $models->map(fn (PhoneModel $model) => [
-                'id' => $model->id,
-                'brand_id' => $model->brand_id,
-                'label' => $model->name_fa ?: $model->name,
-                'secondary' => $model->name_en ?: $model->name,
-                'brand' => $model->brand?->name,
-                'type' => 'model',
-            ])->values(),
+            'series' => $seriesSuggestions,
+            'brands' => $brandSuggestions,
+            'attributes' => $attributeSuggestions,
+            'models' => $modelSuggestions,
+            'correction' => $correction,
         ]);
     }
 
@@ -219,7 +266,7 @@ class ListingController extends Controller
         ));
     }
 
-    public function smartSearchAttributes(Request $request, PhoneModel $phoneModel, ListingFilterOptionService $filterOptions): JsonResponse
+    public function smartSearchAttributes(Request $request, PhoneModel $phoneModel, ListingFilterOptionService $filterOptions, SystemOptions $options): JsonResponse
     {
         abort_unless($phoneModel->is_active, 404);
 
@@ -246,7 +293,20 @@ class ListingController extends Controller
             $phoneModel->id,
         ));
         $payloadById = $payload->keyBy('id');
-        $configuredSteps = $phoneModel->brand()->first()?->wizardSteps()->with('attribute')->get() ?? collect();
+        $extendedWizardSchemaReady = Schema::hasColumn('brand_listing_wizard_steps', 'is_active');
+        $configuredSteps = collect();
+        if ($options->searchWizardEnabled()) {
+            $wizardQuery = $phoneModel->brand()->first()?->wizardSteps();
+            if ($wizardQuery) {
+                $configuredSteps = $extendedWizardSchemaReady
+                    ? $wizardQuery->where('is_active', true)->with(['attribute', 'outgoingConstraints.targetStep.attribute'])->orderBy('priority')->orderBy('sort_order')->get()
+                    : $wizardQuery->with('attribute')->orderBy('sort_order')->get();
+            }
+        }
+        if ($extendedWizardSchemaReady && Schema::hasTable('search_step_constraints')) {
+            $payload = $this->applySearchStepConstraints($payload, $configuredSteps, (array) $request->input('filters', []));
+        }
+        $payloadById = $payload->keyBy('id');
         $orderedIds = $configuredSteps
             ->where('step_type', 'attribute')
             ->map(fn ($step): int => (int) $step->attribute_id)
@@ -349,7 +409,13 @@ class ListingController extends Controller
         $requiredByModel = $model?->attributes()->pluck('model_attributes.is_required', 'attributes.id') ?? collect();
         $requiredIds = $attributes->filter(fn (Attribute $attribute): bool => (bool) $requiredByModel->get($attribute->id, $attribute->is_required))->keys()->all();
 
-        $steps = $brand->wizardSteps()->with('attribute')->get();
+        $extendedWizardSchemaReady = Schema::hasColumn('brand_listing_wizard_steps', 'is_active');
+        $steps = $brand->wizardSteps();
+        if ($extendedWizardSchemaReady) {
+            $steps = $steps->where('is_active', true)->with('attribute')->orderBy('priority')->orderBy('sort_order')->get();
+        } else {
+            $steps = $steps->with('attribute')->orderBy('sort_order')->get();
+        }
         if ($steps->isEmpty()) {
             $steps = collect();
             if ($series->isNotEmpty()) {
@@ -413,6 +479,10 @@ class ListingController extends Controller
 
                 return [
                     'type' => $step->step_type,
+                    'independent' => (bool) ($step->is_independent ?? false),
+                    'parent_step_id' => $step->parent_step_id ?? null,
+                    'next_action' => $step->next_action ?? 'continue',
+                    'priority' => (int) ($step->priority ?? $step->sort_order ?? 0),
                     // RAM and battery health are compact horizontal choosers in the
                     // fast listing flow, regardless of their generic admin setting.
                     'display_type' => in_array($step->attribute?->slug, ['battery_health', 'ram'], true)
@@ -430,6 +500,40 @@ class ListingController extends Controller
                 ];
             })->values(),
         ]);
+    }
+
+    private function applySearchStepConstraints($payload, $steps, array $filters)
+    {
+        return $payload->map(function (array $attribute) use ($steps, $filters): array {
+            foreach ($steps as $sourceStep) {
+                $sourceAttributeId = (int) ($sourceStep->attribute_id ?? $sourceStep->attribute?->id);
+                $selectedValues = array_values(array_filter(array_map('strval', (array) ($filters[$sourceAttributeId] ?? [])), fn (string $value): bool => $value !== ''));
+                if ($sourceAttributeId < 1 || $selectedValues === []) {
+                    continue;
+                }
+
+                foreach ($sourceStep->outgoingConstraints as $constraint) {
+                    if (! $constraint->is_active || ($constraint->source_value !== null && ! in_array((string) $constraint->source_value, $selectedValues, true))) {
+                        continue;
+                    }
+                    $targetAttributeId = (int) ($constraint->targetStep?->attribute_id ?? $constraint->targetStep?->attribute?->id);
+                    if ($targetAttributeId !== (int) ($attribute['id'] ?? 0) || ! array_key_exists('values', $attribute)) {
+                        continue;
+                    }
+
+                    $values = array_map('strval', (array) $attribute['values']);
+                    if (is_array($constraint->allowed_values) && $constraint->allowed_values !== []) {
+                        $values = array_values(array_intersect($values, array_map('strval', $constraint->allowed_values)));
+                    }
+                    if (is_array($constraint->blocked_values) && $constraint->blocked_values !== []) {
+                        $values = array_values(array_diff($values, array_map('strval', $constraint->blocked_values)));
+                    }
+                    $attribute['values'] = $values;
+                }
+            }
+
+            return $attribute;
+        });
     }
 
     public function cities(Province $province)
@@ -580,11 +684,8 @@ class ListingController extends Controller
         $query->when($request->integer('max_price'), fn (Builder $query, int $price) => $query->where('price', '<=', $price));
         $query->when($searchLikes !== [], function (Builder $query) use ($searchLikes) {
             $query->where(function (Builder $query) use ($searchLikes) {
-                $query->where(function (Builder $title) use ($searchLikes) {
-                    foreach ($searchLikes as $like) {
-                        $title->orWhere('title', 'like', $like);
-                    }
-                })->orWhereHas('brand', fn (Builder $brand) => $this->whereAnyLike($brand, ['name', 'name_en'], $searchLikes))
+                $query->where(fn (Builder $title) => $this->whereAnyLike($title, ['title'], $searchLikes))
+                    ->orWhereHas('brand', fn (Builder $brand) => $this->whereAnyLike($brand, ['name', 'name_en'], $searchLikes))
                     ->orWhereHas('phoneModel', fn (Builder $model) => $this->whereAnyLike($model, ['name', 'name_fa', 'name_en'], $searchLikes));
             });
         });
@@ -1382,15 +1483,30 @@ class ListingController extends Controller
     /** @return array<int, string> */
     private function searchLikes(string $term): array
     {
-        return PersianSearch::catalogLikes($term);
+        return collect(app(SearchQueryExpander::class)->expand($term))
+            ->flatMap(fn (string $expanded): array => PersianSearch::catalogLikes($expanded))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function applyVisibleListingScope(Builder $query, array $location): Builder
+    {
+        return LocationPreference::apply($query->published(), $location);
     }
 
     private function whereAnyLike(Builder $query, array $columns, array $likes): Builder
     {
         return $query->where(function (Builder $query) use ($columns, $likes) {
             foreach ($columns as $column) {
+                $wrappedColumn = $query->getQuery()->getGrammar()->wrap($query->getModel()->qualifyColumn($column));
+
                 foreach ($likes as $like) {
                     $query->orWhere($column, 'like', $like);
+
+                    $compactLike = PersianSearch::compactLike($like);
+                    $compactColumn = "REPLACE(REPLACE(REPLACE(REPLACE({$wrappedColumn}, ' ', ''), '-', ''), '_', ''), '‌', '')";
+                    $query->orWhereRaw("{$compactColumn} LIKE ?", [$compactLike]);
                 }
             }
         });
