@@ -309,7 +309,157 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     openSearchMode() {
         this.searchMode = true;
         this.open = true;
-        this.$nextTick(() => this.$root.querySelector('input[type="search"]')?.focus());
+        this.refocusSearchInput();
+    },
+
+    searchInput() {
+        return this.$root?.querySelector('input[type="search"]');
+    },
+
+    refocusSearchInput() {
+        this.$nextTick(() => {
+            const input = this.searchInput();
+            if (!input) return;
+
+            input.focus({ preventScroll: true });
+            try {
+                const position = input.value.length;
+                input.setSelectionRange(position, position);
+            } catch {
+                // Some input modes do not expose a selection range.
+            }
+        });
+    },
+
+    normalizedSearchValue(value) {
+        return this.normalizeHighlightTerm(value)
+            .replace(/[·|]/gu, ' ')
+            .replace(/\s+/gu, ' ')
+            .trim();
+    },
+
+    queryContainsSelectedModel(query = this.query) {
+        const model = this.normalizedSearchValue(this.selectedModelLabel);
+        const value = this.normalizedSearchValue(query);
+
+        return Boolean(model && (value === model || value.startsWith(`${model} `)));
+    },
+
+    queryAfterSelectedModel() {
+        const model = this.normalizedSearchValue(this.selectedModelLabel);
+        let value = this.normalizedSearchValue(this.query);
+        if (model && value.startsWith(model)) value = value.slice(model.length).trim();
+
+        this.quickAttributes().forEach((attribute) => {
+            const selected = this.filters?.[attribute.id];
+            const values = Array.isArray(selected) ? selected : [selected];
+            values.filter((item) => item !== null && item !== undefined && item !== '').forEach((item) => {
+                const normalized = this.normalizedSearchValue(item);
+                if (!normalized) return;
+                const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+                value = value.replace(new RegExp(`(?:^|\\s)${escaped}(?=\\s|$)`, 'iu'), ' ').replace(/\s+/gu, ' ').trim();
+            });
+        });
+
+        return value;
+    },
+
+    attributeAliases(attribute) {
+        const aliases = {
+            color: ['رنگ', 'color', 'colors'],
+            storage: ['حافظه', 'حافظه داخلی', 'memory', 'storage'],
+            part_number: ['پارت نامبر', 'پارت‌نامبر', 'part number', 'part_number', 'region'],
+            registered: ['رجیستر', 'رجیستری', 'وضعیت رجیستری', 'registered'],
+            registration_status: ['رجیستر', 'رجیستری', 'وضعیت رجیستری', 'registration status'],
+        };
+        const base = [attribute?.name, attribute?.slug, ...(aliases[attribute?.slug] || [])];
+
+        return [...new Set(base.map((item) => this.normalizedSearchValue(item)).filter(Boolean))];
+    },
+
+    independentAttributeSuggestions() {
+        if (!this.smartSearch || !this.selectedModelId || !this.queryContainsSelectedModel()) return [];
+
+        const queryTail = this.queryAfterSelectedModel();
+        if (!queryTail) return [];
+
+        return this.quickAttributes().flatMap((attribute) => {
+            const aliases = this.attributeAliases(attribute);
+            const hasAttributeIntent = aliases.some((alias) => queryTail === alias || queryTail.includes(`${alias} `) || queryTail.includes(` ${alias}`));
+            let optionNeedle = queryTail;
+            aliases.forEach((alias) => { optionNeedle = optionNeedle.replace(alias, ' '); });
+            optionNeedle = optionNeedle.replace(/\s+/gu, ' ').trim();
+
+            const options = this.attributeOptions(attribute).map((value) => String(value)).filter(Boolean);
+            const matchedOptions = options.filter((option) => {
+                const normalized = this.normalizedSearchValue(option);
+                if (!normalized) return false;
+                if (!optionNeedle) return hasAttributeIntent;
+                return normalized.includes(optionNeedle) || optionNeedle.includes(normalized)
+                    || optionNeedle.split(' ').some((part) => part.length >= 2 && normalized.includes(part));
+            });
+
+            if (!hasAttributeIntent && !matchedOptions.length) return [];
+
+            const values = hasAttributeIntent && !optionNeedle ? options : matchedOptions;
+            return values.slice(0, 8).map((value) => ({
+                id: `${attribute.id}-${value}`,
+                attribute,
+                value,
+                label: this.quickDisplayQuery(attribute, value),
+            }));
+        }).filter((suggestion) => {
+            const selected = this.filters?.[suggestion.attribute.id];
+            const selectedValues = Array.isArray(selected) ? selected : [selected];
+            return !selectedValues.some((value) => this.normalizedSearchValue(value) === this.normalizedSearchValue(suggestion.value));
+        }).slice(0, 8);
+    },
+
+    reconcileSelectedFiltersWithQuery() {
+        if (!this.selectedModelId || !this.queryContainsSelectedModel()) return;
+
+        const query = this.normalizedSearchValue(this.query);
+        Object.entries(this.filters || {}).forEach(([attributeId, selected]) => {
+            const values = Array.isArray(selected) ? selected : [selected];
+            const remainsInQuery = values.some((value) => {
+                const normalized = this.normalizedSearchValue(value);
+                return normalized && query.includes(normalized);
+            });
+            if (!remainsInQuery) delete this.filters[attributeId];
+        });
+        this.syncQuickStage();
+    },
+
+    appendSearchToken(value) {
+        const token = String(value || '').trim();
+        if (!token) return;
+
+        const current = String(this.query || '').trim();
+        const normalizedCurrent = this.normalizedSearchValue(current);
+        const normalizedToken = this.normalizedSearchValue(token);
+        const alreadyPresent = normalizedCurrent === normalizedToken
+            || normalizedCurrent.endsWith(` ${normalizedToken}`)
+            || normalizedCurrent.includes(` ${normalizedToken} `);
+
+        this.query = alreadyPresent ? current : [current, token].filter(Boolean).join(' ');
+        this.searchQuery = this.query;
+        this.updateQueryDirection(this.query);
+        this.searchMode = true;
+        this.open = true;
+        this.resetKeyboardSelection();
+        this.search();
+        this.refocusSearchInput();
+    },
+
+    submitCurrentSearch() {
+        const form = this.$root?.querySelector('form');
+        if (!form) return;
+
+        this.searchQuery = this.query.trim();
+        this.persistRecentSearch(this.searchQuery, form);
+        this.open = false;
+        this.searchMode = false;
+        form.requestSubmit();
     },
 
     closeSearchOverlay() {
@@ -346,7 +496,10 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
 
     activateHighlightedSuggestion() {
         const options = this.keyboardSuggestionOptions();
-        if (!options.length) return;
+        if (!options.length) {
+            this.submitCurrentSearch();
+            return;
+        }
         const index = this.keyboardIndex < 0 ? 0 : this.keyboardIndex;
         options[index]?.click();
     },
@@ -462,6 +615,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         } else {
             this.search();
         }
+        this.refocusSearchInput();
     },
 
     normalizeLocationText(value) {
@@ -687,6 +841,16 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             return;
         }
 
+        const keepsSelectedModel = this.smartSearch && this.queryContainsSelectedModel(query);
+        if (keepsSelectedModel) {
+            this.reconcileSelectedFiltersWithQuery();
+            this.open = true;
+            this.searchMode = true;
+            this.syncQuickStage();
+            this.refocusSearchInput();
+            return;
+        }
+
         this.selectedBrandId = '';
         this.selectedModelId = '';
         this.selectedModelLabel = '';
@@ -762,10 +926,11 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     },
 
     continueSuggestion(suggestion) {
-        this.fillSuggestion(suggestion);
+        this.appendSearchToken(suggestion?.label || '');
         this.searchMode = true;
         this.open = true;
         this.search();
+        this.refocusSearchInput();
     },
 
     async completeCatalogSuggestion(suggestion) {
@@ -778,27 +943,40 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
 
         if (type === 'family') {
             this.selectFamily(suggestion);
+            this.refocusSearchInput();
             return;
         }
 
         if (type === 'series') {
             await this.selectSeries(suggestion);
+            this.refocusSearchInput();
             return;
         }
 
         if (type === 'brand') {
             await this.selectBrand(suggestion);
+            this.refocusSearchInput();
             return;
         }
 
         if (type === 'model') {
             await this.selectModel(suggestion);
+            this.refocusSearchInput();
             return;
         }
 
         if (suggestion?.type === 'attribute' && suggestion.attribute) {
             this.selectQuickAttribute(suggestion.attribute, suggestion.value ?? '');
+            this.refocusSearchInput();
         }
+    },
+
+    continueFreeAttributeSuggestion(suggestion) {
+        if (!suggestion?.attribute) return;
+        this.selectQuickAttribute(suggestion.attribute, suggestion.value ?? '');
+        this.searchMode = true;
+        this.open = true;
+        this.refocusSearchInput();
     },
 
     completeCatalogSearch(suggestion) {
@@ -1088,8 +1266,11 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     selectQuickAttribute(attribute, value) {
         this.filters[attribute.id] = value;
         const stages = this.quickAttributes();
-        const currentIndex = stages.findIndex((stage) => stage.id === attribute.id);
-        this.quickStageIndex = currentIndex >= 0 ? currentIndex + 1 : this.quickStageIndex;
+        const nextIndex = stages.findIndex((stage) => {
+            const selected = this.filters[stage.id];
+            return selected === undefined || selected === null || selected === '' || (Array.isArray(selected) && selected.length === 0);
+        });
+        this.quickStageIndex = nextIndex >= 0 ? nextIndex : stages.length;
         this.query = this.buildQuickQuery();
         this.updateQueryDirection(this.query);
         this.syncQuickStage();
@@ -1097,10 +1278,12 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         if (this.quickStep !== 'done') {
             this.loadAttributes();
             this.open = true;
+            this.refocusSearchInput();
             return;
         }
 
         this.open = false;
+        this.refocusSearchInput();
     },
 
     resetModelSelection() {
