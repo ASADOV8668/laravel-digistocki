@@ -17,8 +17,11 @@ class ImageService
     {
         try {
             $manager = new ImageManager($this->hasImagick() ? new ImagickDriver : new Driver, autoOrientation: false, decodeAnimation: false);
-            $image = $manager->read($file->getRealPath())->scaleDown(width: DefaultListingImage::SIZE, height: DefaultListingImage::SIZE)
-                ->orient()->pad(DefaultListingImage::SIZE, DefaultListingImage::SIZE, background: '#ffffff');
+            // Keep the source aspect ratio so the default model image does not
+            // acquire an extra white frame and render as a small centered image.
+            $image = $manager->read($file->getRealPath())
+                ->scaleDown(width: DefaultListingImage::SIZE, height: DefaultListingImage::SIZE)
+                ->orient();
 
             foreach ([85, 75, 65, 55, 45, 35, 25, 15, 5] as $quality) {
                 $encoded = (string) $image->toWebp(quality: $quality, strip: true);

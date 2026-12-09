@@ -129,8 +129,10 @@
                     </div>
                 @endif
             @elseif ($defaultImage)
-                <img src="{{ $defaultImage }}" alt="تصویر پیش‌فرض {{ $listing->title }}"
-                    class="mx-auto aspect-square max-h-96 w-full rounded-lg object-contain">
+                <div class="relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-950">
+                    <img src="{{ $defaultImage }}" alt="تصویر پیش‌فرض {{ $listing->title }}"
+                        class="block h-full w-full rounded-lg object-cover" decoding="async">
+                </div>
                 <p class="px-2 py-1 text-center text-xs text-white">
                     تصویر نمونه
                     @if (str_contains($defaultImage, '/images/device-gallery/iphone-x/'))

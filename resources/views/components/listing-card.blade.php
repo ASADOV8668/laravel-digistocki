@@ -3,6 +3,8 @@
     $listingView = 'list';
     $isList = true;
     $image = $listing->primaryImage ?? $listing->images->first();
+    $defaultImage = $image ? null : app(\App\Services\DefaultListingImage::class)->forListing($listing);
+    $imageUrl = $image?->displayUrl(! $isList) ?: ($defaultImage ?? asset('images/listing-placeholder.svg'));
     $storefront = $listing->user?->storefront;
     $showListStorefront = $isList && $storefront?->isPubliclyEnabled();
     $isFavorited = filter_var($listing->is_favorited ?? false, FILTER_VALIDATE_BOOLEAN);
@@ -45,8 +47,8 @@
     class="group {{ $isList ? 'listing-card--list flex min-h-40 flex-row items-center' : 'listing-card--grid' }} overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/5">
     <div class="relative shrink-0 overflow-hidden {{ $isList ? 'flex h-32 w-[40%] basis-[40%] items-center justify-center bg-transparent p-0 pr-1' : 'h-32 w-full bg-slate-100' }}">
         <a href="{{ route('listings.show', $listing) }}" class="{{ $isList ? 'flex h-full w-full items-center justify-center overflow-hidden rounded-2xl' : 'block overflow-hidden' }}">
-            <img src="{{ $image?->displayUrl(! $isList) ?: asset('images/listing-placeholder.svg') }}"
-                alt="{{ $image ? $listing->title : 'تصویر پیش‌فرض آگهی موبایل' }}"
+            <img src="{{ $imageUrl }}"
+                alt="{{ $image || $defaultImage ? $listing->title : 'تصویر پیش‌فرض آگهی موبایل' }}"
                 class="h-full {{ $isList ? 'w-[99%] rounded-2xl object-cover' : 'w-full object-cover transition duration-500 group-hover:scale-105' }}" loading="lazy"
                 decoding="async">
         </a>

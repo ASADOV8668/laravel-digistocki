@@ -48,4 +48,21 @@ class PhaseTwoHundredFourListingPlaceholderCoverageTest extends TestCase
             $this->assertStringContainsString('listing-placeholder.svg', file_get_contents($path));
         }
     }
+
+    public function test_listing_card_uses_the_model_default_image_before_the_placeholder(): void
+    {
+        $view = file_get_contents(resource_path('views/components/listing-card.blade.php'));
+
+        $this->assertStringContainsString('DefaultListingImage::class', $view);
+        $this->assertStringContainsString('$imageUrl', $view);
+        $this->assertStringContainsString('$defaultImage ?? asset', $view);
+    }
+
+    public function test_default_model_image_is_displayed_as_a_filled_detail_gallery(): void
+    {
+        $view = file_get_contents(resource_path('views/listings/show.blade.php'));
+
+        $this->assertStringContainsString('aspect-[4/3] overflow-hidden', $view);
+        $this->assertStringContainsString('class="block h-full w-full rounded-lg object-cover"', $view);
+    }
 }
