@@ -29,11 +29,13 @@
 
 @layer components {
     .search-shell-active {
-        position: fixed !important;
+        position: absolute !important;
         inset: 0 !important;
         z-index: 70 !important;
+        width: 100% !important;
+        height: 100dvh;
+        min-height: 100dvh;
         display: flex;
-        min-height: 100vh;
         flex-direction: column;
         margin: 0 !important;
         overflow: hidden;
@@ -42,6 +44,17 @@
         overscroll-behavior: contain;
     }
     html.dark .search-shell-active { background: theme('colors.slate.950'); }
+
+    /* On a real phone the mobile search owns the whole viewport. On wider screens,
+       the same experience stays inside the centered public mobile shell. */
+    @media (max-width: 639px) {
+        .search-shell-active {
+            position: fixed !important;
+            width: 100vw !important;
+            height: 100dvh;
+            min-height: 100dvh;
+        }
+    }
     .search-shell-active > form { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; }
     .search-shell-active .search-mode-header { flex: 0 0 auto; }
     .search-shell-active .search-form-row { flex: 0 0 auto; }
