@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Contracts\SearchEngine;
 use App\Enums\AttributeType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateStorefrontRequest;
@@ -16,6 +17,7 @@ use App\Notifications\PendingStorefrontNotification;
 use App\Services\ImageService;
 use App\Services\ListingFilterOptionService;
 use App\Services\SearchSuggestionRanker;
+use App\Services\SearchIntentApplier;
 use App\Services\SearchQueryExpander;
 use App\Services\SystemOptions;
 use App\Support\PersianDate;
@@ -183,7 +185,8 @@ class StorefrontController extends Controller
             ->get();
 
         $search = trim((string) $request->input('q'));
-        $searchLikes = $this->searchLikes($search);
+        $searchIntent = app(SearchEngine::class)->interpret($search);
+        $searchLikes = $searchIntent === null ? $this->searchLikes($search) : [];
         $query = (clone $storeScope)
             ->when($selectedBrandId, fn (Builder $query) => $query->where('brand_id', $selectedBrandId))
             ->when($selectedModel, fn (Builder $query) => $query->where('phone_model_id', $selectedModel->id))
@@ -199,6 +202,9 @@ class StorefrontController extends Controller
             ->when($request->filled('min_price'), fn (Builder $query) => $query->where('price', '>=', $request->integer('min_price')))
             ->when($request->filled('max_price'), fn (Builder $query) => $query->where('price', '<=', $request->integer('max_price')));
 
+        if ($searchIntent !== null) {
+            app(SearchIntentApplier::class)->apply($query, $searchIntent);
+        }
         $this->applyAttributeFilters($query, $request, $filterAttributes->keyBy('id'));
         $sort = in_array($request->input('sort'), ['newest', 'price_asc', 'price_desc', 'views'], true) ? $request->input('sort') : 'newest';
         $query->orderByRaw('CASE WHEN is_user_disabled = 0 THEN 0 ELSE 1 END');

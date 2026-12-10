@@ -44,6 +44,15 @@ final class PersianSearch
         return preg_replace('/[\s\-_]+/u', '', self::normalize($term)) ?: self::normalize($term);
     }
 
+    public static function canonicalCatalogTerm(string $term): string
+    {
+        $normalized = self::normalize($term);
+        $aliases = self::catalogAliases() + ['پرومکس' => 'Pro Max'];
+        $tokens = preg_split('/\s+/u', $normalized, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return self::normalize(implode(' ', array_map(fn (string $token): string => (string) ($aliases[$token] ?? $token), $tokens)));
+    }
+
     public static function compactLike(string $like): string
     {
         return str_replace([' ', '-', '_', "\u{200C}", "\u{200D}"], '', $like);

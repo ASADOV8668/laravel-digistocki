@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Contracts\SearchEngine;
 use App\Enums\AttributeType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreListingRequest;
@@ -23,6 +24,7 @@ use App\Services\ListingMediaService;
 use App\Services\ListingRules;
 use App\Services\LocationResolver;
 use App\Services\NaturalListingSearch;
+use App\Services\SearchIntentApplier;
 use App\Services\NotificationReadService;
 use App\Services\SearchSuggestionRanker;
 use App\Services\SearchQueryExpander;
@@ -657,11 +659,12 @@ class ListingController extends Controller
         $filterAttributesById = $filterAttributes->keyBy('id');
         $searchTerm = trim((string) $request->input('q'));
         $naturalSearch = app(NaturalListingSearch::class);
-        $criteria = $naturalSearch->parse($searchTerm);
+        $searchIntent = app(SearchEngine::class)->interpret($searchTerm);
+        $criteria = $searchIntent === null ? $naturalSearch->parse($searchTerm) : null;
         if ($selectedModelId && $criteria && $selectedModelId !== $criteria['phone_model_id']) {
             $criteria = null;
         }
-        $searchLikes = $criteria === null ? $this->searchLikes($searchTerm) : [];
+        $searchLikes = $searchIntent === null && $criteria === null ? $this->searchLikes($searchTerm) : [];
         $query = Listing::query()
             ->approved()
             ->where(function (Builder $query): void {
@@ -673,6 +676,9 @@ class ListingController extends Controller
 
         $query->when($selectedBrandId, fn (Builder $query) => $query->where('brand_id', $selectedBrandId));
         $query->when($selectedModelId, fn (Builder $query) => $query->where('phone_model_id', $selectedModelId));
+        if ($searchIntent !== null) {
+            app(SearchIntentApplier::class)->apply($query, $searchIntent);
+        }
         if ($criteria !== null) {
             $naturalSearch->apply($query, $criteria);
         }

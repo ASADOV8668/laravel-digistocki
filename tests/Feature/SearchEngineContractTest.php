@@ -1,0 +1,151 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Contracts\SearchEngine;
+use App\Enums\ListingStatus;
+use App\Models\Attribute;
+use App\Models\Brand;
+use App\Models\Listing;
+use App\Models\ListingAttributeValue;
+use App\Models\PhoneModel;
+use App\Models\SearchSynonym;
+use App\Models\SellerStore;
+use App\Models\User;
+use App\Services\SearchIntentApplier;
+use Database\Seeders\CatalogSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class SearchEngineContractTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(CatalogSeeder::class);
+    }
+
+    public function test_mysql_engine_is_resolved_through_the_engine_contract(): void
+    {
+        $engine = app(SearchEngine::class);
+
+        $this->assertSame('mysql', config('search.engine'));
+        $this->assertSame('App\\Services\\MySqlSearchEngine', $engine::class);
+    }
+
+    public function test_persian_model_family_and_catalog_attribute_synonyms_become_a_search_intent(): void
+    {
+        $color = Attribute::query()->where('slug', 'color')->firstOrFail();
+        $storage = Attribute::query()->where('slug', 'storage')->firstOrFail();
+        SearchSynonym::query()->create([
+            'term' => 'طلایی', 'synonym' => 'gold', 'language' => 'en',
+            'target_type' => 'attribute_value', 'attribute_id' => $color->id,
+            'attribute_value' => 'طلایی', 'is_active' => true, 'priority' => 10,
+        ]);
+
+        $engine = app(SearchEngine::class);
+        $familyIntent = $engine->interpret('۱۴ پرو');
+        $this->assertNotNull($familyIntent);
+        $familyNames = PhoneModel::query()->whereIn('id', $familyIntent->modelIds)->pluck('name_en')->all();
+        $this->assertContains('iPhone 14 Pro', $familyNames);
+        $this->assertContains('iPhone 14 Pro Max', $familyNames);
+        $this->assertNotNull($engine->interpret('iPhone 14 Pro Max'));
+        $this->assertNotNull($engine->interpret('gold'));
+        $this->assertNotNull($engine->interpret('256'));
+
+        $intent = $engine->interpret('iPhone 14 Pro Max ۲۵۶ gold');
+        $this->assertNotNull($intent);
+        $this->assertContains((int) $storage->id, array_keys($intent->attributeFilters));
+        $this->assertContains((int) $color->id, array_keys($intent->attributeFilters));
+        $this->assertSame('256', (string) $intent->attributeFilters[$storage->id]);
+        $this->assertSame('طلایی', $intent->attributeFilters[$color->id]);
+    }
+
+    public function test_search_intent_filters_public_listings_by_model_and_attributes(): void
+    {
+        $brand = Brand::query()->where('name_en', 'Apple')->firstOrFail();
+        $model = PhoneModel::query()->where('name_en', 'iPhone 14 Pro Max')->firstOrFail();
+        $color = Attribute::query()->where('slug', 'color')->firstOrFail();
+        $storage = Attribute::query()->where('slug', 'storage')->firstOrFail();
+        $matching = $this->listing($brand, $model, 'gold-match');
+        $wrongColor = $this->listing($brand, $model, 'wrong-color');
+        $wrongModel = PhoneModel::query()->where('name_en', 'iPhone 14 Pro')->firstOrFail();
+        $wrongModelListing = $this->listing($brand, $wrongModel, 'wrong-model');
+
+        foreach ([[$matching, 'طلایی'], [$wrongColor, 'مشکی'], [$wrongModelListing, 'طلایی']] as [$listing, $colorValue]) {
+            ListingAttributeValue::query()->create([
+                'listing_id' => $listing->id, 'attribute_id' => $color->id, 'value_string' => $colorValue,
+            ]);
+            ListingAttributeValue::query()->create([
+                'listing_id' => $listing->id, 'attribute_id' => $storage->id, 'value_integer' => 256,
+            ]);
+        }
+
+        SearchSynonym::query()->create([
+            'term' => 'طلایی', 'synonym' => 'gold', 'language' => 'en',
+            'target_type' => 'attribute_value', 'attribute_id' => $color->id,
+            'attribute_value' => 'طلایی', 'is_active' => true, 'priority' => 10,
+        ]);
+        $intent = app(SearchEngine::class)->interpret('iPhone 14 Pro Max 256 gold');
+        $this->assertNotNull($intent);
+
+        $results = app(SearchIntentApplier::class)
+            ->apply(Listing::query()->published(), $intent)
+            ->pluck('id')->all();
+
+        $this->assertSame([$matching->id], $results);
+
+        $response = $this->get(route('listings.index', ['q' => 'iPhone 14 Pro Max 256 gold']));
+        $response->assertOk();
+        $this->assertSame(
+            [$matching->id],
+            $response->viewData('listings')->getCollection()->pluck('id')->all(),
+        );
+    }
+
+    public function test_storefront_search_uses_the_same_catalog_search_engine(): void
+    {
+        $seller = User::factory()->create();
+        $store = SellerStore::query()->create([
+            'user_id' => $seller->id, 'slug' => 'catalog-search-store', 'name' => 'فروشگاه جستجو',
+            'is_enabled' => true, 'approval_status' => 'approved',
+        ]);
+        $brand = Brand::query()->where('name_en', 'Apple')->firstOrFail();
+        $model = PhoneModel::query()->where('name_en', 'iPhone 14 Pro Max')->firstOrFail();
+        $color = Attribute::query()->where('slug', 'color')->firstOrFail();
+        $storage = Attribute::query()->where('slug', 'storage')->firstOrFail();
+        $listing = $this->listing($brand, $model, 'store-match', $seller);
+        ListingAttributeValue::query()->create([
+            'listing_id' => $listing->id, 'attribute_id' => $color->id, 'value_string' => 'طلایی',
+        ]);
+        ListingAttributeValue::query()->create([
+            'listing_id' => $listing->id, 'attribute_id' => $storage->id, 'value_integer' => 256,
+        ]);
+        SearchSynonym::query()->create([
+            'term' => 'طلایی', 'synonym' => 'gold', 'language' => 'en',
+            'target_type' => 'attribute_value', 'attribute_id' => $color->id,
+            'attribute_value' => 'طلایی', 'is_active' => true, 'priority' => 10,
+        ]);
+
+        $this->get(route('storefront.show', $store, false).'?q='.urlencode('iPhone 14 Pro Max 256 gold'))
+            ->assertOk()
+            ->assertSee($listing->title);
+    }
+
+    private function listing(Brand $brand, PhoneModel $model, string $slug, ?User $seller = null): Listing
+    {
+        return Listing::query()->create([
+            'user_id' => ($seller ?? User::factory()->create())->id,
+            'brand_id' => $brand->id,
+            'phone_model_id' => $model->id,
+            'title' => 'تست '.$slug,
+            'slug' => Str::uuid()->toString(),
+            'price' => 10000000,
+            'status' => ListingStatus::Approved,
+            'published_at' => now(),
+        ]);
+    }
+}

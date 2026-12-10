@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\SearchEngine;
 use App\Models\ChatConversation;
 use App\Models\Listing;
 use App\Models\Support\Ticket;
@@ -9,6 +10,7 @@ use App\Policies\ChatConversationPolicy;
 use App\Policies\ListingPolicy;
 use App\Policies\TicketPolicy;
 use App\Services\SystemOptions;
+use App\Services\MySqlSearchEngine;
 use App\Support\PersianNumber;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
@@ -25,6 +27,12 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SystemOptions::class, fn () => new SystemOptions);
+        $this->app->singleton(SearchEngine::class, function ($app): SearchEngine {
+            return match (config('search.engine', 'mysql')) {
+                'mysql' => $app->make(MySqlSearchEngine::class),
+                default => throw new \InvalidArgumentException('Unsupported search engine: '.config('search.engine')),
+            };
+        });
     }
 
     /**
