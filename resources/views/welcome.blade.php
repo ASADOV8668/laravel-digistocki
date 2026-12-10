@@ -138,7 +138,7 @@
                         <span class="sr-only">محدوده جستجو</span>
                         <span class="w-9"></span>
                     </div>
-                    <div class="flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto overscroll-contain px-4 pb-4">
+                    <div class="flex min-h-0 flex-1 touch-pan-y flex-col overflow-hidden overscroll-contain px-4 pb-4">
                         <div class="relative mt-4">
                             <x-heroicon-o-magnifying-glass class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
                             <input type="search" x-model="locationSearchQuery" @input="searchLocations" autocomplete="off" aria-label="جستجوی استان یا شهر"
@@ -165,7 +165,7 @@
                         </div>
                         <div x-show="locationStep === 'cities'" x-cloak class="mt-4 flex min-h-0 flex-1 flex-col border-t border-slate-100 pt-4 dark:border-slate-700">
                             <div class="mb-2 flex items-center justify-between"><p class="text-xs font-black text-slate-500"><span x-text="provinces.find((province) => String(province.id) === String(provinceId))?.name || 'استان انتخابی'"></span> — شهرها</p><button type="button" @click="goBackToProvinces()" class="text-[11px] font-bold text-primary">تغییر استان</button></div>
-                            <div class="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto overscroll-contain"><template x-for="city in cities" :key="'home-modal-city-' + city.id"><button type="button" @click="toggleCity(city.id)" class="flex items-center justify-between rounded-xl border px-3 py-3 text-right text-xs font-bold" :class="cityIds.includes(String(city.id)) ? 'border-primary bg-primary-50 text-primary dark:bg-primary/10' : 'border-slate-200 text-neutral dark:border-slate-700 dark:text-white'"><span class="truncate" x-text="city.name"></span><x-heroicon-o-check x-show="cityIds.includes(String(city.id))" class="h-4 w-4" /></button></template></div>
+                            <div class="location-city-scroll grid grid-cols-2 content-start gap-2"><template x-for="city in cities" :key="'home-modal-city-' + city.id"><button type="button" @click="toggleCity(city.id)" class="flex items-center justify-between rounded-xl border px-3 py-3 text-right text-xs font-bold" :class="cityIds.includes(String(city.id)) ? 'border-primary bg-primary-50 text-primary dark:bg-primary/10' : 'border-slate-200 text-neutral dark:border-slate-700 dark:text-white'"><span class="truncate" x-text="city.name"></span><x-heroicon-o-check x-show="cityIds.includes(String(city.id))" class="h-4 w-4" /></button></template></div>
                             <p x-show="citiesLoading" class="mt-2 text-center text-[11px] text-slate-400">در حال دریافت شهرها...</p>
                         </div>
                     </div>
