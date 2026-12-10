@@ -10,9 +10,10 @@
     'searchPlaceholder' => '',
     'suggestionMode' => 'catalog',
     'smartSearch' => true,
+    'searchWizardEnabled' => true,
 ])
 
-<div x-data="homeSearch(@js(url('/locations/provinces')), @js($suggestionsEndpoint ?: route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()), @js($catalogSearch), @js($suggestionMode), @js($smartSearch))" @keydown.escape.window="closeSearchOverlay(); closeLocationPicker()" :class="{ 'search-shell-active': searchMode }" @class([
+<div data-search-wizard-enabled="{{ $searchWizardEnabled ? '1' : '0' }}" x-data="homeSearch(@js(url('/locations/provinces')), @js($suggestionsEndpoint ?: route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()), @js($catalogSearch), @js($suggestionMode), @js($smartSearch), @js($searchWizardEnabled))" @keydown.escape.window="closeSearchOverlay(); closeLocationPicker()" :class="{ 'search-shell-active': searchMode }" @class([
     'home-search-shell relative z-30 -mx-4 border-y border-slate-200 bg-slate-50/95 p-2 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:mx-0 lg:rounded-xl lg:border lg:bg-slate-50/95 lg:shadow-sm lg:dark:bg-slate-900/95',
     'sticky top-0 lg:static lg:z-auto' => $sticky,
 ])>
@@ -60,7 +61,7 @@
                     <div x-show="!loading && query.trim().length >= 2 && !suggestions.families.length && !suggestions.series.length && !suggestions.attributes.length && !suggestions.brands.length && !suggestions.models.length" class="px-3 py-3 text-xs text-slate-500">موردی پیدا نشد.</div>
                     </div>
                     @if ($smartSearch)
-                        <div x-show="open && selectedModelId" x-cloak class="search-suggestions-panel absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                        <div x-show="open && selectedModelId && searchWizardEnabled" x-cloak class="search-suggestions-panel absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
                             <div x-show="attributesLoading" class="px-2 py-2 text-xs text-slate-500">در حال بارگذاری ویژگی‌های موجود...</div>
                             <template x-if="!attributesLoading && independentAttributeSuggestions().length">
                                 <div class="mb-3 border-b border-slate-100 pb-2 dark:border-slate-700">

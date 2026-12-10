@@ -279,13 +279,14 @@ const initOtpAutofill = () => {
 
 window.addEventListener('DOMContentLoaded', initOtpAutofill);
 
-window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '/listings/models', initialLocation = {}, initialProvinces = [], popularCities = [], catalogSearch = true, suggestionMode = 'catalog', smartSearch = false) => ({
+window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '/listings/models', initialLocation = {}, initialProvinces = [], popularCities = [], catalogSearch = true, suggestionMode = 'catalog', smartSearch = false, searchWizardEnabled = true) => ({
     citiesEndpoint,
     suggestionsEndpoint,
     attributesEndpoint,
     catalogSearch,
     suggestionMode,
     smartSearch,
+    searchWizardEnabled,
     locationSearchEndpoint: '/locations/search',
     provinceId: initialLocation?.province_id ? String(initialLocation.province_id) : '',
     cityId: initialLocation?.city_ids?.[0] ? String(initialLocation.city_ids[0]) : '',

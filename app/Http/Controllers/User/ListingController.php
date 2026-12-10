@@ -837,6 +837,7 @@ class ListingController extends Controller
             'provinces' => Province::query()->orderBy('name')->get(['id', 'name']),
             'popularCities' => $this->popularCities(),
             'locationPreference' => LocationPreference::viewPayload($request),
+            'searchWizardEnabled' => $options->searchWizardEnabled(),
             'sort' => $sort,
             'activeFilters' => $activeFilters,
             'naturalSearchCriteria' => $criteria,

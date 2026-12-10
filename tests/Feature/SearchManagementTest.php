@@ -7,6 +7,7 @@ use App\Models\Brand;
 use App\Models\BrandListingWizardStep;
 use App\Models\PhoneModel;
 use App\Models\User;
+use App\Services\SystemOptions;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -30,6 +31,16 @@ class SearchManagementTest extends TestCase
             ->assertRedirect();
 
         $this->assertDatabaseHas('options', ['key' => 'search_wizard_enabled', 'value' => '0']);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('data-search-wizard-enabled="0"', false)
+            ->assertSee('open && selectedModelId && searchWizardEnabled', false);
+
+        $this->get(route('listings.index'))
+            ->assertOk()
+            ->assertSee('data-search-wizard-enabled="0"', false)
+            ->assertSee('open && selectedModelId && searchWizardEnabled', false);
     }
 
     public function test_admin_can_define_independent_stage_alias_and_conditional_constraint(): void
@@ -76,6 +87,13 @@ class SearchManagementTest extends TestCase
         $this->assertDatabaseHas('search_step_constraints', [
             'source_step_id' => $parent->id, 'target_step_id' => $child->id, 'source_value' => '256',
         ]);
+
+        $this->getJson(route('listings.wizard.config', [$brand, 'model_id' => $model->id]))
+            ->assertOk()
+            ->assertJsonFragment(['independent' => true])
+            ->assertJsonFragment(['next_action' => 'complete']);
+
+        app(SystemOptions::class)->set('search_wizard_enabled', false, 'integer');
 
         $this->getJson(route('listings.wizard.config', [$brand, 'model_id' => $model->id]))
             ->assertOk()

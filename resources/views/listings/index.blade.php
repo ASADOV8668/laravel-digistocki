@@ -1,7 +1,8 @@
 <x-app-layout title="جستجوی آگهی‌ها">
     <section x-data="listingSearch(@js(route('listings.search.suggestions')), @js(url("/listings/models")), @js(url("/listings/models")), @js(url('/locations/provinces')), @js($selectedModel?->id), @js($filterAttributesPayload), @js(request()->input('filters', [])), @js($locationPreference['province_id']), @js($locationPreference['city_ids'][0] ?? ''), @js(request('q')), @js(request('brand_id')), @js(request('min_price')), @js(request('max_price')), @js($sort), @js($priceCeiling), @js($locationPreference['city_ids']), @js(0), @js($activeOnly))" class="space-y-6 px-4 py-6">
         <x-public-search-bar action="{{ route('listings.index') }}" search-input-id="listings-search"
-            :location-preference="$locationPreference" :provinces="$provinces" :popular-cities="$popularCities" />
+            :location-preference="$locationPreference" :provinces="$provinces" :popular-cities="$popularCities"
+            :search-wizard-enabled="$searchWizardEnabled" />
         <button type="button" data-drawer-target="listing-filters" data-drawer-show="listing-filters"
             data-drawer-placement="left" @click="filtersOpen = true" :aria-expanded="filtersOpen.toString()"
             aria-controls="listing-filters" aria-label="باز کردن فیلترها"

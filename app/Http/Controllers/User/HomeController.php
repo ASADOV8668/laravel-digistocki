@@ -54,6 +54,7 @@ class HomeController extends Controller
             'provinces' => Province::query()->orderBy('name')->get(['id', 'name']),
             'popularCities' => $this->popularCities(),
             'locationPreference' => $locationPreference,
+            'searchWizardEnabled' => $options->searchWizardEnabled(),
             'popularBrands' => Brand::query()
                 ->orderByDesc('is_active')
                 ->orderBy('name')
