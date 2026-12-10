@@ -721,6 +721,14 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.refreshLocationLabel();
     },
 
+    toggleAllProvinceCities() {
+        if (!this.cities.length) return;
+        const allSelected = this.cities.every((city) => this.cityIds.includes(String(city.id)));
+        this.cityIds = allSelected ? [] : this.cities.map((city) => String(city.id));
+        this.cityId = this.cityIds[0] || '';
+        this.refreshLocationLabel();
+    },
+
     selectProvince(provinceId) {
         this.provinceId = String(provinceId);
         this.locationStep = 'cities';
