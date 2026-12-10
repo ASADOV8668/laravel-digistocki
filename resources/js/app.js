@@ -305,8 +305,6 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     locationSearchLoading: false,
     locationSearchTimer: null,
     locationSearchController: null,
-    recentLocationSearches: [],
-    recentLocationStorageKey: 'digistocki-recent-location-searches',
     query: '',
     searchQuery: '',
     selectedBrandId: '',
@@ -338,12 +336,6 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             this.recentSearches = Array.isArray(stored) ? stored.filter((item) => item?.label && item?.params).slice(0, 10) : [];
         } catch {
             this.recentSearches = [];
-        }
-        try {
-            const storedLocations = JSON.parse(window.localStorage.getItem(this.recentLocationStorageKey) || '[]');
-            this.recentLocationSearches = Array.isArray(storedLocations) ? storedLocations.filter((item) => item?.label).slice(0, 8) : [];
-        } catch {
-            this.recentLocationSearches = [];
         }
         if (this.provinceId) this.loadCities(false);
     },
@@ -700,22 +692,6 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.$refs.locationSelectionScroller?.scrollBy({ left: direction * 180, behavior: 'smooth' });
     },
 
-    rememberLocationSearch() {
-        const label = this.locationLabel || 'همه ایران';
-        const entry = { label, provinceId: this.provinceId || '', cityIds: [...this.cityIds], createdAt: Date.now() };
-        this.recentLocationSearches = [entry, ...this.recentLocationSearches.filter((item) => item.label !== label)].slice(0, 8);
-        try { window.localStorage.setItem(this.recentLocationStorageKey, JSON.stringify(this.recentLocationSearches)); } catch { /* Storage may be unavailable. */ }
-    },
-
-    selectRecentLocation(entry) {
-        this.provinceId = String(entry.provinceId || '');
-        this.cityIds = (entry.cityIds || []).map(String);
-        this.cityId = this.cityIds[0] || '';
-        this.locationLabel = entry.label || 'همه ایران';
-        this.locationStep = this.provinceId ? 'cities' : 'provinces';
-        if (this.provinceId) this.loadCities(false);
-        this.$nextTick(() => { if (this.$refs.locationScroll) this.$refs.locationScroll.scrollTop = 0; });
-    },
 
     persistLocation() {
         const payload = JSON.stringify({ province_id: this.provinceId || null, city_ids: this.cityIds });
@@ -833,7 +809,6 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
 
     confirmLocation() {
         this.persistLocation();
-        this.rememberLocationSearch();
         this.closeLocationPicker(false);
         const url = new URL(window.location.href);
         url.searchParams.delete('province_id');
