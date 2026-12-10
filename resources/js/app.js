@@ -672,6 +672,17 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         else this.locationLabel = 'همه ایران';
     },
 
+    selectedLocationText() {
+        const province = this.provinces.find((item) => String(item.id) === String(this.provinceId));
+        if (!province) return 'همه ایران';
+        const selectedCities = this.cities
+            .filter((city) => this.cityIds.includes(String(city.id)))
+            .map((city) => city.name);
+        if (selectedCities.length) return `${province.name} — ${selectedCities.join('، ')}`;
+        if (this.cityIds.length) return `${province.name} — ${this.cityIds.length} شهر انتخاب‌شده`;
+        return `${province.name} — همه شهرهای استان`;
+    },
+
     persistLocation() {
         const payload = JSON.stringify({ province_id: this.provinceId || null, city_ids: this.cityIds });
         document.cookie = `digistocki_location=${encodeURIComponent(payload)}; Max-Age=31536000; Path=/; SameSite=Lax`;

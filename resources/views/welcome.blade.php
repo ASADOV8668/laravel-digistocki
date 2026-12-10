@@ -146,6 +146,10 @@
                             <button x-show="locationSearchQuery" x-cloak type="button" @click="locationSearchQuery = ''; searchLocations()" aria-label="پاک کردن جستجو"
                                 class="absolute left-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100"><x-heroicon-o-x-mark class="h-4 w-4" /></button>
                         </div>
+                        <div x-show="provinceId" x-cloak class="mt-3 rounded-xl border border-primary/20 bg-primary-50 px-3 py-2.5 dark:bg-primary/10">
+                            <p class="text-[10px] font-black text-primary">انتخاب فعلی</p>
+                            <p class="mt-1 text-xs font-bold leading-6 text-neutral dark:text-white" x-text="selectedLocationText()"></p>
+                        </div>
                         <div x-show="locationSearchQuery.length < 2 && popularCities.length" x-cloak class="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/50">
                             <p class="mb-2 text-xs font-black text-slate-500 dark:text-slate-400">شهرهای پرجستجو</p>
                             <div class="flex flex-wrap gap-2"><template x-for="city in popularCities" :key="'popular-search-city-' + city.id"><button type="button" @click="selectCity(city)" class="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-neutral hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-white" x-text="city.name"></button></template></div>
