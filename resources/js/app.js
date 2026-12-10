@@ -692,6 +692,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     selectProvince(provinceId) {
         this.provinceId = String(provinceId);
         this.locationStep = 'cities';
+        this.$nextTick(() => { if (this.$refs.locationScroll) this.$refs.locationScroll.scrollTop = 0; });
         this.loadCities(true);
     },
 
@@ -717,6 +718,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.locationStep = 'provinces';
         this.locationSearchQuery = '';
         this.locationSearchResults = { provinces: [], cities: [] };
+        this.$nextTick(() => { if (this.$refs.locationScroll) this.$refs.locationScroll.scrollTop = 0; });
     },
 
     openLocationPicker() {
@@ -728,6 +730,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.locationError = '';
         this.locationSearchQuery = '';
         this.locationSearchResults = { provinces: [], cities: [] };
+        this.$nextTick(() => { if (this.$refs.locationScroll) this.$refs.locationScroll.scrollTop = 0; });
     },
 
     closeLocationPicker(restore = true) {

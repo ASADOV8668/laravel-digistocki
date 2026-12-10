@@ -138,7 +138,7 @@
                         <span class="sr-only">محدوده جستجو</span>
                         <span class="w-9"></span>
                     </div>
-                    <div class="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-4 pb-4" style="scrollbar-gutter: stable;">
+                    <div x-ref="locationScroll" class="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-4 pb-4" style="scrollbar-gutter: stable;">
                         <div class="relative mt-4">
                             <x-heroicon-o-magnifying-glass class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
                             <input type="search" x-model="locationSearchQuery" @input="searchLocations" autocomplete="off" aria-label="جستجوی استان یا شهر"
