@@ -123,10 +123,10 @@
             </form>
 
             <div x-show="locationModalOpen" x-cloak x-transition.opacity
-                class="pointer-events-none absolute left-2 top-[calc(100%+0.5rem)] z-[80] w-[min(calc(100vw-1rem),24rem)]">
+                class="pointer-events-none fixed inset-0 z-[100] flex items-start justify-center bg-slate-950/30 px-2 pt-24 backdrop-blur-[1px]">
                 <div x-show="locationModalOpen" x-transition @click.outside="closeLocationPicker()" role="dialog"
                     aria-modal="true" aria-labelledby="home-location-title"
-                    class="pointer-events-auto relative flex max-h-[min(72vh,36rem)] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                    class="pointer-events-auto relative flex max-h-[min(72vh,36rem)] w-full max-w-[24rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
                     <span aria-hidden="true" class="absolute -top-2 left-24 h-4 w-4 rotate-45 border-l border-t border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"></span>
                     <div class="relative flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 dark:border-slate-700">
                         <button type="button" @click="closeLocationPicker()" aria-label="بستن"
