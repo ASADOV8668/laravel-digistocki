@@ -734,7 +734,13 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     confirmLocation() {
         this.persistLocation();
         this.closeLocationPicker(false);
-        window.location.reload();
+        const url = new URL(window.location.href);
+        url.searchParams.delete('province_id');
+        url.searchParams.delete('city_id');
+        url.searchParams.delete('city_ids[]');
+        if (this.provinceId) url.searchParams.set('province_id', this.provinceId);
+        this.cityIds.forEach((cityId) => url.searchParams.append('city_ids[]', cityId));
+        window.location.assign(url.toString());
     },
 
     clearLocation() {
