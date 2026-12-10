@@ -40,7 +40,7 @@
                     <select name="target_type" class="public-input"><option value="">بدون اتصال مستقیم</option><option value="brand">برند</option><option value="model">مدل</option><option value="attribute">ویژگی</option><option value="attribute_value">مقدار ویژگی</option></select>
                     <input name="brand_id" type="number" min="1" class="public-input" placeholder="شناسه برند (اختیاری)">
                     <input name="phone_model_id" type="number" min="1" class="public-input" placeholder="شناسه مدل (اختیاری)">
-                    <input name="attribute_id" type="number" min="1" class="public-input" placeholder="شناسه ویژگی (اختیاری)">
+                    <select name="attribute_id" class="public-input"><option value="">ویژگی (اختیاری)</option>@foreach($attributes as $attribute)<option value="{{ $attribute->id }}">{{ $attribute->name }} · {{ $attribute->slug }}</option>@endforeach</select>
                     <input name="attribute_value" maxlength="150" class="public-input" placeholder="مقدار ویژگی (اختیاری)">
                     <input name="priority" type="number" min="0" max="999" value="0" class="public-input" placeholder="اولویت">
                     <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" name="is_active" value="1" checked> فعال</label>
@@ -62,7 +62,7 @@
                     <select name="target_type" class="public-input"><option value="">بدون اتصال مستقیم</option><option value="brand">برند</option><option value="model">مدل</option><option value="attribute">ویژگی</option><option value="attribute_value">مقدار ویژگی</option></select>
                     <input name="brand_id" type="number" min="1" class="public-input" placeholder="شناسه برند (اختیاری)">
                     <input name="phone_model_id" type="number" min="1" class="public-input" placeholder="شناسه مدل (اختیاری)">
-                    <input name="attribute_id" type="number" min="1" class="public-input" placeholder="شناسه ویژگی (اختیاری)">
+                    <select name="attribute_id" class="public-input"><option value="">ویژگی (اختیاری)</option>@foreach($attributes as $attribute)<option value="{{ $attribute->id }}">{{ $attribute->name }} · {{ $attribute->slug }}</option>@endforeach</select>
                     <input name="attribute_value" maxlength="150" class="public-input" placeholder="مقدار ویژگی (اختیاری)">
                     <input name="priority" type="number" min="0" max="999" value="0" class="public-input" placeholder="اولویت">
                     <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" name="is_active" value="1" checked> فعال</label>
@@ -70,7 +70,44 @@
                 </form>
                 <div class="space-y-2 border-t border-gray-100 pt-4 dark:border-gray-800">
                     @forelse ($synonyms as $synonym)
-                        <div class="flex items-center justify-between gap-3 rounded-xl bg-gray-50 p-3 text-sm dark:bg-white/5"><span><b>{{ $synonym->term }}</b> ↔ {{ $synonym->synonym }} @if(!$synonym->is_active)<small class="text-error">(غیرفعال)</small>@endif</span><form method="POST" action="{{ route('admin.search.synonyms.destroy', $synonym) }}">@csrf @method('DELETE')<button class="text-xs font-bold text-error">حذف</button></form></div>
+                        <div class="space-y-3 rounded-xl bg-gray-50 p-3 text-sm dark:bg-white/5">
+                            <div class="flex items-center justify-between gap-3">
+                                <span><b>{{ $synonym->term }}</b> ↔ {{ $synonym->synonym }} @if(!$synonym->is_active)<small class="text-error">(غیرفعال)</small>@endif</span>
+                                <form method="POST" action="{{ route('admin.search.synonyms.destroy', $synonym) }}">@csrf @method('DELETE')<button class="text-xs font-bold text-error">حذف</button></form>
+                            </div>
+                            <details>
+                                <summary class="cursor-pointer text-xs font-bold text-primary">ویرایش مترادف</summary>
+                                <form method="POST" action="{{ route('admin.search.synonyms.update', $synonym) }}" class="mt-3 grid gap-3 sm:grid-cols-2">@csrf @method('PATCH')
+                                    <input name="term" required maxlength="150" class="public-input" aria-label="عبارت اصلی" value="{{ $synonym->term }}">
+                                    <input name="synonym" required maxlength="150" class="public-input" aria-label="مترادف" value="{{ $synonym->synonym }}">
+                                    <select name="language" class="public-input" aria-label="زبان">
+                                        <option value="auto" @selected($synonym->language === 'auto')>خودکار</option>
+                                        <option value="fa" @selected($synonym->language === 'fa')>فارسی</option>
+                                        <option value="en" @selected($synonym->language === 'en')>انگلیسی</option>
+                                    </select>
+                                    <select name="target_type" class="public-input" aria-label="نوع اتصال">
+                                        <option value="" @selected(!$synonym->target_type)>بدون اتصال مستقیم</option>
+                                        <option value="brand" @selected($synonym->target_type === 'brand')>برند</option>
+                                        <option value="model" @selected($synonym->target_type === 'model')>مدل</option>
+                                        <option value="attribute" @selected($synonym->target_type === 'attribute')>ویژگی</option>
+                                        <option value="attribute_value" @selected($synonym->target_type === 'attribute_value')>مقدار ویژگی</option>
+                                    </select>
+                                    <input name="brand_id" type="number" min="1" class="public-input" aria-label="شناسه برند" placeholder="شناسه برند (اختیاری)" value="{{ $synonym->brand_id }}">
+                                    <input name="phone_model_id" type="number" min="1" class="public-input" aria-label="شناسه مدل" placeholder="شناسه مدل (اختیاری)" value="{{ $synonym->phone_model_id }}">
+                                    <input name="target_id" type="number" min="1" class="public-input" aria-label="شناسه مقصد" placeholder="شناسه مقصد (اختیاری)" value="{{ $synonym->target_id }}">
+                                    <select name="attribute_id" class="public-input" aria-label="ویژگی">
+                                        <option value="">ویژگی (اختیاری)</option>
+                                        @foreach($attributes as $attribute)
+                                            <option value="{{ $attribute->id }}" @selected((int) $synonym->attribute_id === (int) $attribute->id)>{{ $attribute->name }} · {{ $attribute->slug }}</option>
+                                        @endforeach
+                                    </select>
+                                    <input name="attribute_value" maxlength="150" class="public-input" aria-label="مقدار ویژگی" placeholder="مقدار کاتالوگ، مثلاً طلایی" value="{{ $synonym->attribute_value }}">
+                                    <input name="priority" type="number" min="0" max="999" class="public-input" aria-label="اولویت" value="{{ $synonym->priority }}">
+                                    <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" name="is_active" value="1" @checked($synonym->is_active)> فعال</label>
+                                    <button class="rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white sm:col-span-2">ذخیره ویرایش</button>
+                                </form>
+                            </details>
+                        </div>
                     @empty <p class="text-xs text-gray-400">مترادفی ثبت نشده است.</p> @endforelse
                 </div>
             </div>

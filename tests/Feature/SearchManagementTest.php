@@ -6,6 +6,7 @@ use App\Models\Attribute;
 use App\Models\Brand;
 use App\Models\BrandListingWizardStep;
 use App\Models\PhoneModel;
+use App\Models\SearchSynonym;
 use App\Models\User;
 use App\Services\SystemOptions;
 use Database\Seeders\CatalogSeeder;
@@ -15,6 +16,38 @@ use Tests\TestCase;
 class SearchManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_admin_can_choose_a_synonym_attribute_and_edit_the_synonym(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $color = Attribute::query()->where('slug', 'color')->firstOrFail();
+        $synonym = SearchSynonym::query()->create([
+            'term' => 'طلایی', 'synonym' => 'gold', 'language' => 'en',
+            'target_type' => 'attribute_value', 'attribute_id' => $color->id,
+            'attribute_value' => 'طلایی', 'is_active' => true, 'priority' => 10,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.search.index'))
+            ->assertOk()
+            ->assertSee('name="attribute_id"', false)
+            ->assertSee('ویرایش مترادف')
+            ->assertSee(route('admin.search.synonyms.update', $synonym), false);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.search.synonyms.update', $synonym), [
+                'term' => 'طلایی', 'synonym' => 'Gold', 'language' => 'en',
+                'target_type' => 'attribute_value', 'attribute_id' => $color->id,
+                'attribute_value' => 'طلایی', 'priority' => 20, 'is_active' => 1,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('search_synonyms', [
+            'id' => $synonym->id, 'synonym' => 'Gold', 'attribute_id' => $color->id,
+            'attribute_value' => 'طلایی', 'priority' => 20, 'is_active' => true,
+        ]);
+    }
 
     public function test_admin_can_open_search_management_and_save_global_setting(): void
     {
