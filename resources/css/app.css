@@ -22,8 +22,9 @@
 }
 
 @layer base {
-    html { direction: rtl; font-family: 'Vazirmatn', sans-serif !important; }
+    html { direction: rtl; font-family: 'Vazirmatn', sans-serif !important; font-variant-numeric: proportional-nums; }
     body, body.font-sans { @apply bg-slate-50 text-brandtext dark:bg-slate-950 dark:text-slate-100; font-family: 'Vazirmatn', sans-serif !important; font-synthesis: none; }
+    input[type='number'], input[inputmode='numeric'], .tabular-nums { font-family: 'Vazirmatn', sans-serif !important; font-variant-numeric: tabular-nums; }
     :where(a, button, input, select, textarea):focus-visible { @apply outline-none ring-4 ring-primary/20 ring-offset-2; }
 }
 

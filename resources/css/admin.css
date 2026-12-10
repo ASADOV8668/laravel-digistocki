@@ -51,10 +51,11 @@
 
 @layer base {
     html { direction: rtl; }
-    html, body, body.font-sans { @apply bg-gray-50 text-gray-800; font-family: 'Vazirmatn', sans-serif !important; font-synthesis: none; }
+    html, body, body.font-sans { @apply bg-gray-50 text-gray-800; font-family: 'Vazirmatn', sans-serif !important; font-synthesis: none; font-variant-numeric: proportional-nums; }
     body.font-sans,
     .tailadmin-shell,
     .tailadmin-shell * { font-family: 'Vazirmatn', sans-serif; }
+    .tailadmin-shell input[type='number'], .tailadmin-shell input[inputmode='numeric'], .tailadmin-shell .tabular-nums { font-variant-numeric: tabular-nums; }
     .dark body { @apply bg-gray-900 text-gray-200; }
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { @apply bg-transparent; }
