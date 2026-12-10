@@ -48,6 +48,25 @@ Alpine.store('listingCompare', {
 window.__DIGISTOCKI_PUBLIC_ASSET_VERSION__ = '2026-11-10-media-picker-v2';
 window.refreshFlowbiteTooltips = () => initTooltips();
 
+// Close the public drawer before navigating so the outgoing page cannot flash
+// the hamburger menu while the next page is loading.
+document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href]');
+    if (!link || link.target === '_blank' || event.defaultPrevented) return;
+
+    const destination = new URL(link.href, window.location.href);
+    if (destination.origin !== window.location.origin || destination.hash && destination.pathname === window.location.pathname) return;
+
+    const drawer = document.getElementById('public-sidebar');
+    if (!drawer || drawer.classList.contains('translate-x-full')) return;
+
+    drawer.classList.add('transition-none', 'translate-x-full');
+    drawer.setAttribute('aria-hidden', 'true');
+    drawer.removeAttribute('aria-modal');
+    document.querySelector('[drawer-backdrop]')?.remove();
+    document.body.classList.remove('overflow-hidden');
+}, true);
+
 const publicThemeCookie = 'public_theme';
 const publicThemeMaxAge = 60 * 60 * 24 * 365;
 
