@@ -10,6 +10,9 @@ import './location-components';
 import './persian-digits';
 import './file-upload-validation';
 
+// Keep the drawer invisible until Flowbite and the initial page state are ready.
+document.documentElement.classList.remove('drawer-pending');
+
 window.Alpine = Alpine;
 const compareStorageKey = 'digistocki-listing-comparison';
 Alpine.store('listingCompare', {

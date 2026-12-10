@@ -2,7 +2,7 @@
 @php($unreadNotifications = auth()->check() ? auth()->user()->unreadNotifications()->count() : 0)
 @php($unreadChats = auth()->check() ? \App\Models\ChatMessage::unreadCountForUser(auth()->id()) : 0)
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" class="drawer-pending">
 
 <head>
     <meta charset="utf-8">
