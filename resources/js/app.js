@@ -722,7 +722,9 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     openLocationPicker() {
         this.locationSnapshot = { provinceId: this.provinceId, cityId: this.cityId, cityIds: [...this.cityIds], label: this.locationLabel, cities: [...this.cities] };
         this.locationModalOpen = true;
-        this.locationStep = this.provinceId ? 'cities' : 'provinces';
+        // Always start from the database-backed province list. Cities are shown
+        // only after the user explicitly selects a province in this opening.
+        this.locationStep = 'provinces';
         this.locationError = '';
         this.locationSearchQuery = '';
         this.locationSearchResults = { provinces: [], cities: [] };
