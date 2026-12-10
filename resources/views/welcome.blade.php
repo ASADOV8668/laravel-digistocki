@@ -122,8 +122,9 @@
                 </template>
             </form>
 
+            <template x-teleport="body">
             <div x-show="locationModalOpen" x-cloak x-transition.opacity
-                class="pointer-events-none fixed inset-0 z-[100] flex items-start justify-center bg-slate-950/30 px-2 pt-24 backdrop-blur-[1px]">
+                class="pointer-events-none fixed inset-0 z-[9999] flex items-start justify-center bg-slate-950/30 px-2 pt-24 backdrop-blur-[1px]">
                 <div x-show="locationModalOpen" x-transition @click.outside="closeLocationPicker()" role="dialog"
                     aria-modal="true" aria-labelledby="home-location-title"
                     class="pointer-events-auto relative flex max-h-[min(72vh,36rem)] w-full max-w-[24rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
@@ -169,6 +170,7 @@
                     <div class="border-t border-slate-100 bg-white px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 dark:border-slate-700 dark:bg-slate-900"><button type="button" @click="confirmLocation" class="w-full rounded-xl bg-primary px-4 py-3 text-sm font-black text-white shadow-sm transition hover:bg-primary-600 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">اعمال موقعیت</button></div>
                 </div>
             </div>
+            </template>
         </div>
 
         <div>
