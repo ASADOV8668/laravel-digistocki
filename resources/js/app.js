@@ -13,6 +13,16 @@ import './file-upload-validation';
 // Keep the drawer invisible until Flowbite and the initial page state are ready.
 document.documentElement.classList.remove('drawer-pending');
 
+const publicDrawer = document.getElementById('public-sidebar');
+if (publicDrawer) {
+    document.addEventListener('click', (event) => {
+        if (event.target.closest('[data-drawer-show="public-sidebar"]')) {
+            publicDrawer.style.visibility = 'visible';
+        }
+    }, true);
+    window.addEventListener('load', () => { publicDrawer.style.visibility = ''; }, { once: true });
+}
+
 window.Alpine = Alpine;
 const compareStorageKey = 'digistocki-listing-comparison';
 Alpine.store('listingCompare', {
