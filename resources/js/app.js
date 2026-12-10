@@ -264,6 +264,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     citiesLoading: false,
     locationLabel: initialLocation?.label || 'همه ایران',
     locationModalOpen: false,
+    locationStep: 'provinces',
     locationError: '',
     locationSnapshot: null,
     locationSearchQuery: '',
@@ -690,6 +691,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
 
     selectProvince(provinceId) {
         this.provinceId = String(provinceId);
+        this.locationStep = 'cities';
         this.loadCities(true);
     },
 
@@ -707,12 +709,20 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.cityId = '';
         this.cityIds = [];
         this.cities = [];
+        this.locationStep = 'provinces';
         this.refreshLocationLabel();
+    },
+
+    goBackToProvinces() {
+        this.locationStep = 'provinces';
+        this.locationSearchQuery = '';
+        this.locationSearchResults = { provinces: [], cities: [] };
     },
 
     openLocationPicker() {
         this.locationSnapshot = { provinceId: this.provinceId, cityId: this.cityId, cityIds: [...this.cityIds], label: this.locationLabel, cities: [...this.cities] };
         this.locationModalOpen = true;
+        this.locationStep = this.provinceId ? 'cities' : 'provinces';
         this.locationError = '';
         this.locationSearchQuery = '';
         this.locationSearchResults = { provinces: [], cities: [] };
