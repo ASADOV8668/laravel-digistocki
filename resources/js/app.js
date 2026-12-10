@@ -683,6 +683,10 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         return `${province.name} — همه شهرهای استان`;
     },
 
+    selectedLocationCities() {
+        return this.cities.filter((city) => this.cityIds.includes(String(city.id)));
+    },
+
     persistLocation() {
         const payload = JSON.stringify({ province_id: this.provinceId || null, city_ids: this.cityIds });
         document.cookie = `digistocki_location=${encodeURIComponent(payload)}; Max-Age=31536000; Path=/; SameSite=Lax`;
