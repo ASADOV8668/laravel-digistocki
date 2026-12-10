@@ -146,6 +146,10 @@
                             <button x-show="locationSearchQuery" x-cloak type="button" @click="locationSearchQuery = ''; searchLocations()" aria-label="پاک کردن جستجو"
                                 class="absolute left-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100"><x-heroicon-o-x-mark class="h-4 w-4" /></button>
                         </div>
+                        <div x-show="locationSearchQuery.length < 2 && popularCities.length" x-cloak class="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+                            <p class="mb-2 text-xs font-black text-slate-500 dark:text-slate-400">شهرهای پرجستجو</p>
+                            <div class="flex flex-wrap gap-2"><template x-for="city in popularCities" :key="'popular-search-city-' + city.id"><button type="button" @click="selectCity(city)" class="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-neutral hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-white" x-text="city.name"></button></template></div>
+                        </div>
                         <div x-show="locationSearchQuery.length >= 2" x-cloak class="mt-3 space-y-2">
                             <div x-show="locationSearchLoading" class="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">در حال جستجو...</div>
                             <template x-for="province in locationSearchResults.provinces" :key="'location-search-province-' + province.id"><button type="button" @click="selectProvince(province.id); locationSearchQuery = ''" class="flex w-full items-center justify-between rounded-xl border border-slate-100 px-3 py-3 text-right text-sm font-bold text-neutral hover:border-primary/30 hover:bg-primary-50 dark:border-slate-700 dark:text-white dark:hover:bg-primary/10"><span x-text="province.name"></span><span class="text-[10px] text-slate-400">استان</span></button></template>
@@ -154,10 +158,6 @@
                         </div>
                         <div x-show="locationStep === 'provinces' && locationSearchQuery.length < 2" class="mt-4 space-y-4">
                             <button type="button" @click="selectAllIran()" class="flex w-full items-center justify-between rounded-xl border px-3 py-3 text-right text-sm font-black" :class="!provinceId ? 'border-primary bg-primary-50 text-primary dark:bg-primary/10' : 'border-slate-200 text-neutral dark:border-slate-700 dark:text-white'"><span>همه ایران</span><x-heroicon-o-check x-show="!provinceId" class="h-5 w-5" /></button>
-                            <div x-show="popularCities.length" x-cloak>
-                                <p class="mb-2 text-xs font-black text-slate-500">شهرهای پرجستجو</p>
-                                <div class="flex flex-wrap gap-2"><template x-for="city in popularCities" :key="'popular-city-' + city.id"><button type="button" @click="selectCity(city)" class="rounded-full border border-slate-200 px-3 py-2 text-xs font-bold text-neutral hover:border-primary hover:text-primary dark:border-slate-700 dark:text-white" x-text="city.name"></button></template></div>
-                            </div>
                             <div>
                                 <p class="mb-2 text-xs font-black text-slate-500">استان‌ها<span class="sr-only">همه استان‌ها</span></p>
                                 <div class="grid grid-cols-2 gap-2"><template x-for="province in provinces" :key="'province-option-' + province.id"><button type="button" @click="selectProvince(province.id)" class="flex items-center justify-between rounded-xl border px-3 py-3 text-right text-xs font-bold text-neutral hover:border-primary hover:bg-primary-50 dark:border-slate-700 dark:text-white dark:hover:bg-primary/10"><span class="truncate" x-text="province.name"></span><x-heroicon-o-chevron-left class="h-4 w-4 shrink-0 text-slate-400" /></button></template></div>
