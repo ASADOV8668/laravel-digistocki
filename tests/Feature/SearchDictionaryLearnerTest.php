@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\SearchDictionaryLearner;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class SearchDictionaryLearnerTest extends TestCase
@@ -26,6 +27,24 @@ class SearchDictionaryLearnerTest extends TestCase
             'target_type' => 'brand',
             'status' => 'pending',
             'search_count' => 1,
+        ]);
+    }
+
+    public function test_three_character_persian_model_typo_is_recorded_as_a_candidate(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        Cache::forget('search_dictionary.catalog_lexicon.v1');
+
+        app(SearchDictionaryLearner::class)->observe('13 مگس', 0);
+
+        $model = \App\Models\PhoneModel::query()->where('name_en', 'iPhone 13 Pro Max')->firstOrFail();
+        $this->assertDatabaseHas('search_dictionary_candidates', [
+            'term' => 'مگس',
+            'replacement' => 'مکس',
+            'target_type' => 'model',
+            'target_id' => $model->id,
+            'phone_model_id' => $model->id,
+            'status' => 'pending',
         ]);
     }
 

@@ -216,6 +216,7 @@ class ListingController extends Controller
         ]), $rawTerm)->values();
         $searchIntent = app(SearchEngine::class)->interpret($rawTerm);
         $dynamicFacets = $this->searchFacets($searchIntent, $location);
+        $facetContext = $this->searchFacetContext($searchIntent);
         $featureSearch = $this->featureSearchSuggestions($searchIntent, $location);
 
         return response()->json([
@@ -225,6 +226,7 @@ class ListingController extends Controller
             'attributes' => $attributeSuggestions,
             'models' => $modelSuggestions,
             'facets' => $dynamicFacets,
+            'facetContext' => $facetContext,
             'featureSearch' => $featureSearch,
             'correction' => $correction,
         ]);
@@ -1545,6 +1547,44 @@ class ListingController extends Controller
             ->take(8)
             ->values()
             ->all();
+    }
+
+    /**
+     * Explain which recognized catalog models provide the dynamic facets.
+     *
+     * @return array{label:string,count:int,models:array<int,string>}|null
+     */
+    private function searchFacetContext(?SearchIntent $intent): ?array
+    {
+        if (! $intent || $intent->modelIds === []) {
+            return null;
+        }
+
+        $modelLabels = PhoneModel::query()
+            ->where('is_active', true)
+            ->whereIn('id', $intent->modelIds)
+            ->get(['id', 'name', 'name_en'])
+            ->map(fn (PhoneModel $model): string => (string) ($model->name_en ?: $model->name))
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($modelLabels->isEmpty()) {
+            return null;
+        }
+
+        $visibleModels = $modelLabels->take(3)->all();
+        $remainingCount = max(0, $modelLabels->count() - count($visibleModels));
+        $label = implode('، ', $visibleModels);
+        if ($remainingCount > 0) {
+            $label .= ' و '.$remainingCount.' مدل دیگر';
+        }
+
+        return [
+            'label' => $label,
+            'count' => $modelLabels->count(),
+            'models' => $visibleModels,
+        ];
     }
 
     /**

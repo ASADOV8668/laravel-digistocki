@@ -169,7 +169,10 @@ class SearchEngineContractTest extends TestCase
         }
 
         $initialFacets = collect($this->getJson(route('listings.search.suggestions', ['q' => 'iPhone 14 Pro Max 256']))
-            ->assertOk()->json('facets'))->keyBy('slug');
+            ->assertOk()
+            ->assertJsonPath('facetContext.count', 1)
+            ->assertJsonPath('facetContext.models.0', 'iPhone 14 Pro Max')
+            ->json('facets'))->keyBy('slug');
 
         $this->assertSame(['CH', 'ZA'], $initialFacets->get('part_number')['values']);
         $this->assertEqualsCanonicalizing(['آبی', 'مشکی', 'طلایی'], $initialFacets->get('color')['values']);
@@ -220,6 +223,16 @@ class SearchEngineContractTest extends TestCase
         $this->assertSame($models->first()->id, $suggestedModels[0]['id']);
         $this->assertSame(3, $suggestedModels[0]['count']);
         $this->assertSame(2, $suggestedModels[1]['count']);
+    }
+
+    public function test_unrecognized_query_does_not_offer_generic_attribute_facets(): void
+    {
+        $response = $this->getJson(route('listings.search.suggestions', ['q' => 'unrecognized phrase']))
+            ->assertOk()
+            ->assertJsonPath('facetContext', null)
+            ->assertJsonPath('facets', []);
+
+        $this->assertNull($response->json('featureSearch'));
     }
 
     private function listing(Brand $brand, PhoneModel $model, string $slug, ?User $seller = null): Listing

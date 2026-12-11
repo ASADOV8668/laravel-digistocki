@@ -312,6 +312,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     selectedModelLabel: '',
     suggestions: { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [], items: [], correction: null },
     dynamicFacets: [],
+    facetContext: null,
     featureSearch: null,
     attributes: [],
     filters: {},
@@ -919,6 +920,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     search() {
         clearTimeout(this.searchTimer);
         this.resetKeyboardSelection();
+        this.facetContext = null;
         this.featureSearch = null;
         const query = this.query.trim();
         this.searchQuery = query;
@@ -955,6 +957,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.attributes = [];
         this.filters = {};
         this.dynamicFacets = [];
+        this.facetContext = null;
         this.featureSearch = null;
         this.quickStep = 'storage';
         this.quickStageIndex = 0;
@@ -965,6 +968,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             this.loading = false;
             this.suggestions = { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [] };
             this.dynamicFacets = [];
+            this.facetContext = null;
             this.featureSearch = null;
             this.open = this.searchMode;
             return;
@@ -989,6 +993,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             const payload = await response.json();
             if (this.requestController !== controller) return;
             this.dynamicFacets = Array.isArray(payload.facets) ? payload.facets : [];
+            this.facetContext = this.dynamicFacets.length ? (payload.facetContext || null) : null;
             this.featureSearch = this.catalogSearch && payload.featureSearch && Number(payload.featureSearch.count) > 0
                 ? payload.featureSearch
                 : null;
@@ -1012,6 +1017,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         } catch (error) {
             if (error.name !== 'AbortError') {
                 this.dynamicFacets = [];
+                this.facetContext = null;
                 this.featureSearch = null;
                 this.suggestions = this.catalogSearch ? { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [], correction: null } : { items: [], correction: null };
             }
@@ -1033,6 +1039,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.updateQueryDirection(this.query);
         this.suggestions = this.catalogSearch ? { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [] } : { items: [] };
         this.dynamicFacets = [];
+        this.facetContext = null;
         this.featureSearch = null;
         this.open = false;
     },

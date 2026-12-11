@@ -28,7 +28,7 @@ final class SearchDictionaryLearner
         }
 
         $tokens = collect(preg_split('/[^\p{L}\p{N}]+/u', $normalized, -1, PREG_SPLIT_NO_EMPTY) ?: [])
-            ->filter(fn (string $token): bool => mb_strlen($token) >= 4 && ! preg_match('/^\p{N}+$/u', $token))
+            ->filter(fn (string $token): bool => mb_strlen($token) >= 3 && ! preg_match('/^\p{N}+$/u', $token))
             ->unique()
             ->take(8);
 
@@ -41,7 +41,7 @@ final class SearchDictionaryLearner
             $matches = collect($lexicon)
                 ->map(function (array $entry) use ($token): ?array {
                     $candidate = PersianSearch::normalize($entry['word']);
-                    if ($candidate === $token || mb_strlen($candidate) < 4) {
+                    if ($candidate === $token || mb_strlen($candidate) < 3) {
                         return null;
                     }
 
@@ -74,7 +74,7 @@ final class SearchDictionaryLearner
             $append = function (string $label, array $metadata) use (&$entries): void {
                 foreach (preg_split('/[^\p{L}\p{N}]+/u', $label, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $displayWord) {
                     $word = PersianSearch::normalize($displayWord);
-                    if (mb_strlen($word) >= 4 && ! preg_match('/^\p{N}+$/u', $word)) {
+                    if (mb_strlen($word) >= 3 && ! preg_match('/^\p{N}+$/u', $word)) {
                         $entries[] = ['word' => $word, 'replacement' => $displayWord] + $metadata;
                     }
                 }
