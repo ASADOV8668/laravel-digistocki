@@ -82,7 +82,7 @@
                             <div x-show="!loading && query.trim().length >= 2 && !featureSearch && !dynamicFacets.length && !suggestions.families.length && !suggestions.series.length && !suggestions.attributes.length && !suggestions.brands.length && !suggestions.models.length"
                                 class="px-3 py-3 text-xs text-slate-500">موردی پیدا نشد.</div>
                         </div>
-                        <div x-show="open && selectedModelId" x-cloak
+                        <div x-show="open && selectedModelId && searchWizardEnabled" x-cloak
                             class="search-suggestions-panel absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
                             <div x-show="loading" class="px-2 py-2 text-xs text-slate-500">در حال بررسی آگهی‌های منطبق...</div>
                             @include('components.search-dynamic-facets')

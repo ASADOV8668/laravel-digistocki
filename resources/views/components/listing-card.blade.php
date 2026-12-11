@@ -46,7 +46,7 @@
     dir="rtl"
     class="group {{ $isList ? 'listing-card--list flex min-h-40 flex-row items-center' : 'listing-card--grid' }} overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/5">
     <div class="relative shrink-0 overflow-hidden {{ $isList ? 'flex h-32 w-[40%] basis-[40%] items-center justify-center bg-transparent p-0 pr-1' : 'h-32 w-full bg-slate-100' }}">
-        <a href="{{ route('listings.show', $listing) }}" class="{{ $isList ? 'flex h-full w-full items-center justify-center overflow-hidden rounded-2xl' : 'block overflow-hidden' }}">
+        <a href="{{ route('listings.show', ['listing' => $listing, 'search_id' => request()->attributes->get('search_analytics_id')]) }}" data-search-result-event data-search-id="{{ request()->attributes->get('search_analytics_id', '') }}" data-listing-id="{{ $listing->id }}" data-event-url="{{ route('search.analytics.events.store') }}" class="{{ $isList ? 'flex h-full w-full items-center justify-center overflow-hidden rounded-2xl' : 'block overflow-hidden' }}">
             <img src="{{ $imageUrl }}"
                 alt="{{ $image || $defaultImage ? $listing->title : 'تصویر پیش‌فرض آگهی موبایل' }}"
                 class="h-full {{ $isList ? 'w-[99%] rounded-2xl object-cover' : 'w-full object-cover transition duration-500 group-hover:scale-105' }}" loading="lazy"
@@ -65,7 +65,7 @@
                 class="h-2.5 w-2.5" /><span>{{ \App\Support\PersianNumber::digits($listing->images->count()) }}</span></span>
     </div>
     <div class="{{ $isList ? 'w-[60%] basis-[60%] flex-none' : 'min-w-0 flex-1' }}">
-    <a href="{{ route('listings.show', $listing) }}" class="block {{ $isList ? 'p-1.5 sm:p-2' : 'p-2.5' }}">
+    <a href="{{ route('listings.show', ['listing' => $listing, 'search_id' => request()->attributes->get('search_analytics_id')]) }}" data-search-result-event data-search-id="{{ request()->attributes->get('search_analytics_id', '') }}" data-listing-id="{{ $listing->id }}" data-event-url="{{ route('search.analytics.events.store') }}" class="block {{ $isList ? 'p-1.5 sm:p-2' : 'p-2.5' }}">
         <div dir="{{ $isEnglishTitle ? 'ltr' : 'rtl' }}" class="min-w-0">
             <h3 class="min-w-0 line-clamp-2 {{ $isList ? 'min-h-9 text-[13px] leading-5' : 'min-h-10 text-sm leading-5' }} {{ $isEnglishTitle ? 'text-left' : 'text-right' }} font-black text-neutral">{{ $listing->title }}</h3>
         </div>

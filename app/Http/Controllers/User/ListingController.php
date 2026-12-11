@@ -28,6 +28,7 @@ use App\Services\NaturalListingSearch;
 use App\Services\NotificationReadService;
 use App\Services\SearchIntentApplier;
 use App\Services\SearchDictionaryLearner;
+use App\Services\SearchAnalytics;
 use App\Services\SearchQueryExpander;
 use App\Services\SearchSuggestionRanker;
 use App\Services\SystemOptions;
@@ -623,7 +624,7 @@ class ListingController extends Controller
         ]);
     }
 
-    public function index(Request $request, SearchDictionaryLearner $dictionaryLearner)
+    public function index(Request $request, SearchDictionaryLearner $dictionaryLearner, SearchAnalytics $searchAnalytics)
     {
         if ($request->has('compare')) {
             $ids = $request->validate(['compare' => ['required', 'array', 'min:2', 'max:3'], 'compare.*' => ['required', 'integer', 'min:1', 'distinct']])['compare'];
@@ -815,6 +816,17 @@ class ListingController extends Controller
         if ($searchTerm !== '' && ! $request->expectsJson() && $request->integer('page', 1) <= 1) {
             $dictionaryLearner->observe($searchTerm, $listings->total());
         }
+        if ($searchTerm !== '' && ! $request->expectsJson() && $request->integer('page', 1) <= 1) {
+            $analyticsModelId = $selectedModelId ?: ($criteria['phone_model_id'] ?? ($searchIntent?->modelIds[0] ?? null));
+            $analyticsBrandId = $selectedBrandId ?: ($analyticsModelId
+                ? PhoneModel::query()->whereKey($analyticsModelId)->value('brand_id') : null);
+            $searchAnalytics->recordSearch($request, $searchTerm, $listings->total(), [
+                'brand_id' => $analyticsBrandId,
+                'phone_model_id' => $analyticsModelId,
+                'province_id' => $location['province_id'] ?: null,
+                'city_id' => $selectedCityId ?: null,
+            ]);
+        }
         $pricedListings = Listing::query()
             ->approved()
             ->where(function (Builder $query): void {
@@ -887,9 +899,13 @@ class ListingController extends Controller
             ->values();
     }
 
-    public function show(Request $request, Listing $listing, NotificationReadService $notificationReadService)
+    public function show(Request $request, Listing $listing, NotificationReadService $notificationReadService, SearchAnalytics $searchAnalytics)
     {
         $this->authorize('view', $listing);
+        $searchId = $request->query('search_id');
+        if ($searchId) {
+            $searchAnalytics->recordInteraction($request, 'listing_viewed', $searchId, $listing);
+        }
         if ($request->user()) {
             $notificationReadService->markTargetAsRead($request->user(), 'listing_id', $listing->getKey());
         }
@@ -932,9 +948,12 @@ class ListingController extends Controller
 
         $revealedContactIds = request()->session()->get('revealed_contact_listings', []);
         $contactRevealed = auth()->check() || in_array($listing->id, $revealedContactIds, true);
+        if ($contactRevealed && $searchId) {
+            $searchAnalytics->recordInteraction($request, 'phone_number_revealed', $searchId, $listing);
+        }
         $isFavorited = auth()->check() && $listing->favorites()->where('user_id', auth()->id())->exists();
 
-        return view('listings.show', compact('listing', 'relatedListings', 'contactRevealed', 'isFavorited'));
+        return view('listings.show', compact('listing', 'relatedListings', 'contactRevealed', 'isFavorited', 'searchId'));
     }
 
     public function requestContactOtp(Request $request, Listing $listing, ContactOtpService $otpService)
@@ -950,7 +969,7 @@ class ListingController extends Controller
         return back()->with('status', 'کد تأیید به شماره موبایل شما ارسال شد.');
     }
 
-    public function verifyContactOtp(Request $request, Listing $listing, ContactOtpService $otpService)
+    public function verifyContactOtp(Request $request, Listing $listing, ContactOtpService $otpService, SearchAnalytics $searchAnalytics)
     {
         $this->authorize('view', $listing);
         $validated = $request->validate(['otp' => ['required', 'digits_between:5,6']]);
@@ -960,6 +979,7 @@ class ListingController extends Controller
 
         $revealed = $request->session()->get('revealed_contact_listings', []);
         $request->session()->put('revealed_contact_listings', array_values(array_unique([...$revealed, $listing->id])));
+        $searchAnalytics->recordInteraction($request, 'phone_number_revealed', (string) $request->input('search_id'), $listing);
         $request->session()->forget('contact_otp_listing_id');
 
         return back()->with('status', 'شماره تماس فروشنده برای شما نمایش داده شد.');

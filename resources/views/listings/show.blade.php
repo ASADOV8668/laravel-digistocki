@@ -357,7 +357,7 @@
                         $smsMessage = "دیجی استوکی ، بابت آگهی {$listing->title} نیاز به ارتباط با شما دارم.";
                     @endphp
                     <div class="grid gap-2">
-                        <a href="tel:{{ $sellerMobile }}" dir="rtl"
+                        <a href="tel:{{ $sellerMobile }}" dir="rtl" data-search-contact-event data-search-id="{{ $searchId ?? '' }}" data-listing-id="{{ $listing->id }}" data-event-url="{{ route('search.analytics.events.store') }}"
                             class="flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-secondary px-3 py-3 text-sm font-black text-white transition hover:bg-secondary/90">
                             <x-heroicon-o-phone class="h-5 w-5 shrink-0" />
                             <span>تماس تلفنی</span>
@@ -382,12 +382,12 @@
                 @elseif (auth()->check())
                     <p class="mb-3 text-xs leading-6 text-white/60">برای حفظ امنیت، شماره تماس بعد از تأیید شماره
                         موبایل شما نمایش داده می‌شود.</p>
-                    <form method="POST" action="{{ route('listings.contact-otp', $listing) }}">@csrf<button
+                    <form method="POST" action="{{ route('listings.contact-otp', $listing) }}">@csrf<input type="hidden" name="search_id" value="{{ $searchId ?? '' }}"><button
                             class="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3.5 text-sm font-black text-white transition hover:bg-primary-600"><x-heroicon-o-shield-check
                                 class="h-5 w-5" /> دریافت کد تأیید</button></form>
                     @if (session('contact_otp_listing_id') == $listing->id)
                         <form method="POST" action="{{ route('listings.contact-otp.verify', $listing) }}"
-                            class="mt-3 flex gap-2">@csrf<label for="listing-contact-otp" class="sr-only">کد پنج رقمی
+                            class="mt-3 flex gap-2">@csrf<input type="hidden" name="search_id" value="{{ $searchId ?? '' }}"><label for="listing-contact-otp" class="sr-only">کد پنج رقمی
                                 تأیید شماره تماس</label><input id="listing-contact-otp" name="otp"
                                 inputmode="numeric" maxlength="5" placeholder="کد ۵ رقمی"
                                 class="public-input min-w-0 flex-1 bg-white text-center" /><button

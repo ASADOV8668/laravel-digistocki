@@ -3206,3 +3206,21 @@ window.initHorizontalDragScroll = (root = document) => {
 Alpine.start();
 window.initInfiniteListingFeeds();
 window.initHorizontalDragScroll();
+
+document.addEventListener('click', (event) => {
+    const trackedElement = event.target.closest('[data-search-contact-event], [data-search-result-event]');
+    if (!trackedElement || !trackedElement.dataset.searchId || !trackedElement.dataset.listingId) return;
+
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+    fetch(trackedElement.dataset.eventUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf || '' },
+        body: JSON.stringify({
+            event: trackedElement.hasAttribute('data-search-contact-event') ? 'seller_contact_clicked' : 'search_result_clicked',
+            search_id: trackedElement.dataset.searchId,
+            listing_id: trackedElement.dataset.listingId,
+        }),
+    }).catch(() => {});
+});

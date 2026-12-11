@@ -148,6 +148,13 @@
                                 class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.search.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                             <span x-show="!sidebarCollapsed">مدیریت جستجو</span>
                         </a>
+                        <a href="{{ route('admin.search-analytics.index') }}" title="تحلیل و مانیتورینگ جستجو"
+                            class="menu-item group {{ request()->routeIs('admin.search-analytics.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
+                            :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <x-heroicon-o-chart-bar
+                                class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.search-analytics.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
+                            <span x-show="!sidebarCollapsed">تحلیل و مانیتورینگ</span>
+                        </a>
                     @endif
 
                     <p x-show="!sidebarCollapsed"

@@ -46,6 +46,8 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 require __DIR__.'/support.php';
 
 Route::get('/listings', [ListingController::class, 'index'])->name('listings.index');
+Route::post('/search/analytics/events', [\App\Http\Controllers\SearchAnalyticsEventController::class, 'store'])
+    ->middleware('throttle:60,1')->name('search.analytics.events.store');
 Route::get('/listings/autocomplete', [ListingController::class, 'autocomplete'])->middleware('throttle:60,1')->name('listings.autocomplete');
 Route::get('/listings/search/suggestions', [ListingController::class, 'searchSuggestions'])->middleware('throttle:60,1')->name('listings.search.suggestions');
 Route::get('/listings/models', [ListingController::class, 'models'])->middleware('throttle:60,1')->name('listings.models');
@@ -124,6 +126,8 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::get('/priority-modules', [\App\Http\Controllers\Admin\PriorityModuleController::class, 'edit'])->name('admin.priority-modules.edit');
     Route::put('/priority-modules', [\App\Http\Controllers\Admin\PriorityModuleController::class, 'update'])->name('admin.priority-modules.update');
     Route::get('/search', [SearchManagementController::class, 'index'])->name('admin.search.index');
+    Route::get('/search/analytics', [\App\Http\Controllers\Admin\SearchAnalyticsController::class, 'index'])
+        ->name('admin.search-analytics.index');
     Route::patch('/search/settings', [SearchManagementController::class, 'updateSettings'])->name('admin.search.settings.update');
     Route::patch('/search/dictionary-candidates/{candidate}/approve', [SearchManagementController::class, 'approveDictionaryCandidate'])->name('admin.search.dictionary-candidates.approve');
     Route::patch('/search/dictionary-candidates/{candidate}/reject', [SearchManagementController::class, 'rejectDictionaryCandidate'])->name('admin.search.dictionary-candidates.reject');
