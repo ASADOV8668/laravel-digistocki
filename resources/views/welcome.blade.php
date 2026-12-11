@@ -36,6 +36,7 @@
                             class="search-suggestions-panel absolute inset-x-0 top-full z-30 mt-2 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
                             <div x-show="!query.trim() && recentSearches.length" x-cloak class="space-y-1"><div class="flex items-center justify-between px-3 pb-1 pt-2"><p class="text-[11px] font-black text-slate-400">جستجوهای اخیر</p><button type="button" @click="clearRecentSearches()" class="text-[11px] font-bold text-primary">پاک کردن همه</button></div><template x-for="recent in recentSearches" :key="`home-recent-${recent.createdAt}-${recent.params}`"><div class="search-suggestion-row flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-primary-50 dark:hover:bg-primary/10"><button type="button" @click="selectRecentSearch(recent)" class="flex min-w-0 flex-1 items-center gap-3 truncate py-2 text-right text-sm font-bold text-neutral dark:text-white"><x-heroicon-o-magnifying-glass class="h-5 w-5 shrink-0 text-slate-500" /><span class="truncate" x-text="recent.label"></span></button><button type="button" @click.stop.prevent="continueRecentSearch(recent)" aria-label="ادامه جستجوی اخیر" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary transition hover:bg-primary-50 dark:hover:bg-primary/10">↗</button></div></template></div>
                             <div x-show="loading" class="px-3 py-3 text-xs text-slate-500">در حال جستجو...</div>
+                            @include('components.search-dynamic-facets')
                             <template x-if="!loading && suggestions.correction"><div class="search-suggestion-row flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm text-neutral dark:text-white"><button type="button" @click="applyCorrection" class="min-w-0 flex-1 truncate text-right font-bold"><span>منظورتان:</span> <span class="text-primary" x-html="highlightSuggestion(suggestions.correction)"></span></button><span class="shrink-0 text-[11px] text-slate-400">اصلاح جستجو</span></div></template>
                             <template x-if="!loading && suggestions.families.length">
                                 <div><p class="px-3 pb-1 pt-2 text-[11px] font-bold text-slate-400">خانواده محصول</p><template x-for="family in suggestions.families" :key="'home-family-' + family.id"><div class="search-suggestion-row flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-primary-50 dark:hover:bg-primary/10"><button type="button" data-search-option="true" aria-selected="false" @click="completeCatalogSearch(family)" class="min-w-0 flex-1 truncate py-2 text-right text-sm font-bold text-neutral dark:text-white"><span x-html="highlightSuggestion(family.label)"></span><span x-show="family.secondary" x-text="` · ${family.secondary}`" class="mr-1 text-xs font-medium text-slate-400"></span><span x-show="family.count" x-text="formatSuggestionCount(family.count)" class="mr-2 text-[11px] font-medium text-slate-400"></span></button><button type="button" @click.stop.prevent="completeCatalogSuggestion(family)" aria-label="ادامه با خانواده محصول" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary transition hover:bg-primary-50 dark:hover:bg-primary/10">↗</button></div></template></div>
@@ -77,39 +78,14 @@
                                         </div></template>
                                 </div>
                             </template>
-                            <div x-show="!loading && query.trim().length >= 2 && !suggestions.families.length && !suggestions.series.length && !suggestions.attributes.length && !suggestions.brands.length && !suggestions.models.length"
+                            <div x-show="!loading && query.trim().length >= 2 && !dynamicFacets.length && !suggestions.families.length && !suggestions.series.length && !suggestions.attributes.length && !suggestions.brands.length && !suggestions.models.length"
                                 class="px-3 py-3 text-xs text-slate-500">موردی پیدا نشد.</div>
                         </div>
-                        <div x-show="open && selectedModelId && searchWizardEnabled" x-cloak
-                            class="search-suggestions-panel absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
-                            <div x-show="attributesLoading" class="px-2 py-2 text-xs text-slate-500">در حال بارگذاری
-                                ویژگی‌های موجود...</div>
-                            <template x-if="!attributesLoading && independentAttributeSuggestions().length">
-                                <div class="mb-3 border-b border-slate-100 pb-2 dark:border-slate-700">
-                                    <p class="px-2 pb-2 text-[11px] font-black text-slate-400">پیشنهادهای مطابق متن</p>
-                                    <div class="space-y-1">
-                                        <template x-for="suggestion in independentAttributeSuggestions()" :key="`home-independent-${suggestion.id}`">
-                                            <div class="search-suggestion-row flex items-center gap-1 rounded-lg px-2 py-2 hover:bg-primary-50 dark:hover:bg-primary/10">
-                                                <button type="button" @click="completeCatalogSearch({ type: 'attribute', attribute: suggestion.attribute, value: suggestion.value })" class="min-w-0 flex-1 truncate text-right text-sm font-bold text-neutral dark:text-white"><span x-text="suggestion.label"></span></button>
-                                                <button type="button" @click.stop.prevent="continueFreeAttributeSuggestion(suggestion)" aria-label="ادامه با ویژگی مستقل" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary hover:bg-primary-100">↗</button>
-                                            </div>
-                                        </template>
-                                    </div>
-                                </div>
-                            </template>
-                            <template x-if="!attributesLoading && currentQuickAttribute()">
-                                <div>
-                                    <p class="px-2 pb-2 text-[11px] font-black text-slate-400"><span x-text="currentQuickAttribute().name"></span> را انتخاب کنید</p>
-                                    <div class="space-y-1">
-                                        <template x-if="hasQuickSelection()"><div class="search-suggestion-row flex items-center gap-1 border-b border-slate-100 px-2 py-2 dark:border-slate-700"><button type="button" @click="completeCatalogSearch({ type: 'current' })" class="min-w-0 flex-1 truncate text-right text-sm font-bold text-neutral dark:text-white"><span x-text="quickDisplayQuery()"></span></button><button type="button" @click="continueCurrentQuickStage()" aria-label="ادامه مرحله ویژگی" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary transition hover:bg-primary-50 dark:hover:bg-primary/10">↗</button></div></template>
-                                        <template x-for="option in quickOptionsForAttribute(currentQuickAttribute())" :key="`home-quick-${currentQuickAttribute().id}-${option}`">
-                                            <div class="search-suggestion-row flex items-center gap-1 border-b border-slate-100 px-2 py-2 hover:bg-primary-50 dark:border-slate-700 dark:hover:bg-primary/10"><button type="button" @click="completeCatalogSearch({ type: 'attribute', attribute: currentQuickAttribute(), value: option })" class="min-w-0 flex-1 truncate text-right text-sm font-bold text-neutral dark:text-white"><span x-show="currentQuickAttribute().slug === 'color'" class="ml-2 inline-block h-3.5 w-3.5 rounded-full border border-slate-300 align-middle" :style="`background-color: ${window.listingColorHex?.[option] || '#94a3b8'}`"></span><span x-text="quickDisplayQuery(currentQuickAttribute(), option)"></span></button><button type="button" @click.stop.prevent="selectQuickAttribute(currentQuickAttribute(), option); searchMode = true; open = true; refocusSearchInput()" aria-label="ادامه با این ویژگی" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary hover:bg-primary-100">↗</button></div>
-                                        </template>
-                                    </div>
-                                </div>
-                            </template>
-                            <button x-show="quickStep === 'done'" type="button" @click="quickStageIndex = 0; syncQuickStage(); open = true"
-                                class="w-full rounded-lg bg-primary-50 px-3 py-2 text-xs font-bold text-primary">تغییر مراحل انتخاب</button>
+                        <div x-show="open && selectedModelId" x-cloak
+                            class="search-suggestions-panel absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                            <div x-show="loading" class="px-2 py-2 text-xs text-slate-500">در حال بررسی آگهی‌های منطبق...</div>
+                            @include('components.search-dynamic-facets')
+                            <p x-show="!loading && !dynamicFacets.length" class="px-2 py-2 text-xs text-slate-500">برای این عبارت، ویژگی ثبت‌شده‌ای در آگهی‌های منطبق پیدا نشد.</p>
                         </div>
                     </div>
                     <button x-show="!searchMode" x-cloak type="button" @click="openLocationPicker" aria-haspopup="dialog"

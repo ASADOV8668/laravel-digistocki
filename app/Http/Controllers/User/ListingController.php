@@ -91,7 +91,7 @@ class ListingController extends Controller
         $correction = PersianSearch::correction($rawTerm);
 
         if (mb_strlen($term) < 2) {
-            return response()->json(['correction' => $correction, 'brands' => [], 'models' => []]);
+            return response()->json(['correction' => $correction, 'brands' => [], 'models' => [], 'facets' => []]);
         }
 
         $likes = $this->searchLikes($rawTerm);
@@ -213,6 +213,7 @@ class ListingController extends Controller
             'global_count' => (int) $item->phoneModels->sum('listing_count'),
             'is_active' => (bool) $item->is_active,
         ]), $rawTerm)->values();
+        $dynamicFacets = $this->searchFacets($rawTerm, $location);
 
         return response()->json([
             'family' => $iphoneFamily,
@@ -220,6 +221,7 @@ class ListingController extends Controller
             'brands' => $brandSuggestions,
             'attributes' => $attributeSuggestions,
             'models' => $modelSuggestions,
+            'facets' => $dynamicFacets,
             'correction' => $correction,
         ]);
     }
@@ -1489,6 +1491,57 @@ class ListingController extends Controller
     private function normalizeSearchTerm(string $term): string
     {
         return PersianSearch::normalize($term);
+    }
+
+    /**
+     * Suggest only catalog attributes that have values among the public listings
+     * matching the complete, order-independent search intent.
+     *
+     * @return array<int, array{id:int,name:string,slug:string,values:array<int,string>}>
+     */
+    private function searchFacets(string $term, array $location): array
+    {
+        $intent = app(SearchEngine::class)->interpret($term);
+        if (! $intent || $intent->modelIds === []) {
+            return [];
+        }
+
+        $scope = LocationPreference::apply(Listing::query()->published(), $location);
+        app(SearchIntentApplier::class)->apply($scope, $intent);
+
+        $attributes = Attribute::query()
+            ->where('is_active', true)
+            ->where('is_filterable', true)
+            ->whereHas('phoneModels', fn (Builder $models) => $models->whereIn('phone_models.id', $intent->modelIds))
+            ->whereHas('listingValues', fn (Builder $values) => $values->whereIn('listing_id', (clone $scope)->select('listings.id')))
+            ->orderBy('sort_order')
+            ->limit(12)
+            ->get();
+
+        $selectedAttributeIds = array_map('intval', array_keys($intent->attributeFilters));
+
+        return collect(app(ListingFilterOptionService::class)->payload($attributes, $scope))
+            ->reject(fn (array $attribute): bool => in_array((int) $attribute['id'], $selectedAttributeIds, true))
+            ->map(function (array $attribute): array {
+                $values = collect($attribute['values'] ?? [])
+                    ->map(fn ($value): string => trim((string) $value))
+                    ->filter()
+                    ->unique()
+                    ->take(8)
+                    ->values()
+                    ->all();
+
+                return [
+                    'id' => (int) $attribute['id'],
+                    'name' => (string) $attribute['name'],
+                    'slug' => (string) $attribute['slug'],
+                    'values' => $values,
+                ];
+            })
+            ->filter(fn (array $attribute): bool => $attribute['values'] !== [])
+            ->take(8)
+            ->values()
+            ->all();
     }
 
     /** @return array<int, string> */

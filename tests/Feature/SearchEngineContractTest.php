@@ -135,6 +135,53 @@ class SearchEngineContractTest extends TestCase
             ->assertSee($listing->title);
     }
 
+    public function test_search_suggestions_only_offer_facets_available_for_the_current_unordered_query(): void
+    {
+        $brand = Brand::query()->where('name_en', 'Apple')->firstOrFail();
+        $model = PhoneModel::query()->where('name_en', 'iPhone 14 Pro Max')->firstOrFail();
+        $storage = Attribute::query()->where('slug', 'storage')->firstOrFail();
+        $color = Attribute::query()->where('slug', 'color')->firstOrFail();
+        $partNumber = Attribute::query()->create([
+            'name' => 'پارت نامبر', 'slug' => 'part_number', 'type' => 'select',
+            'options' => ['CH', 'ZA'], 'is_filterable' => true, 'is_active' => true,
+            'sort_order' => 100,
+        ]);
+        $model->attributes()->attach($partNumber->id, ['is_required' => false, 'sort_order' => 100]);
+
+        $available = [
+            ['slug' => 'za-blue', 'part' => 'ZA', 'color' => 'آبی', 'storage' => 256],
+            ['slug' => 'za-black', 'part' => 'ZA', 'color' => 'مشکی', 'storage' => 256],
+            ['slug' => 'ch-gold', 'part' => 'CH', 'color' => 'طلایی', 'storage' => 256],
+            ['slug' => 'ch-128', 'part' => 'CH', 'color' => 'طلایی', 'storage' => 128],
+        ];
+
+        foreach ($available as $row) {
+            $listing = $this->listing($brand, $model, $row['slug']);
+            ListingAttributeValue::query()->create([
+                'listing_id' => $listing->id, 'attribute_id' => $storage->id, 'value_integer' => $row['storage'],
+            ]);
+            ListingAttributeValue::query()->create([
+                'listing_id' => $listing->id, 'attribute_id' => $partNumber->id, 'value_string' => $row['part'],
+            ]);
+            ListingAttributeValue::query()->create([
+                'listing_id' => $listing->id, 'attribute_id' => $color->id, 'value_string' => $row['color'],
+            ]);
+        }
+
+        $initialFacets = collect($this->getJson(route('listings.search.suggestions', ['q' => 'iPhone 14 Pro Max 256']))
+            ->assertOk()->json('facets'))->keyBy('slug');
+
+        $this->assertSame(['CH', 'ZA'], $initialFacets->get('part_number')['values']);
+        $this->assertEqualsCanonicalizing(['آبی', 'مشکی', 'طلایی'], $initialFacets->get('color')['values']);
+
+        $filteredFacets = collect($this->getJson(route('listings.search.suggestions', ['q' => '256 ZA iPhone 14 Pro Max']))
+            ->assertOk()->json('facets'))->keyBy('slug');
+
+        $this->assertArrayNotHasKey('part_number', $filteredFacets->all());
+        $this->assertSame(['آبی', 'مشکی'], $filteredFacets->get('color')['values']);
+        $this->assertArrayNotHasKey('registration_status', $filteredFacets->all());
+    }
+
     private function listing(Brand $brand, PhoneModel $model, string $slug, ?User $seller = null): Listing
     {
         return Listing::query()->create([
