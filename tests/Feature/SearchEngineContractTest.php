@@ -182,6 +182,46 @@ class SearchEngineContractTest extends TestCase
         $this->assertArrayNotHasKey('registration_status', $filteredFacets->all());
     }
 
+    public function test_feature_only_search_suggests_top_models_and_total_public_listing_count(): void
+    {
+        $brand = Brand::query()->where('name_en', 'Apple')->firstOrFail();
+        $color = Attribute::query()->where('slug', 'color')->firstOrFail();
+        $color->update(['options' => array_values(array_unique([...($color->options ?? []), 'Silver']))]);
+        $models = PhoneModel::query()->where('brand_id', $brand->id)->where('is_active', true)->orderBy('id')->take(6)->get();
+        $this->assertCount(6, $models);
+
+        $counts = [3, 2, 2, 1, 1, 1];
+        foreach ($models as $index => $model) {
+            for ($listingIndex = 0; $listingIndex < $counts[$index]; $listingIndex++) {
+                $listing = $this->listing($brand, $model, 'silver-'.$index.'-'.$listingIndex);
+                ListingAttributeValue::query()->create([
+                    'listing_id' => $listing->id, 'attribute_id' => $color->id, 'value_string' => 'Silver',
+                ]);
+            }
+        }
+
+        $wrongColor = $this->listing($brand, $models->first(), 'silver-search-wrong-color');
+        ListingAttributeValue::query()->create([
+            'listing_id' => $wrongColor->id, 'attribute_id' => $color->id, 'value_string' => 'Black',
+        ]);
+
+        $hiddenListing = $this->listing($brand, $models->first(), 'silver-search-hidden');
+        $hiddenListing->update(['is_user_disabled' => true]);
+        ListingAttributeValue::query()->create([
+            'listing_id' => $hiddenListing->id, 'attribute_id' => $color->id, 'value_string' => 'Silver',
+        ]);
+
+        $response = $this->getJson(route('listings.search.suggestions', ['q' => 'silver']))->assertOk();
+        $response->assertJsonPath('featureSearch.summary', 'رنگ Silver')
+            ->assertJsonPath('featureSearch.count', 10);
+
+        $suggestedModels = $response->json('featureSearch.models');
+        $this->assertCount(5, $suggestedModels);
+        $this->assertSame($models->first()->id, $suggestedModels[0]['id']);
+        $this->assertSame(3, $suggestedModels[0]['count']);
+        $this->assertSame(2, $suggestedModels[1]['count']);
+    }
+
     private function listing(Brand $brand, PhoneModel $model, string $slug, ?User $seller = null): Listing
     {
         return Listing::query()->create([

@@ -16,6 +16,7 @@ use App\Models\PhoneModel;
 use App\Models\PhoneSeries;
 use App\Models\User;
 use App\Notifications\PendingListingNotification;
+use App\Search\SearchIntent;
 use App\Services\ContactOtpService;
 use App\Services\ImageService;
 use App\Services\ListingAttributeOptionRegistrar;
@@ -213,7 +214,9 @@ class ListingController extends Controller
             'global_count' => (int) $item->phoneModels->sum('listing_count'),
             'is_active' => (bool) $item->is_active,
         ]), $rawTerm)->values();
-        $dynamicFacets = $this->searchFacets($rawTerm, $location);
+        $searchIntent = app(SearchEngine::class)->interpret($rawTerm);
+        $dynamicFacets = $this->searchFacets($searchIntent, $location);
+        $featureSearch = $this->featureSearchSuggestions($searchIntent, $location);
 
         return response()->json([
             'family' => $iphoneFamily,
@@ -222,6 +225,7 @@ class ListingController extends Controller
             'attributes' => $attributeSuggestions,
             'models' => $modelSuggestions,
             'facets' => $dynamicFacets,
+            'featureSearch' => $featureSearch,
             'correction' => $correction,
         ]);
     }
@@ -1499,9 +1503,8 @@ class ListingController extends Controller
      *
      * @return array<int, array{id:int,name:string,slug:string,values:array<int,string>}>
      */
-    private function searchFacets(string $term, array $location): array
+    private function searchFacets(?SearchIntent $intent, array $location): array
     {
-        $intent = app(SearchEngine::class)->interpret($term);
         if (! $intent || $intent->modelIds === []) {
             return [];
         }
@@ -1542,6 +1545,77 @@ class ListingController extends Controller
             ->take(8)
             ->values()
             ->all();
+    }
+
+    /**
+     * Build a compact feature-first suggestion from public listings when the
+     * query identifies catalog attributes but does not identify a model yet.
+     *
+     * @return array{summary:string,count:int,models:array<int,array<string,mixed>>}|null
+     */
+    private function featureSearchSuggestions(?SearchIntent $intent, array $location): ?array
+    {
+        if (! $intent || $intent->modelIds !== [] || $intent->attributeFilters === []) {
+            return null;
+        }
+
+        $matchingListings = LocationPreference::apply(Listing::query()->published(), $location);
+        app(SearchIntentApplier::class)->apply($matchingListings, $intent);
+
+        $matchingCount = (int) (clone $matchingListings)->distinct()->count('listings.id');
+        if ($matchingCount === 0) {
+            return null;
+        }
+
+        $attributes = Attribute::query()
+            ->where('is_active', true)
+            ->whereIn('id', array_map('intval', array_keys($intent->attributeFilters)))
+            ->orderBy('sort_order')
+            ->get(['id', 'name', 'slug']);
+        $summary = $attributes
+            ->map(fn (Attribute $attribute): string => trim($attribute->name.' '.(string) ($intent->attributeFilters[$attribute->id] ?? '')))
+            ->filter()
+            ->implode('، ');
+
+        $modelCounts = (clone $matchingListings)
+            ->whereNotNull('listings.phone_model_id')
+            ->select('listings.phone_model_id')
+            ->selectRaw('COUNT(DISTINCT listings.id) as matching_listing_count')
+            ->selectRaw('MAX(listings.published_at) as latest_listing_at')
+            ->groupBy('listings.phone_model_id');
+
+        $models = DB::query()
+            ->fromSub($modelCounts, 'matching_models')
+            ->join('phone_models', 'phone_models.id', '=', 'matching_models.phone_model_id')
+            ->join('brands', 'brands.id', '=', 'phone_models.brand_id')
+            ->where('phone_models.is_active', true)
+            ->orderByDesc('matching_listing_count')
+            ->orderByDesc('latest_listing_at')
+            ->orderBy('phone_models.id')
+            ->limit(5)
+            ->get([
+                'phone_models.id',
+                'phone_models.name',
+                'phone_models.name_fa',
+                'phone_models.name_en',
+                'brands.name as brand_name',
+                'matching_models.matching_listing_count as count',
+            ])
+            ->map(fn ($model): array => [
+                'id' => (int) $model->id,
+                'label' => (string) ($model->name_fa ?: $model->name),
+                'search_term' => (string) ($model->name_en ?: $model->name),
+                'secondary' => (string) ($model->name_en ?: ''),
+                'brand' => (string) $model->brand_name,
+                'count' => (int) $model->count,
+            ])
+            ->all();
+
+        return [
+            'summary' => $summary,
+            'count' => $matchingCount,
+            'models' => $models,
+        ];
     }
 
     /** @return array<int, string> */

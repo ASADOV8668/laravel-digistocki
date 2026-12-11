@@ -312,6 +312,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     selectedModelLabel: '',
     suggestions: { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [], items: [], correction: null },
     dynamicFacets: [],
+    featureSearch: null,
     attributes: [],
     filters: {},
     attributesLoading: false,
@@ -918,6 +919,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     search() {
         clearTimeout(this.searchTimer);
         this.resetKeyboardSelection();
+        this.featureSearch = null;
         const query = this.query.trim();
         this.searchQuery = query;
         this.updateQueryDirection(query);
@@ -953,6 +955,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.attributes = [];
         this.filters = {};
         this.dynamicFacets = [];
+        this.featureSearch = null;
         this.quickStep = 'storage';
         this.quickStageIndex = 0;
 
@@ -962,6 +965,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             this.loading = false;
             this.suggestions = { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [] };
             this.dynamicFacets = [];
+            this.featureSearch = null;
             this.open = this.searchMode;
             return;
         }
@@ -985,6 +989,9 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             const payload = await response.json();
             if (this.requestController !== controller) return;
             this.dynamicFacets = Array.isArray(payload.facets) ? payload.facets : [];
+            this.featureSearch = this.catalogSearch && payload.featureSearch && Number(payload.featureSearch.count) > 0
+                ? payload.featureSearch
+                : null;
             if (this.catalogSearch) {
                 const unique = (items) => [...new Map((Array.isArray(items) ? items : []).map((item) => [item.id, item])).values()];
                 const family = payload.family || null;
@@ -1005,6 +1012,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         } catch (error) {
             if (error.name !== 'AbortError') {
                 this.dynamicFacets = [];
+                this.featureSearch = null;
                 this.suggestions = this.catalogSearch ? { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [], correction: null } : { items: [], correction: null };
             }
         } finally {
@@ -1025,6 +1033,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.updateQueryDirection(this.query);
         this.suggestions = this.catalogSearch ? { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [] } : { items: [] };
         this.dynamicFacets = [];
+        this.featureSearch = null;
         this.open = false;
     },
 
@@ -1056,6 +1065,22 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.query = this.facetSearchQuery(value);
         this.searchQuery = this.query;
         this.updateQueryDirection(this.query);
+        this.submitCurrentSearch();
+    },
+
+    continueFeatureModelSearch(model) {
+        this.appendSearchToken(model?.search_term || model?.label || '');
+    },
+
+    completeFeatureModelSearch(model) {
+        this.query = this.facetSearchQuery(model?.search_term || model?.label || '');
+        this.searchQuery = this.query;
+        this.updateQueryDirection(this.query);
+        this.$nextTick(() => this.submitCurrentSearch());
+    },
+
+    completeFeatureSearch() {
+        this.searchQuery = this.query.trim();
         this.submitCurrentSearch();
     },
 

@@ -36,6 +36,7 @@
                             class="search-suggestions-panel absolute inset-x-0 top-full z-30 mt-2 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
                             <div x-show="!query.trim() && recentSearches.length" x-cloak class="space-y-1"><div class="flex items-center justify-between px-3 pb-1 pt-2"><p class="text-[11px] font-black text-slate-400">جستجوهای اخیر</p><button type="button" @click="clearRecentSearches()" class="text-[11px] font-bold text-primary">پاک کردن همه</button></div><template x-for="recent in recentSearches" :key="`home-recent-${recent.createdAt}-${recent.params}`"><div class="search-suggestion-row flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-primary-50 dark:hover:bg-primary/10"><button type="button" @click="selectRecentSearch(recent)" class="flex min-w-0 flex-1 items-center gap-3 truncate py-2 text-right text-sm font-bold text-neutral dark:text-white"><x-heroicon-o-magnifying-glass class="h-5 w-5 shrink-0 text-slate-500" /><span class="truncate" x-text="recent.label"></span></button><button type="button" @click.stop.prevent="continueRecentSearch(recent)" aria-label="ادامه جستجوی اخیر" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary transition hover:bg-primary-50 dark:hover:bg-primary/10">↗</button></div></template></div>
                             <div x-show="loading" class="px-3 py-3 text-xs text-slate-500">در حال جستجو...</div>
+                            @include('components.search-feature-matches')
                             @include('components.search-dynamic-facets')
                             <template x-if="!loading && suggestions.correction"><div class="search-suggestion-row flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm text-neutral dark:text-white"><button type="button" @click="applyCorrection" class="min-w-0 flex-1 truncate text-right font-bold"><span>منظورتان:</span> <span class="text-primary" x-html="highlightSuggestion(suggestions.correction)"></span></button><span class="shrink-0 text-[11px] text-slate-400">اصلاح جستجو</span></div></template>
                             <template x-if="!loading && suggestions.families.length">
@@ -78,7 +79,7 @@
                                         </div></template>
                                 </div>
                             </template>
-                            <div x-show="!loading && query.trim().length >= 2 && !dynamicFacets.length && !suggestions.families.length && !suggestions.series.length && !suggestions.attributes.length && !suggestions.brands.length && !suggestions.models.length"
+                            <div x-show="!loading && query.trim().length >= 2 && !featureSearch && !dynamicFacets.length && !suggestions.families.length && !suggestions.series.length && !suggestions.attributes.length && !suggestions.brands.length && !suggestions.models.length"
                                 class="px-3 py-3 text-xs text-slate-500">موردی پیدا نشد.</div>
                         </div>
                         <div x-show="open && selectedModelId" x-cloak
