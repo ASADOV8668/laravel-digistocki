@@ -125,6 +125,8 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::put('/priority-modules', [\App\Http\Controllers\Admin\PriorityModuleController::class, 'update'])->name('admin.priority-modules.update');
     Route::get('/search', [SearchManagementController::class, 'index'])->name('admin.search.index');
     Route::patch('/search/settings', [SearchManagementController::class, 'updateSettings'])->name('admin.search.settings.update');
+    Route::patch('/search/dictionary-candidates/{candidate}/approve', [SearchManagementController::class, 'approveDictionaryCandidate'])->name('admin.search.dictionary-candidates.approve');
+    Route::patch('/search/dictionary-candidates/{candidate}/reject', [SearchManagementController::class, 'rejectDictionaryCandidate'])->name('admin.search.dictionary-candidates.reject');
     Route::post('/search/aliases', [SearchManagementController::class, 'storeAlias'])->name('admin.search.aliases.store');
     Route::patch('/search/aliases/{alias}', [SearchManagementController::class, 'updateAlias'])->name('admin.search.aliases.update');
     Route::delete('/search/aliases/{alias}', [SearchManagementController::class, 'destroyAlias'])->name('admin.search.aliases.destroy');

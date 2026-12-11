@@ -30,6 +30,46 @@
             </form>
         </div>
 
+        <div class="admin-card space-y-5 p-5">
+            <div>
+                <h3 class="font-black text-gray-900 dark:text-white">پیشنهادهای فرهنگ لغت خودکار</h3>
+                <p class="mt-1 text-xs leading-6 text-gray-500 dark:text-gray-400">جستجوهای کم‌نتیجه با واژه‌های نزدیک به کاتالوگ بررسی می‌شوند. فقط واژهٔ مشکوک و پیشنهاد متناظر ذخیره می‌شود؛ عبارت کامل جستجو و اطلاعات هویتی ذخیره نمی‌شود. پیشنهادها تا تأیید مدیر در جستجو اثر ندارند.</p>
+            </div>
+            @unless ($dictionaryCandidatesReady)
+                <p class="rounded-xl bg-warning/10 p-4 text-sm text-warning">برای فعال شدن این بخش، migration افزایشی «فرهنگ لغت خودکار» باید اجرا شود.</p>
+            @else
+                <div class="space-y-3">
+                    @forelse ($dictionaryCandidates as $candidate)
+                        <div class="rounded-2xl border border-gray-100 p-4 dark:border-gray-800">
+                            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                                <span class="font-black text-gray-900 dark:text-white"><bdi>{{ $candidate->term }}</bdi> ← <bdi>{{ $candidate->replacement }}</bdi></span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400">تکرار {{ number_format($candidate->search_count) }} · {{ number_format($candidate->result_count) }} نتیجه · اطمینان {{ $candidate->confidence }}٪</span>
+                            </div>
+                            <p class="mb-3 text-xs text-gray-500 dark:text-gray-400">
+                                نوع: {{ ['brand' => 'برند', 'model' => 'مدل', 'attribute_value' => 'مقدار ویژگی'][$candidate->target_type] ?? 'کاتالوگ' }}
+                                @if($candidate->brand) · {{ $candidate->brand->name }} @endif
+                                @if($candidate->phoneModel) · {{ $candidate->phoneModel->name_fa ?: $candidate->phoneModel->name }} @endif
+                                @if($candidate->attribute) · {{ $candidate->attribute->name }}: {{ $candidate->attribute_value }} @endif
+                                · آخرین مشاهده: {{ $candidate->last_seen_at?->format('Y/m/d H:i') ?: '—' }}
+                            </p>
+                            <div class="grid gap-3 lg:grid-cols-[1fr_1fr_140px_auto]">
+                                <form method="POST" action="{{ route('admin.search.dictionary-candidates.approve', $candidate) }}" class="contents">
+                                    @csrf @method('PATCH')
+                                    <input name="term" required maxlength="150" class="public-input" aria-label="واژهٔ واردشده" value="{{ $candidate->term }}">
+                                    <input name="replacement" required maxlength="150" class="public-input" aria-label="واژهٔ کاتالوگ" value="{{ $candidate->replacement }}">
+                                    <input name="priority" type="number" min="0" max="999" class="public-input" aria-label="اولویت" value="50">
+                                    <button class="rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white">تأیید و فعال‌سازی</button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.search.dictionary-candidates.reject', $candidate) }}" class="lg:col-span-4">@csrf @method('PATCH')<button class="text-xs font-bold text-error">رد پیشنهاد</button></form>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="rounded-xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-white/5 dark:text-gray-400">پیشنهاد در انتظار بررسی وجود ندارد. پیشنهادها پس از جستجوی واقعی کاربران و تطبیق واژه با کاتالوگ ساخته می‌شوند.</p>
+                    @endforelse
+                </div>
+            @endunless
+        </div>
+
         <div class="grid gap-6 xl:grid-cols-2">
             <div class="admin-card space-y-5 p-5">
                 <div><h3 class="font-black text-gray-900 dark:text-white">نام‌های جایگزین</h3><p class="mt-1 text-xs text-gray-400">مثال: `samsong` → `Samsung`</p></div>

@@ -8,11 +8,13 @@ use App\Models\Brand;
 use App\Models\BrandListingWizardStep;
 use App\Models\PhoneModel;
 use App\Models\SearchAlias;
+use App\Models\SearchDictionaryCandidate;
 use App\Models\SearchStepConstraint;
 use App\Models\SearchSynonym;
 use App\Services\SystemOptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
@@ -33,8 +35,63 @@ class SearchManagementController extends Controller
             'aliases' => $managementTablesReady ? SearchAlias::query()->with(['brand', 'phoneModel', 'attribute'])->latest()->limit(50)->get() : collect(),
             'synonyms' => $managementTablesReady ? SearchSynonym::query()->with(['brand', 'phoneModel', 'attribute'])->latest()->limit(50)->get() : collect(),
             'constraints' => $managementTablesReady ? SearchStepConstraint::query()->with(['sourceStep.brand', 'sourceStep.attribute', 'targetStep.attribute'])->latest()->limit(50)->get() : collect(),
+            'dictionaryCandidatesReady' => Schema::hasTable('search_dictionary_candidates'),
+            'dictionaryCandidates' => Schema::hasTable('search_dictionary_candidates')
+                ? SearchDictionaryCandidate::query()->with(['brand', 'phoneModel', 'attribute'])->where('status', 'pending')->orderByDesc('search_count')->orderByDesc('last_seen_at')->limit(100)->get()
+                : collect(),
             'managementTablesReady' => $managementTablesReady,
         ]);
+    }
+
+    public function approveDictionaryCandidate(Request $request, SearchDictionaryCandidate $candidate): RedirectResponse
+    {
+        abort_unless(Schema::hasTable('search_dictionary_candidates') && Schema::hasTable('search_aliases'), 503, 'ساختار فرهنگ لغت خودکار هنوز روی این محیط فعال نشده است.');
+        abort_unless($candidate->status === 'pending', 404);
+
+        $validated = $request->validate([
+            'term' => ['required', 'string', 'max:150'],
+            'replacement' => ['required', 'string', 'max:150'],
+            'priority' => ['nullable', 'integer', 'min:0', 'max:999'],
+        ]);
+
+        DB::transaction(function () use ($candidate, $request, $validated): void {
+            $aliasData = [
+                'term' => trim($validated['term']),
+                'replacement' => trim($validated['replacement']),
+                'language' => $candidate->language,
+                'target_type' => $candidate->target_type,
+                'target_id' => $candidate->target_id,
+                'brand_id' => $candidate->brand_id,
+                'phone_model_id' => $candidate->phone_model_id,
+                'attribute_id' => $candidate->attribute_id,
+                'attribute_value' => $candidate->attribute_value,
+                'is_active' => true,
+                'priority' => (int) ($validated['priority'] ?? 50),
+            ];
+            SearchAlias::query()->updateOrCreate(
+                collect($aliasData)->except(['is_active', 'priority'])->all(),
+                collect($aliasData)->only(['is_active', 'priority'])->all(),
+            );
+
+            $candidate->update([
+                'term' => $aliasData['term'],
+                'replacement' => $aliasData['replacement'],
+                'status' => 'approved',
+                'approved_by' => $request->user()->id,
+                'approved_at' => now(),
+            ]);
+        });
+
+        return back()->with('status', 'پیشنهاد تأیید شد و به فرهنگ جستجو اضافه شد.');
+    }
+
+    public function rejectDictionaryCandidate(SearchDictionaryCandidate $candidate): RedirectResponse
+    {
+        abort_unless(Schema::hasTable('search_dictionary_candidates'), 503, 'ساختار فرهنگ لغت خودکار هنوز روی این محیط فعال نشده است.');
+        abort_unless($candidate->status === 'pending', 404);
+        $candidate->update(['status' => 'rejected']);
+
+        return back()->with('status', 'پیشنهاد رد شد و دیگر در فهرست بررسی نمایش داده نمی‌شود.');
     }
 
     public function updateSettings(Request $request, SystemOptions $options): RedirectResponse

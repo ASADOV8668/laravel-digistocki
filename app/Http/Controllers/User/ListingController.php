@@ -24,10 +24,11 @@ use App\Services\ListingMediaService;
 use App\Services\ListingRules;
 use App\Services\LocationResolver;
 use App\Services\NaturalListingSearch;
-use App\Services\SearchIntentApplier;
 use App\Services\NotificationReadService;
-use App\Services\SearchSuggestionRanker;
+use App\Services\SearchIntentApplier;
+use App\Services\SearchDictionaryLearner;
 use App\Services\SearchQueryExpander;
+use App\Services\SearchSuggestionRanker;
 use App\Services\SystemOptions;
 use App\Support\ListingTitle;
 use App\Support\LocationPreference;
@@ -614,7 +615,7 @@ class ListingController extends Controller
         ]);
     }
 
-    public function index(Request $request)
+    public function index(Request $request, SearchDictionaryLearner $dictionaryLearner)
     {
         if ($request->has('compare')) {
             $ids = $request->validate(['compare' => ['required', 'array', 'min:2', 'max:3'], 'compare.*' => ['required', 'integer', 'min:1', 'distinct']])['compare'];
@@ -803,6 +804,9 @@ class ListingController extends Controller
         $options = app(SystemOptions::class);
         $paginationMode = $options->listingsPaginationType();
         $listings = $query->paginate($options->searchListingsPerPage())->withQueryString();
+        if ($searchTerm !== '' && ! $request->expectsJson() && $request->integer('page', 1) <= 1) {
+            $dictionaryLearner->observe($searchTerm, $listings->total());
+        }
         $pricedListings = Listing::query()
             ->approved()
             ->where(function (Builder $query): void {
