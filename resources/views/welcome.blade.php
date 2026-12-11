@@ -24,7 +24,7 @@
                         <div class="pointer-events-none absolute inset-y-0 right-14 flex items-center gap-1 text-right" x-show="!query" x-cloak><span class="text-[10px] font-bold text-slate-400 dark:text-slate-500">جستجو در</span><span class="text-xs font-black text-primary">دیجی استوکی</span></div>
                         <input
                             id="home-search" x-model="query" @input="search"
-                            @focus="openSearchMode()" @keydown.escape="closeSearchOverlay()" @keydown.arrow-down.prevent="moveSuggestion(1)" @keydown.arrow-up.prevent="moveSuggestion(-1)" @keydown.enter.prevent="activateHighlightedSuggestion()" :dir="queryDirection" type="search"
+                            @focus="openSearchMode()" @click="openSearchMode(false)" @keydown.escape="closeSearchOverlay()" @keydown.arrow-down.prevent="moveSuggestion(1)" @keydown.arrow-up.prevent="moveSuggestion(-1)" @keydown.enter.prevent="activateHighlightedSuggestion()" :dir="queryDirection" type="search"
                             autocomplete="off" placeholder=""
                             class="public-input h-10 w-full rounded-full border-0 bg-transparent pr-14 pl-9 shadow-none dark:bg-transparent"><button x-show="selectedModelId" x-cloak
                             type="button" @click="resetModelSelection" aria-label="پاک کردن انتخاب مدل"

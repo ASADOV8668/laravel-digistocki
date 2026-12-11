@@ -331,19 +331,31 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     init() {
         this.$watch('locationModalOpen', (open) => document.body.classList.toggle('overflow-hidden', open));
         this.recentSearchStorageKey = `digistocki-recent-searches-${this.suggestionMode || 'catalog'}`;
-        try {
-            const stored = JSON.parse(window.localStorage.getItem(this.recentSearchStorageKey) || '[]');
-            this.recentSearches = Array.isArray(stored) ? stored.filter((item) => item?.label && item?.params).slice(0, 10) : [];
-        } catch {
-            this.recentSearches = [];
-        }
+        this.loadRecentSearches();
         if (this.provinceId) this.loadCities(false);
     },
 
-    openSearchMode() {
+    loadRecentSearches() {
+        try {
+            const stored = JSON.parse(window.localStorage.getItem(this.recentSearchStorageKey) || '[]');
+            this.recentSearches = Array.isArray(stored) ? stored.filter((item) => {
+                if (!item?.label || !item?.params) return false;
+
+                const query = new URLSearchParams(item.params).get('q')?.trim();
+                const label = String(item.label).replace(/\s+/gu, ' ').trim().toLocaleLowerCase('fa');
+
+                return Boolean(query) && !['جستجو در', 'جستجو در دیجی استوکی'].includes(label);
+            }).slice(0, 10) : [];
+        } catch {
+            this.recentSearches = [];
+        }
+    },
+
+    openSearchMode(refocus = true) {
+        if (!this.query.trim()) this.loadRecentSearches();
         this.searchMode = true;
         this.open = true;
-        this.refocusSearchInput();
+        if (refocus) this.refocusSearchInput();
     },
 
     searchInput() {
