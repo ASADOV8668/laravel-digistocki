@@ -335,7 +335,22 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.$watch('locationModalOpen', (open) => document.body.classList.toggle('overflow-hidden', open));
         this.recentSearchStorageKey = `digistocki-recent-searches-${this.suggestionMode || 'catalog'}`;
         this.loadRecentSearches();
+        this.restorePersistedLocation();
         if (this.provinceId) this.loadCities(false);
+    },
+
+    restorePersistedLocation() {
+        if (this.provinceId || this.cityIds.length) return;
+        try {
+            const raw = decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith('digistocki_location='))?.split('=').slice(1).join('=') || '');
+            const saved = raw ? JSON.parse(raw) : null;
+            if (!saved || !saved.province_id) return;
+            this.provinceId = String(saved.province_id);
+            this.cityIds = (saved.city_ids || []).map(String);
+            this.cityId = this.cityIds[0] || '';
+        } catch (_) {
+            // Ignore malformed client-side state; the server remains authoritative.
+        }
     },
 
     loadRecentSearches() {
@@ -711,6 +726,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     persistLocation() {
         const payload = JSON.stringify({ province_id: this.provinceId || null, city_ids: this.cityIds });
         document.cookie = `digistocki_location=${encodeURIComponent(payload)}; Max-Age=31536000; Path=/; SameSite=Lax`;
+        window.localStorage.setItem('digistocki_location', payload);
     },
 
     async loadCities(reset = true) {
