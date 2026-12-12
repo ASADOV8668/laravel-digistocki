@@ -64,7 +64,7 @@ class RegisteredUserController extends Controller
 
             $request->session()->put(['registration_mobile' => $validated['mobile'], 'registration_otp_expires_at' => $otp->expires_at->timestamp]);
 
-            return redirect()->route('register')->with('status', 'کد تأیید ثبت‌نام به موبایل شما ارسال شد.');
+            return redirect()->route('register')->withInput($request->except(['password', 'password_confirmation', 'otp']))->with('status', 'کد تأیید ثبت‌نام به موبایل شما ارسال شد.');
         }
 
         if ($request->session()->has('registration_mobile') && $request->filled('otp')) {
@@ -148,6 +148,6 @@ class RegisteredUserController extends Controller
 
         $request->session()->put('registration_otp_expires_at', $otp->expires_at->timestamp);
 
-        return redirect()->route('register')->with('status', 'کد تأیید جدید به موبایل شما ارسال شد.');
+        return redirect()->route('register')->withInput($request->except(['password', 'password_confirmation', 'otp']))->with('status', 'کد تأیید جدید به موبایل شما ارسال شد.');
     }
 }
