@@ -23,9 +23,15 @@ final class CatalogColorMatcher
         'زرد' => ['زرد', 'yellow'],
         'نارنجی' => ['نارنجی', 'orange', 'coral'],
         'خاکستری' => ['خاکستری', 'gray', 'grey', 'graphite'],
+        'گرافیت' => ['گرافیت', 'گرافیتی', 'graphite'],
         'نقره‌ای' => ['نقره ای', 'silver'],
         'طلایی' => ['طلایی', 'gold'],
         'قهوه‌ای' => ['قهوه ای', 'brown'],
+    ];
+
+    private const DIRECT_SYMBOLS = [
+        '🖤' => 'گرافیت',
+        '🩶' => 'خاکستری',
     ];
 
     public function match(string $raw, ?string $detected, array $options, ?string $configured = null): ?string
@@ -42,6 +48,15 @@ final class CatalogColorMatcher
         $labels = [];
         foreach ($options as $option) {
             $labels[$option] = $this->normalize($option);
+        }
+
+        foreach (self::DIRECT_SYMBOLS as $symbol => $family) {
+            if ($configured === null && str_contains(str_replace(["\u{FE0E}", "\u{FE0F}"], '', $raw), $symbol)) {
+                $direct = array_filter($labels, fn ($label) => $this->hasAlias($label, self::FAMILIES[$family] ?? [$family]));
+                if (count($direct) === 1) {
+                    return array_key_first($direct);
+                }
+            }
         }
 
         $exact = array_filter($labels, fn ($label) => $configured !== null ? $text === $label : $this->contains($text, $label));

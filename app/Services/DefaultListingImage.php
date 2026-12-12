@@ -62,7 +62,7 @@ class DefaultListingImage
     {
         $finish = $modelSlug === 'iphone-x' ? match ($color) {
             'نقره‌ای', 'نقره ای', 'Silver' => 'silver',
-            'خاکستری', 'خاکستری فضایی', 'Space Gray', 'Space Grey' => 'space-gray',
+            'گرافیت', 'گرافیتی', 'خاکستری', 'خاکستری فضایی', 'Space Gray', 'Space Grey', 'Graphite' => 'space-gray',
             default => null,
         } : null;
 

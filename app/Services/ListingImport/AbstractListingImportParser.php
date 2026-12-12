@@ -33,7 +33,7 @@ abstract class AbstractListingImportParser implements ListingImportParser
         '💙' => 'آبی', '🩵' => 'آبی', '🔵' => 'آبی', '🟦' => 'آبی', '🔷' => 'آبی', '🔹' => 'آبی',
         '💚' => 'سبز', '🟢' => 'سبز', '🟩' => 'سبز',
         '🩷' => 'صورتی', '🩷️' => 'صورتی', '💗' => 'صورتی',
-        '🖤' => 'مشکی', '⚫' => 'مشکی', '⚫️' => 'مشکی',
+        '🖤' => 'گرافیت', '⚫' => 'مشکی', '⚫️' => 'مشکی',
         '🤍' => 'سفید', '⚪' => 'سفید', '⚪️' => 'سفید',
         '💛' => 'زرد', '🟡' => 'زرد', '💜' => 'بنفش', '🟣' => 'بنفش',
         '🍊' => 'نارنجی', '🟤' => 'قهوه‌ای', '🩶' => 'خاکستری',
@@ -110,7 +110,12 @@ abstract class AbstractListingImportParser implements ListingImportParser
                 $colorAttribute = ($this->termAttributes[$model->id] ?? null)?->get($id);
                 if ($candidates !== [] && $colorAttribute) {
                     $colorCandidatesMatched = true;
+                    $detectedColor = $color;
                     $color = (new ColorCandidateMatcher)->match($termText, $candidates, $colorAttribute->optionsForModel($model->id));
+                    if ($color === null && in_array($detectedColor, ['گرافیت', 'مشکی', 'خاکستری'], true)
+                        && in_array($detectedColor, $colorAttribute->optionsForModel($model->id), true)) {
+                        $color = $detectedColor;
+                    }
                     if ($color === null) {
                         unset($attributes[$id]);
                     } else {
@@ -281,7 +286,7 @@ abstract class AbstractListingImportParser implements ListingImportParser
             return 'آبی';
         }
 
-        $map = ['blue' => 'آبی', 'black' => 'مشکی', 'white' => 'سفید', 'green' => 'سبز', 'pink' => 'صورتی', 'orange' => 'نارنجی', 'purple' => 'بنفش', 'yellow' => 'زرد', 'red' => 'قرمز', 'gray' => 'خاکستری', 'grey' => 'خاکستری', 'brown' => 'قهوه‌ای'];
+        $map = ['blue' => 'آبی', 'black' => 'مشکی', 'white' => 'سفید', 'green' => 'سبز', 'pink' => 'صورتی', 'orange' => 'نارنجی', 'purple' => 'بنفش', 'yellow' => 'زرد', 'red' => 'قرمز', 'gray' => 'خاکستری', 'grey' => 'خاکستری', 'brown' => 'قهوه‌ای', 'graphite' => 'گرافیت'];
         foreach ($map as $needle => $label) {
             if (preg_match('/(?<!\pL)'.$needle.'(?!\pL)/iu', $value)) {
                 return $label;
