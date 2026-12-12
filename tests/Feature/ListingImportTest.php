@@ -104,7 +104,7 @@ TEXT
         $this->assertSame(array_fill(0, 5, 'iPhone 18 Pro'), array_column($rows, 'model_name'));
         $this->assertSame([1024, 512, 512, 512, 512], array_map(fn ($row) => $row['attributes'][$storage], $rows));
         $this->assertSame(array_fill(0, 5, 'ZAA'), array_column($rows, 'part_number'));
-        $this->assertSame(['قرمز', 'آبی', 'قرمز', 'گرافیت', 'قرمز'], array_column($rows, 'color'));
+        $this->assertSame(['قرمز', 'آبی', 'قرمز', 'Graphite', 'قرمز'], array_column($rows, 'color'));
         $this->assertSame(['NotACT', 'NotACT', 'NotACT', 'NotACT', 'Active'], array_column($rows, 'activation_status'));
         $this->assertSame([632000000, 481500000, 481000000, 475500000, 469000000], array_column($rows, 'price'));
 
@@ -197,14 +197,14 @@ TEXT
     {
         $this->seed(CatalogSeeder::class);
         $colorId = Attribute::query()->where('slug', 'color')->value('id');
-        ListingImportTerm::create(['emoji' => '🖤', 'meaning' => 'رنگ', 'color_candidates' => ['گرافیت', 'خاکستری']]);
+        ListingImportTerm::create(['emoji' => '🖤', 'meaning' => 'رنگ', 'attribute_id' => $colorId, 'attribute_value' => 'مشکی', 'color_candidates' => ['Graphite', 'خاکستری']]);
         ListingImportTerm::create(['emoji' => '🩶', 'meaning' => 'رنگ', 'color_candidates' => ['مشکی', 'خاکستری']]);
         $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'at_kala')->firstOrFail());
 
         $rows = $parser->parse("🖤13Pro 256g CH 92Bt\n💰165/000m\n🩶13Pro 256g CH 95Bt\n💰165/000m")['items'];
 
-        $this->assertSame(['گرافیت', 'خاکستری'], array_column($rows, 'color'));
-        $this->assertSame(['گرافیت', 'خاکستری'], array_map(fn (array $row) => $row['attributes'][$colorId], $rows));
+        $this->assertSame(['Graphite', 'خاکستری'], array_column($rows, 'color'));
+        $this->assertSame(['Graphite', 'خاکستری'], array_map(fn (array $row) => $row['attributes'][$colorId], $rows));
     }
 
     public function test_import_uses_tehran_jalali_date_and_shows_errors_on_the_affected_row(): void

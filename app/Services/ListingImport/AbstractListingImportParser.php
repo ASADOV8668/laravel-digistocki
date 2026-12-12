@@ -33,7 +33,7 @@ abstract class AbstractListingImportParser implements ListingImportParser
         '💙' => 'آبی', '🩵' => 'آبی', '🔵' => 'آبی', '🟦' => 'آبی', '🔷' => 'آبی', '🔹' => 'آبی',
         '💚' => 'سبز', '🟢' => 'سبز', '🟩' => 'سبز',
         '🩷' => 'صورتی', '🩷️' => 'صورتی', '💗' => 'صورتی',
-        '🖤' => 'گرافیت', '⚫' => 'مشکی', '⚫️' => 'مشکی',
+        '🖤' => 'Graphite', '⚫' => 'مشکی', '⚫️' => 'مشکی',
         '🤍' => 'سفید', '⚪' => 'سفید', '⚪️' => 'سفید',
         '💛' => 'زرد', '🟡' => 'زرد', '💜' => 'بنفش', '🟣' => 'بنفش',
         '🍊' => 'نارنجی', '🟤' => 'قهوه‌ای', '🩶' => 'خاکستری',
@@ -104,6 +104,12 @@ abstract class AbstractListingImportParser implements ListingImportParser
             $termText = $raw."\n".$modelText;
             $termValues = $this->termValues($model, $termText);
             $attributes = array_replace($attributes, $termValues);
+            $directEmojiColor = str_contains(str_replace(["\u{FE0E}", "\u{FE0F}"], '', $termText), '🖤')
+                ? 'Graphite'
+                : (str_contains(str_replace(["\u{FE0E}", "\u{FE0F}"], '', $termText), '🩶') ? 'خاکستری' : null);
+            if ($directEmojiColor !== null && ($id = $this->attributeId('color'))) {
+                $attributes[$id] = $directEmojiColor;
+            }
             if ($id = $this->attributeId('color')) {
                 $color = $attributes[$id] ?? $color;
                 $candidates = $this->colorCandidates($termText);
@@ -112,10 +118,10 @@ abstract class AbstractListingImportParser implements ListingImportParser
                     $colorCandidatesMatched = true;
                     $detectedColor = $color;
                     $directEmojiColor = str_contains(str_replace(["\u{FE0E}", "\u{FE0F}"], '', $termText), '🖤')
-                        ? 'گرافیت'
+                        ? 'Graphite'
                         : (str_contains(str_replace(["\u{FE0E}", "\u{FE0F}"], '', $termText), '🩶') ? 'خاکستری' : null);
                     $color = $directEmojiColor ?? (new ColorCandidateMatcher)->match($termText, $candidates, $colorAttribute->optionsForModel($model->id));
-                    if ($color === null && in_array($detectedColor, ['گرافیت', 'مشکی', 'خاکستری'], true)) {
+                    if ($color === null && in_array($detectedColor, ['Graphite', 'مشکی', 'خاکستری'], true)) {
                         $color = $detectedColor;
                     }
                     if ($color === null) {
@@ -288,7 +294,7 @@ abstract class AbstractListingImportParser implements ListingImportParser
             return 'آبی';
         }
 
-        $map = ['blue' => 'آبی', 'black' => 'مشکی', 'white' => 'سفید', 'green' => 'سبز', 'pink' => 'صورتی', 'orange' => 'نارنجی', 'purple' => 'بنفش', 'yellow' => 'زرد', 'red' => 'قرمز', 'gray' => 'خاکستری', 'grey' => 'خاکستری', 'brown' => 'قهوه‌ای', 'graphite' => 'گرافیت'];
+        $map = ['blue' => 'آبی', 'black' => 'مشکی', 'white' => 'سفید', 'green' => 'سبز', 'pink' => 'صورتی', 'orange' => 'نارنجی', 'purple' => 'بنفش', 'yellow' => 'زرد', 'red' => 'قرمز', 'gray' => 'خاکستری', 'grey' => 'خاکستری', 'brown' => 'قهوه‌ای', 'graphite' => 'Graphite'];
         foreach ($map as $needle => $label) {
             if (preg_match('/(?<!\pL)'.$needle.'(?!\pL)/iu', $value)) {
                 return $label;

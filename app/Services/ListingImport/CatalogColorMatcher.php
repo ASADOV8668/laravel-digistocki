@@ -23,14 +23,14 @@ final class CatalogColorMatcher
         'زرد' => ['زرد', 'yellow'],
         'نارنجی' => ['نارنجی', 'orange', 'coral'],
         'خاکستری' => ['خاکستری', 'gray', 'grey', 'graphite'],
-        'گرافیت' => ['گرافیت', 'گرافیتی', 'graphite'],
+        'Graphite' => ['graphite', 'گرافیت', 'گرافیتی'],
         'نقره‌ای' => ['نقره ای', 'silver'],
         'طلایی' => ['طلایی', 'gold'],
         'قهوه‌ای' => ['قهوه ای', 'brown'],
     ];
 
     private const DIRECT_SYMBOLS = [
-        '🖤' => 'گرافیت',
+        '🖤' => 'Graphite',
         '🩶' => 'خاکستری',
     ];
 
