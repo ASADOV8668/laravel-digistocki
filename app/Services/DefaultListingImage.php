@@ -29,6 +29,26 @@ class DefaultListingImage
         return $bundledPath && ! $disk->exists($path.'.hidden') ? asset($bundledPath) : null;
     }
 
+    public function sourcePath(int $modelId, string $color, ?string $modelSlug = null): ?string
+    {
+        $path = $this->path($modelId, $color);
+        $disk = Storage::disk('public');
+
+        if ($disk->exists($path)) {
+            return $disk->path($path);
+        }
+
+        $bundledPath = $this->bundledPath($color, $modelSlug);
+
+        if (! $bundledPath && $color !== '') {
+            return $this->sourcePath($modelId, '', $modelSlug);
+        }
+
+        return $bundledPath && ! $disk->exists($path.'.hidden') && is_file(public_path($bundledPath))
+            ? public_path($bundledPath)
+            : null;
+    }
+
     public function remove(int $modelId, string $color, ?string $modelSlug): bool
     {
         $path = $this->path($modelId, $color);

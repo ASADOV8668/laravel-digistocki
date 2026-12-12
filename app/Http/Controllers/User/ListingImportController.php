@@ -4,12 +4,12 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attribute;
-use App\Models\Listing;
 use App\Models\ListingImportParser;
 use App\Models\PhoneModel;
 use App\Models\User;
 use App\Notifications\PendingListingNotification;
 use App\Services\ImageService;
+use App\Services\DefaultListingImage;
 use App\Services\ListingImport\ImportedListingService;
 use App\Services\ListingImport\ListingImportParserRegistry;
 use App\Services\ListingMediaService;
@@ -90,7 +90,7 @@ class ListingImportController extends Controller
         }
         $token = bin2hex(random_bytes(16));
         $colorOptions = Attribute::query()->where('slug', 'color')->value('options') ?? [];
-        $rows = $this->withAttributeDefinitions($rows, $seller);
+        $rows = $this->withAttributeDefinitions($rows, $seller, app(DefaultListingImage::class));
         $request->session()->put('listing_import.preview.'.$token, [
             'actor_id' => $request->user()->id,
             'seller_id' => $seller->id,
@@ -181,13 +181,14 @@ class ListingImportController extends Controller
                 }
                 $upload = $request->file('uploads.'.$index);
                 $mediaId = filled($request->input('media_ids.'.$index)) ? (int) $request->input('media_ids.'.$index) : null;
-                if (! $upload && ! $mediaId) {
+                $defaultImageSource = is_string($source['default_image_source'] ?? null) ? $source['default_image_source'] : null;
+                if (! $upload && ! $mediaId && ! $defaultImageSource) {
                     throw ValidationException::withMessages(['uploads.'.$index => 'برای این ردیف یک تصویر از رسانه‌ها انتخاب یا تصویر جدیدی آپلود کنید.']);
                 }
                 if (! $adminImport && ! $rules->canCreate($seller)) {
                     return redirect()->route('home')->with('status', 'ثبت آگهی برای این حساب در حال حاضر فعال نیست.');
                 }
-                $createdListings[] = $service->create($seller, $row, $upload, $mediaId, $date, $rules, $imageService, $mediaService, requireReview: $adminImport);
+                $createdListings[] = $service->create($seller, $row, $upload, $mediaId, $date, $rules, $imageService, $mediaService, requireReview: $adminImport, defaultImageSource: $defaultImageSource);
                 $created++;
             }
             if ($adminImport && $created === 0) {
@@ -263,7 +264,7 @@ class ListingImportController extends Controller
     }
 
     /** @param array<int, array<string, mixed>> $rows */
-    private function withAttributeDefinitions(array $rows, User $user): array
+    private function withAttributeDefinitions(array $rows, User $user, DefaultListingImage $gallery): array
     {
         $modelIds = collect($rows)->pluck('phone_model_id')->filter()->map(fn ($id): int => (int) $id)->unique()->values();
         if ($modelIds->isEmpty()) {
@@ -279,18 +280,7 @@ class ListingImportController extends Controller
             ->get()
             ->keyBy('id');
 
-        $latestPrimaryImages = Listing::query()
-            ->where('user_id', $user->id)
-            ->whereIn('brand_id', collect($rows)->pluck('brand_id')->filter()->unique())
-            ->whereIn('phone_model_id', $modelIds)
-            ->with(['primaryImage.media'])
-            ->latest('created_at')
-            ->get()
-            ->filter(fn (Listing $listing): bool => $listing->primaryImage?->media !== null)
-            ->unique(fn (Listing $listing): string => $listing->brand_id.':'.$listing->phone_model_id)
-            ->keyBy(fn (Listing $listing): string => $listing->brand_id.':'.$listing->phone_model_id);
-
-        return array_map(function (array $row) use ($models, $latestPrimaryImages): array {
+        return array_map(function (array $row) use ($models, $gallery): array {
             $modelId = (int) ($row['phone_model_id'] ?? 0);
             $model = $models->get($modelId);
 
@@ -312,10 +302,12 @@ class ListingImportController extends Controller
                 $row['attributes'][$storage['id']] = StorageCapacity::forAttribute($row['attributes'][$storage['id']], $storage);
             }
 
-            $key = ($row['brand_id'] ?? 0).':'.$modelId;
-            $primaryImage = $latestPrimaryImages->get($key)?->primaryImage;
-            $row['media_id'] = $primaryImage?->media_id;
-            $row['media_url'] = $primaryImage?->displayUrl(true);
+            $colorAttribute = collect($row['attribute_definitions'])->firstWhere('slug', 'color');
+            $color = $colorAttribute ? ($row['attributes'][$colorAttribute['id']] ?? '') : '';
+            $color = is_scalar($color) ? (string) $color : '';
+            $row['media_id'] = null;
+            $row['media_url'] = $gallery->forModel($modelId, $model?->slug, $color);
+            $row['default_image_source'] = $gallery->sourcePath($modelId, $color, $model?->slug);
 
             return $row;
         }, $rows);

@@ -7,6 +7,7 @@ use App\Models\ListingImage;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Illuminate\Support\Str;
 
 class ListingMediaService
 {
@@ -21,6 +22,25 @@ class ListingMediaService
                 ->toMediaCollection('listing-images', 'public');
         } finally {
             $imageService->delete($staged['path'] ?? null);
+        }
+    }
+
+    public function createFromDefault(User $owner, string $sourcePath): Media
+    {
+        if (! is_file($sourcePath) || ! is_readable($sourcePath)) {
+            throw new \RuntimeException('تصویر پیش‌فرض کاتالوگ پیدا نشد.');
+        }
+
+        $stagedPath = 'media-staging/default-'.Str::uuid().'.webp';
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $disk->put($stagedPath, file_get_contents($sourcePath));
+
+        try {
+            return $owner->addMediaFromDisk($stagedPath, 'public')
+                ->usingName('catalog-default-image')
+                ->toMediaCollection('listing-images', 'public');
+        } finally {
+            $disk->delete($stagedPath);
         }
     }
 

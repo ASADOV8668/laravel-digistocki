@@ -22,7 +22,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class ImportedListingService
 {
-    public function create(User $user, array $row, ?UploadedFile $upload, ?int $mediaId, ?string $date, ListingRules $rules, ImageService $imageService, ListingMediaService $mediaService, bool $requireReview = false): Listing
+    public function create(User $user, array $row, ?UploadedFile $upload, ?int $mediaId, ?string $date, ListingRules $rules, ImageService $imageService, ListingMediaService $mediaService, bool $requireReview = false, ?string $defaultImageSource = null): Listing
     {
         $brand = Brand::query()->whereKey($row['brand_id'] ?? null)->where('is_active', true)->where('can_post_listings', true)->firstOrFail();
         $model = PhoneModel::query()->whereKey($row['phone_model_id'] ?? null)->where('brand_id', $brand->id)->where('is_active', true)->firstOrFail();
@@ -37,7 +37,7 @@ class ImportedListingService
         $createdMedia = null;
 
         try {
-            return DB::transaction(function () use ($user, $row, $brand, $model, $attributes, $title, $autoPublish, $listingDate, $upload, $mediaId, $rules, $imageService, $mediaService, &$createdMedia): Listing {
+            return DB::transaction(function () use ($user, $row, $brand, $model, $attributes, $title, $autoPublish, $listingDate, $upload, $mediaId, $rules, $imageService, $mediaService, $defaultImageSource, &$createdMedia): Listing {
                 $listing = Listing::create([
                     'user_id' => $user->id,
                     'brand_id' => $brand->id,
@@ -62,6 +62,10 @@ class ImportedListingService
                 }
                 if (! $media && $upload) {
                     $media = $mediaService->createFromUpload($user, $upload, $imageService);
+                    $createdMedia = $media;
+                }
+                if (! $media && $defaultImageSource) {
+                    $media = $mediaService->createFromDefault($user, $defaultImageSource);
                     $createdMedia = $media;
                 }
                 if ($media instanceof Media) {

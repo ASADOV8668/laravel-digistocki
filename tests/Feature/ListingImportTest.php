@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Attribute;
 use App\Models\Listing;
+use App\Services\DefaultListingImage;
 use App\Models\ListingImage;
 use App\Models\ListingImportParser;
 use App\Models\ListingImportTerm;
@@ -361,7 +362,7 @@ TEXT
         $this->assertDatabaseHas('listing_images', ['media_id' => $media->id]);
     }
 
-    public function test_preview_prefills_latest_primary_media_for_the_same_user_and_model(): void
+    public function test_preview_prefills_catalog_image_as_editable_default(): void
     {
         Storage::fake('public');
         $this->seed(CatalogSeeder::class);
@@ -371,24 +372,23 @@ TEXT
         $user->forceFill(['listing_import_parser_id' => $parser->id])->save();
         $parsed = app(ListingImportParserRegistry::class)->make($parser)->parse("💙13Pro 256g CH 92Bt\n💰165/000m");
         $source = $parsed['items'][0];
-        $media = $user->addMedia(UploadedFile::fake()->create('previous-primary.jpg', 100, 'image/jpeg'))->toMediaCollection('listing-images', 'public');
-        $listing = Listing::create([
-            'user_id' => $user->id,
-            'brand_id' => $source['brand_id'],
-            'phone_model_id' => $source['phone_model_id'],
-            'title' => 'آگهی قبلی',
-            'slug' => 'previous-primary-'.$user->id,
-            'price' => 165000000,
-            'status' => 'approved',
-        ]);
-        ListingImage::create(['listing_id' => $listing->id, 'media_id' => $media->id, 'path' => 'media/previous-primary.jpg', 'thumbnail_path' => 'media/previous-primary.jpg', 'is_primary' => true, 'sort_order' => 0]);
+        $gallery = app(DefaultListingImage::class);
+        Storage::disk('public')->put($gallery->path($source['phone_model_id'], ''), 'catalog-image');
 
         $response = $this->actingAs($user)->post(route('listings.import.preview'), [
             'text' => "💙13Pro 256g CH 92Bt\n💰165/000m",
             'listing_date' => '2026-11-18',
         ]);
         $response->assertOk()
-            ->assertSee('media_id\\u0022:'.$media->id, false)
-            ->assertSee('previous-primary.jpg', false);
+            ->assertSee('media_id\\u0022:null', false)
+            ->assertSee('device-gallery', false);
+
+        $this->actingAs($user)->post(route('listings.import.store'), [
+            'token' => $response->viewData('token'),
+            'listing_date' => '2026-11-18',
+            'rows' => [['enabled' => 1, 'price' => 165000000]],
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertDatabaseCount('listing_images', 1);
     }
 }
