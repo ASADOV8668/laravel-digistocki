@@ -72,6 +72,15 @@
     .search-shell-active .search-form-row { flex: 1 1 auto; min-height: 0; align-items: stretch; }
     .search-shell-active .search-input-container { display: flex; min-height: 0; flex-direction: column; }
     .search-shell-active .search-input-control { flex: 0 0 2.75rem; border-radius: 0.9rem; }
+    .search-suggestions-panel .search-suggestion-row { min-height: 35px; margin-block-end: 3px; padding-block: 0; }
+    .search-suggestions-panel .search-suggestion-row > button:first-child { padding-block: 0; font-size: 1rem; line-height: 1.25rem; }
+    .search-suggestions-panel .search-suggestion-row > button[aria-label],
+    .search-recent-row > button[aria-label] {
+        @apply inline-flex h-8 w-8 items-center justify-center rounded-lg border border-primary/20 bg-primary-50 text-xl font-black leading-none text-primary transition hover:bg-primary-100 dark:border-primary/30 dark:bg-primary/10 dark:hover:bg-primary/20;
+        padding: 0;
+    }
+    .search-recent-row { min-height: 35px; }
+    .search-recent-row > button:first-child { padding-block: 0; font-size: 0.875rem; line-height: 1.25rem; }
     .search-shell-active .search-suggestions-panel {
         position: static;
         inset: auto;
@@ -88,8 +97,8 @@
     }
     .search-shell-active .search-suggestions-panel > div,
     .search-shell-active .search-suggestions-panel > template + div { max-width: 48rem; margin-inline: auto; }
-    .search-shell-active .search-suggestions-panel .search-suggestion-row { border-radius: 0; border-bottom: 1px solid rgb(226 232 240 / 0.8); padding-block: 0.7rem; }
-    .search-shell-active .search-suggestions-panel .search-recent-row { border-radius: 0; border-bottom: 1px solid rgb(226 232 240 / 0.8); padding-block: 0; }
+    .search-shell-active .search-suggestions-panel .search-suggestion-row { min-height: 35px; margin-block-end: 3px; border-radius: 0; border-bottom: 1px solid rgb(226 232 240 / 0.8); padding-block: 0; }
+    .search-shell-active .search-suggestions-panel .search-recent-row { min-height: 35px; border-radius: 0; border-bottom: 1px solid rgb(226 232 240 / 0.8); padding-block: 0; }
     html.dark .search-shell-active .search-suggestions-panel .search-suggestion-row { border-bottom-color: rgb(51 65 85 / 0.8); }
     html.dark .search-shell-active .search-suggestions-panel .search-recent-row { border-bottom-color: rgb(51 65 85 / 0.8); }
     .search-keyboard-active { @apply bg-primary-50 text-primary dark:bg-primary/10 dark:text-primary; }
