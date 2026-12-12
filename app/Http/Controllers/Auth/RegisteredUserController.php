@@ -47,12 +47,12 @@ class RegisteredUserController extends Controller
             if ($request->filled('name') || $request->filled('username') || $request->filled('password')) {
                 $profile = $request->validate([
                     'name' => ['required', 'string', 'max:255'],
-                    'username' => ['required', 'string', 'alpha_dash', 'min:3', 'max:50', Rule::unique(User::class, 'username')],
+                    'last_name' => ['required', 'string', 'max:255'],
                     'password' => ['required', 'confirmed', 'string', 'min:8', 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/\d/'],
                 ]);
                 $request->session()->put('registration_pending_profile', [
                     'name' => $profile['name'],
-                    'username' => $profile['username'],
+                    'last_name' => $profile['last_name'],
                     'password' => Crypt::encryptString($profile['password']),
                 ]);
             }
@@ -80,7 +80,8 @@ class RegisteredUserController extends Controller
         $newCredentialFlow = $request->filled('username') || $request->session()->has('registration_pending_profile');
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'username' => [$newCredentialFlow ? 'required' : 'nullable', 'string', 'alpha_dash', 'min:3', 'max:50', Rule::unique(User::class, 'username')],
+            'username' => ['nullable', 'string', 'alpha_dash', 'min:3', 'max:50', Rule::unique(User::class, 'username')],
+            'last_name' => [$newCredentialFlow ? 'required' : 'nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255', Rule::unique(User::class, 'email')],
             'invite_code' => ['nullable', 'string', 'max:100'],
             'national_id' => ['nullable', 'digits:10', Rule::unique(User::class, 'national_id')],
@@ -90,7 +91,7 @@ class RegisteredUserController extends Controller
         $pending = $request->session()->pull('registration_pending_profile', []);
         $username = $validated['username'] ?? ($pending['username'] ?? 'user_'.$mobile);
         $password = $validated['password'] ?? (isset($pending['password']) ? Crypt::decryptString($pending['password']) : Str::random(40));
-        $name = $validated['name'] ?? ($pending['name'] ?? 'کاربر');
+        $name = trim(($validated['name'] ?? ($pending['name'] ?? 'کاربر')).' '.($validated['last_name'] ?? ($pending['last_name'] ?? '')));
         $user = User::create([
             'name' => $name,
             'username' => $username,
