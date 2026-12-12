@@ -56,8 +56,10 @@ class RegisteredUserController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => [$newCredentialFlow ? 'required' : 'nullable', 'string', 'alpha_dash', 'min:3', 'max:50', Rule::unique(User::class, 'username')],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique(User::class, 'email')],
+            'invite_code' => ['nullable', 'string', 'max:100'],
             'national_id' => ['nullable', 'digits:10', Rule::unique(User::class, 'national_id')],
-            'password' => [$newCredentialFlow ? 'required' : 'nullable', 'confirmed', 'string', 'min:8', 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/\d/'],
+            'password' => [$newCredentialFlow ? 'required' : 'nullable', 'string', 'min:8', 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/\d/'],
         ]);
         $mobile = $request->session()->get('registration_mobile_verified');
         $username = $validated['username'] ?? 'user_'.$mobile;
@@ -65,6 +67,7 @@ class RegisteredUserController extends Controller
         $user = User::create([
             'name' => $validated['name'],
             'username' => $username,
+            'email' => $validated['email'] ?? null,
             'mobile' => $mobile,
             'national_id' => $validated['national_id'] ?? null,
             'password' => Hash::make($password),

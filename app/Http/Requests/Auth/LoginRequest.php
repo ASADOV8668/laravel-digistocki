@@ -21,7 +21,8 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'username' => ['required_without:mobile', 'nullable', 'string', 'max:50'],
+            'username' => ['nullable', 'string', 'max:50'],
+            'email' => ['nullable', 'email', 'max:255'],
             'mobile' => ['nullable', 'string', 'regex:/^09\d{9}$/'],
             'password' => ['nullable', 'string'],
         ];
@@ -29,7 +30,7 @@ class LoginRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $identifier = trim((string) ($this->input('username') ?? $this->input('login')));
+        $identifier = trim((string) ($this->input('email') ?? $this->input('username') ?? $this->input('login')));
         $this->merge(['username' => $identifier]);
     }
 
@@ -45,7 +46,7 @@ class LoginRequest extends FormRequest
         $this->ensureIsNotRateLimited();
         $identifier = $this->string('username')->toString();
         $user = User::query()
-            ->where(fn ($query) => $query->where('username', $identifier)->orWhere('mobile', $identifier))
+            ->where(fn ($query) => $query->where('username', $identifier)->orWhere('email', $identifier)->orWhere('mobile', $identifier))
             ->first();
         $inactiveAccount = User::query()
             ->whereKey($user?->id)
