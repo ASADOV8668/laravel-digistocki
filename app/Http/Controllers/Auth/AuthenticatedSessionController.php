@@ -21,7 +21,7 @@ class AuthenticatedSessionController extends Controller
             $request->session()->forget(['login_identified_mobile', 'login_otp_mobile', 'login_otp_expires_at']);
         }
 
-        $step = $request->session()->has('login_otp_mobile') ? 'otp' : ($request->session()->has('login_identified_mobile') ? 'password' : 'mobile');
+        $step = $request->boolean('change') ? 'mobile_legacy' : ($request->session()->has('login_otp_mobile') ? 'otp' : ($request->session()->has('login_identified_mobile') ? 'legacy_password' : 'credentials'));
         $mobile = $request->session()->get('login_otp_mobile', $request->session()->get('login_identified_mobile'));
 
         return view('auth.login', [
@@ -32,34 +32,17 @@ class AuthenticatedSessionController extends Controller
         ]);
     }
 
-    public function store(LoginRequest $request, MobileOtpService $otpService): RedirectResponse|View
+    public function store(LoginRequest $request): RedirectResponse
     {
-        $mobile = $request->validated()['mobile'];
-
-        if (! $request->filled('password')) {
-            if ($request->session()->get('login_identified_mobile') === $mobile) {
-                return back()->withErrors(['password' => 'رمز عبور را وارد کنید یا از ورود یکبار مصرف استفاده کنید.']);
+        if ($request->filled('mobile') && ! $request->filled('password')) {
+            $mobile = $request->validated()['mobile'];
+            if (! User::query()->where('mobile', $mobile)->exists()) {
+                return redirect()->route('register')->with('status', 'برای این شماره ثبت‌نام انجام نشده است.');
             }
-
-            $user = User::query()->where('mobile', $mobile)->first();
-            if (! $user) {
-                $otp = $otpService->issue($mobile, 'register');
-                if (! $otp) {
-                    return back()->withErrors(['mobile' => 'پیامک ارسال نشد؛ لطفاً بعداً دوباره تلاش کنید.']);
-                }
-
-                $request->session()->put(['registration_mobile' => $mobile, 'registration_otp_expires_at' => $otp->expires_at->timestamp]);
-
-                return redirect()->route('register')->with('status', 'کد تأیید ثبت‌نام به موبایل شما ارسال شد.');
-            }
-
             $request->session()->put('login_identified_mobile', $mobile);
-
             return redirect()->route('login');
         }
-
         $request->authenticate();
-        $request->session()->forget('login_identified_mobile');
         $request->session()->regenerate();
 
         return $this->redirectAfterBaleLogin($request);

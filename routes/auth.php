@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\MobilePasswordResetController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -26,11 +27,16 @@ Route::middleware('guest')->group(function () {
     Route::post('login/otp', [AuthenticatedSessionController::class, 'requestOtp'])->middleware('throttle:5,1')->name('login.otp.request');
     Route::post('login/otp/verify', [AuthenticatedSessionController::class, 'verifyOtp'])->middleware('throttle:10,1')->name('login.otp.verify');
 
-    Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
+    Route::get('forgot-password', [MobilePasswordResetController::class, 'create'])
         ->name('password.request');
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
         ->name('password.email');
+
+    Route::post('forgot-password/otp', [MobilePasswordResetController::class, 'send'])->middleware('throttle:5,1')->name('password.mobile.otp');
+    Route::post('forgot-password/otp/verify', [MobilePasswordResetController::class, 'verify'])->middleware('throttle:10,1')->name('password.mobile.otp.verify');
+    Route::get('reset-password-mobile', [MobilePasswordResetController::class, 'create'])->name('password.reset.mobile');
+    Route::post('reset-password-mobile', [MobilePasswordResetController::class, 'update'])->name('password.reset.mobile.update');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');

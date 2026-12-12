@@ -52,17 +52,23 @@ class RegisteredUserController extends Controller
             return redirect()->route('register')->with('status', 'کد تأیید ثبت‌نام به موبایل شما ارسال شد.');
         }
 
+        $newCredentialFlow = $request->filled('username') || $request->filled('password');
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'username' => [$newCredentialFlow ? 'required' : 'nullable', 'string', 'alpha_dash', 'min:3', 'max:50', Rule::unique(User::class, 'username')],
             'national_id' => ['nullable', 'digits:10', Rule::unique(User::class, 'national_id')],
+            'password' => [$newCredentialFlow ? 'required' : 'nullable', 'confirmed', 'string', 'min:8', 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/\d/'],
         ]);
         $mobile = $request->session()->get('registration_mobile_verified');
+        $username = $validated['username'] ?? 'user_'.$mobile;
+        $password = $validated['password'] ?? Str::random(40);
         $user = User::create([
             'name' => $validated['name'],
+            'username' => $username,
             'mobile' => $mobile,
             'national_id' => $validated['national_id'] ?? null,
-            'password' => Hash::make(Str::random(40)),
-            'password_set_at' => null,
+            'password' => Hash::make($password),
+            'password_set_at' => $newCredentialFlow ? now() : null,
             'mobile_verified_at' => now(),
         ]);
 

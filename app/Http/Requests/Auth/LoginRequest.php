@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
-use App\Support\MobileNumber;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -22,38 +21,42 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'mobile' => ['required', 'string', 'regex:/^09\d{9}$/'],
+            'username' => ['required_without:mobile', 'nullable', 'string', 'max:50'],
+            'mobile' => ['nullable', 'string', 'regex:/^09\d{9}$/'],
             'password' => ['nullable', 'string'],
         ];
     }
 
     protected function prepareForValidation(): void
     {
-        $mobile = MobileNumber::normalizeLocal($this->input('mobile') ?? $this->input('login'));
-        $this->merge(['mobile' => $mobile ?? trim((string) ($this->input('mobile') ?? $this->input('login')))]);
+        $identifier = trim((string) ($this->input('username') ?? $this->input('login')));
+        $this->merge(['username' => $identifier]);
     }
 
     public function messages(): array
     {
         return [
-            'mobile.regex' => 'شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود؛ استفاده از ۹۸ یا + مجاز نیست.',
+            'username.required' => 'نام کاربری را وارد کنید.',
         ];
     }
 
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
-        $mobile = $this->string('mobile')->toString();
+        $identifier = $this->string('username')->toString();
+        $user = User::query()
+            ->where(fn ($query) => $query->where('username', $identifier)->orWhere('mobile', $identifier))
+            ->first();
         $inactiveAccount = User::query()
-            ->where('mobile', $mobile)
+            ->whereKey($user?->id)
             ->where('is_active', false)
             ->exists();
 
-        if (! auth()->attempt(['mobile' => $mobile, 'password' => $this->string('password')->toString(), 'is_active' => true], $this->boolean('remember'))) {
+        if (! $user || ! $user->is_active || ! auth()->attempt(['id' => $user->id, 'password' => $this->string('password')->toString()], $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                $inactiveAccount ? 'mobile' : 'password' => $inactiveAccount ? 'این حساب کاربری غیرفعال است.' : 'رمز عبور واردشده صحیح نیست.',
+                $inactiveAccount ? 'username' : 'password' => $inactiveAccount ? 'این حساب کاربری غیرفعال است.' : 'نام کاربری یا رمز عبور صحیح نیست.',
             ]);
         }
 
@@ -69,11 +72,11 @@ class LoginRequest extends FormRequest
         event(new Lockout($this));
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
-        throw ValidationException::withMessages(['mobile' => trans('auth.throttle', ['seconds' => $seconds, 'minutes' => ceil($seconds / 60)])]);
+        throw ValidationException::withMessages(['username' => trans('auth.throttle', ['seconds' => $seconds, 'minutes' => ceil($seconds / 60)])]);
     }
 
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('mobile')->toString()).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->string('username')->toString()).'|'.$this->ip());
     }
 }
