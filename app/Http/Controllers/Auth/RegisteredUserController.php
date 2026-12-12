@@ -11,6 +11,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -32,7 +33,8 @@ class RegisteredUserController extends Controller
 
     public function store(Request $request, MobileOtpService $otpService): RedirectResponse
     {
-        if (! $request->session()->has('registration_mobile_verified')) {
+        $inlineOtpSubmission = $request->session()->has('registration_mobile') && $request->filled('otp');
+        if (! $request->session()->has('registration_mobile_verified') && ! $inlineOtpSubmission) {
             $request->merge(['mobile' => MobileNumber::normalizeLocal($request->input('mobile'))]);
             $validated = $request->validate(
                 ['mobile' => ['required', 'regex:/^09\d{9}$/']],
@@ -40,6 +42,19 @@ class RegisteredUserController extends Controller
             );
             if (User::query()->where('mobile', $validated['mobile'])->exists()) {
                 return redirect()->route('login')->withErrors(['mobile' => 'این شماره قبلاً ثبت شده است؛ وارد شوید.']);
+            }
+
+            if ($request->filled('name') || $request->filled('username') || $request->filled('password')) {
+                $profile = $request->validate([
+                    'name' => ['required', 'string', 'max:255'],
+                    'username' => ['required', 'string', 'alpha_dash', 'min:3', 'max:50', Rule::unique(User::class, 'username')],
+                    'password' => ['required', 'confirmed', 'string', 'min:8', 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/\d/'],
+                ]);
+                $request->session()->put('registration_pending_profile', [
+                    'name' => $profile['name'],
+                    'username' => $profile['username'],
+                    'password' => Crypt::encryptString($profile['password']),
+                ]);
             }
 
             $otp = $otpService->issue($validated['mobile'], 'register');
@@ -52,20 +67,32 @@ class RegisteredUserController extends Controller
             return redirect()->route('register')->with('status', 'کد تأیید ثبت‌نام به موبایل شما ارسال شد.');
         }
 
-        $newCredentialFlow = $request->filled('username') || $request->filled('password');
+        if ($request->session()->has('registration_mobile') && $request->filled('otp')) {
+            $otpData = $request->validate(['otp' => ['required', 'digits_between:5,6']]);
+            $mobile = $request->session()->get('registration_mobile');
+            if (! $otpService->verify($mobile, 'register', $otpData['otp'])) {
+                return back()->withErrors(['otp' => 'کد واردشده نادرست یا منقضی شده است.']);
+            }
+            $request->session()->put('registration_mobile_verified', $mobile);
+            $request->session()->forget(['registration_mobile', 'registration_otp_expires_at']);
+        }
+
+        $newCredentialFlow = $request->filled('username') || $request->session()->has('registration_pending_profile');
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => [$newCredentialFlow ? 'required' : 'nullable', 'string', 'alpha_dash', 'min:3', 'max:50', Rule::unique(User::class, 'username')],
             'email' => ['nullable', 'email', 'max:255', Rule::unique(User::class, 'email')],
             'invite_code' => ['nullable', 'string', 'max:100'],
             'national_id' => ['nullable', 'digits:10', Rule::unique(User::class, 'national_id')],
-            'password' => [$newCredentialFlow ? 'required' : 'nullable', 'string', 'min:8', 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/\d/'],
+            'password' => [$newCredentialFlow ? 'required_without:registration_pending_profile' : 'nullable', 'confirmed', 'string', 'min:8', 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/\d/'],
         ]);
         $mobile = $request->session()->get('registration_mobile_verified');
-        $username = $validated['username'] ?? 'user_'.$mobile;
-        $password = $validated['password'] ?? Str::random(40);
+        $pending = $request->session()->pull('registration_pending_profile', []);
+        $username = $validated['username'] ?? ($pending['username'] ?? 'user_'.$mobile);
+        $password = $validated['password'] ?? (isset($pending['password']) ? Crypt::decryptString($pending['password']) : Str::random(40));
+        $name = $validated['name'] ?? ($pending['name'] ?? 'کاربر');
         $user = User::create([
-            'name' => $validated['name'],
+            'name' => $name,
             'username' => $username,
             'email' => $validated['email'] ?? null,
             'mobile' => $mobile,
