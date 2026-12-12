@@ -111,9 +111,11 @@ abstract class AbstractListingImportParser implements ListingImportParser
                 if ($candidates !== [] && $colorAttribute) {
                     $colorCandidatesMatched = true;
                     $detectedColor = $color;
-                    $color = (new ColorCandidateMatcher)->match($termText, $candidates, $colorAttribute->optionsForModel($model->id));
-                    if ($color === null && in_array($detectedColor, ['گرافیت', 'مشکی', 'خاکستری'], true)
-                        && in_array($detectedColor, $colorAttribute->optionsForModel($model->id), true)) {
+                    $directEmojiColor = str_contains(str_replace(["\u{FE0E}", "\u{FE0F}"], '', $termText), '🖤')
+                        ? 'گرافیت'
+                        : (str_contains(str_replace(["\u{FE0E}", "\u{FE0F}"], '', $termText), '🩶') ? 'خاکستری' : null);
+                    $color = $directEmojiColor ?? (new ColorCandidateMatcher)->match($termText, $candidates, $colorAttribute->optionsForModel($model->id));
+                    if ($color === null && in_array($detectedColor, ['گرافیت', 'مشکی', 'خاکستری'], true)) {
                         $color = $detectedColor;
                     }
                     if ($color === null) {
