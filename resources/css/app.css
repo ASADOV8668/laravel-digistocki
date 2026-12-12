@@ -29,6 +29,17 @@
 }
 
 @layer components {
+    /* Password visibility controls sit inside the password fields. */
+    .public-shell input#password,
+    .public-shell input#password_confirmation { padding-right: 3rem; }
+    .public-shell form > div.relative > div:first-child button[aria-label^="نمایش"] {
+        position: absolute;
+        inset-inline-end: 0.5rem;
+        top: 2.65rem;
+        z-index: 10;
+        border-radius: 0.5rem;
+        background: transparent;
+    }
     .search-shell-active {
         position: absolute !important;
         inset: 0 !important;

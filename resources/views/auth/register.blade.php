@@ -1,4 +1,8 @@
 <x-guest-layout title="ایجاد حساب کاربری">
+    <style>
+        form > div.relative > div:first-child button[aria-label^="نمایش"] { position:absolute; inset-inline-end:.5rem; top:2.65rem; z-index:10; }
+        form > div.relative input#password, form > div.relative input#password_confirmation { padding-inline-end:3rem; }
+    </style>
     @php($step = $step ?? 'mobile')
     <div class="mb-6 text-center"><h1 class="text-xl font-black text-slate-900">ایجاد حساب کاربری</h1><p class="mt-2 text-xs text-slate-500">با چند قدم ساده در دیجی استوکی ثبت‌نام کنید.</p></div>
     <x-auth-session-status class="mb-4" :status="session('status')" />
