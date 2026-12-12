@@ -185,6 +185,23 @@ class SearchEngineContractTest extends TestCase
         $this->assertArrayNotHasKey('registration_status', $filteredFacets->all());
     }
 
+    public function test_search_suggestions_include_a_model_recognized_by_the_catalog_parser(): void
+    {
+        $brand = Brand::query()->where('name_en', 'Apple')->firstOrFail();
+        $model = PhoneModel::query()->where('name_en', 'iPhone 14 Pro Max')->firstOrFail();
+        $this->listing($brand, $model, 'parsed-model-suggestion');
+        SearchSynonym::query()->create([
+            'term' => 'مدل ویژه', 'synonym' => 'iPhone 14 Pro Max', 'language' => 'fa',
+            'target_type' => 'model', 'phone_model_id' => $model->id,
+            'is_active' => true, 'priority' => 10,
+        ]);
+
+        $response = $this->getJson(route('listings.search.suggestions', ['q' => 'مدل ویژه']))->assertOk();
+
+        $this->assertContains($model->id, collect($response->json('models'))->pluck('id')->all());
+        $this->assertSame('model', collect($response->json('models'))->firstWhere('id', $model->id)['type']);
+    }
+
     public function test_feature_only_search_suggests_top_models_and_total_public_listing_count(): void
     {
         $brand = Brand::query()->where('name_en', 'Apple')->firstOrFail();

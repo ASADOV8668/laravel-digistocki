@@ -98,6 +98,8 @@ class ListingController extends Controller
 
         $likes = $this->searchLikes($rawTerm);
         $location = LocationPreference::resolve($request);
+        $searchIntent = app(SearchEngine::class)->interpret($rawTerm);
+        $intentModelIds = collect($searchIntent?->modelIds ?? [])->map(fn ($id): int => (int) $id)->unique()->values();
         $visibleListingIds = fn () => (clone LocationPreference::apply(Listing::query()->published(), $location))->select('id');
         $brands = Brand::query()
             ->where('is_active', true)
@@ -114,9 +116,12 @@ class ListingController extends Controller
             ->where('is_active', true)
             ->with('brand')
             ->whereHas('listings', fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location))
-            ->where(function (Builder $query) use ($likes): void {
+            ->where(function (Builder $query) use ($likes, $intentModelIds): void {
                 $this->whereAnyLike($query, ['name', 'name_fa', 'name_en'], $likes);
                 $query->orWhereHas('brand', fn (Builder $brand) => $this->whereAnyLike($brand, ['name', 'name_en'], $likes));
+                if ($intentModelIds->isNotEmpty()) {
+                    $query->orWhereIn('id', $intentModelIds);
+                }
             })
             ->withCount(['listings as listing_count' => fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location)])
             ->withCount(['listings as global_count' => fn (Builder $listing) => $listing->published()])
@@ -192,7 +197,7 @@ class ListingController extends Controller
             'global_count' => (int) $attribute->listing_count,
             'is_active' => (bool) $attribute->is_active,
         ]), $rawTerm)->take(8)->values();
-        $modelSuggestions = $ranker->rank($models->map(fn (PhoneModel $model) => [
+        $modelSuggestionRows = $models->map(fn (PhoneModel $model) => [
             'id' => $model->id,
             'brand_id' => $model->brand_id,
             'label' => $model->name_fa ?: $model->name,
@@ -204,7 +209,13 @@ class ListingController extends Controller
             'popularity_views' => (int) ($model->popularity_views ?? 0),
             'latest_listing_at' => $model->latest_listing_at,
             'is_active' => (bool) $model->is_active,
-        ]), $rawTerm)->take(12)->values();
+        ]);
+        $intentModelSuggestions = $modelSuggestionRows->filter(fn (array $model): bool => $intentModelIds->contains((int) $model['id']));
+        $textModelSuggestions = $modelSuggestionRows->reject(fn (array $model): bool => $intentModelIds->contains((int) $model['id']));
+        $modelSuggestions = $ranker->rank($intentModelSuggestions, $rawTerm)
+            ->concat($ranker->rank($textModelSuggestions, $rawTerm))
+            ->take(12)
+            ->values();
         $seriesSuggestions = $ranker->rank($series->map(fn (PhoneSeries $item) => [
             'id' => $item->id,
             'brand_id' => $item->brand_id,
@@ -215,7 +226,6 @@ class ListingController extends Controller
             'global_count' => (int) $item->phoneModels->sum('listing_count'),
             'is_active' => (bool) $item->is_active,
         ]), $rawTerm)->values();
-        $searchIntent = app(SearchEngine::class)->interpret($rawTerm);
         $dynamicFacets = $this->searchFacets($searchIntent, $location);
         $facetContext = $this->searchFacetContext($searchIntent);
         $featureSearch = $this->featureSearchSuggestions($searchIntent, $location);
