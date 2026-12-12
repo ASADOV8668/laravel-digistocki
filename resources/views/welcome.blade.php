@@ -119,6 +119,7 @@
                         <span class="sr-only">محدوده جستجو</span>
                         <span class="w-9"></span>
                     </div>
+                    <button type="button" @click="useLocation" aria-label="استفاده از موقعیت فعلی" title="استفاده از موقعیت فعلی" class="absolute right-14 top-3 z-10 rounded-xl p-2 text-primary hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary"><x-heroicon-o-map-pin class="h-5 w-5" /></button>
                     <div x-ref="locationScroll" class="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-4 pb-4" style="scrollbar-gutter: stable;">
                         <div class="relative mt-4">
                             <x-heroicon-o-magnifying-glass class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
@@ -132,7 +133,6 @@
                             <div x-ref="locationSelectionScroller" class="flex min-w-0 flex-1 gap-1.5 overflow-x-auto whitespace-nowrap px-1 [scrollbar-width:none]"><button type="button" @click="selectAllIran()" class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary-50 px-2.5 py-1.5 text-[11px] font-black text-primary dark:bg-primary/10"><span x-text="provinces.find((province) => String(province.id) === String(provinceId))?.name || 'استان انتخابی'"></span><span>×</span></button><template x-for="city in selectedLocationCities()" :key="'selector-city-' + city.id"><button type="button" @click="toggleCity(city.id)" class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-bold text-neutral hover:bg-error/10 hover:text-error dark:bg-slate-800 dark:text-white"><span x-text="city.name"></span><span class="text-error">×</span></button></template></div>
                             <button type="button" @click="scrollLocationSelection(-1)" aria-label="حرکت به سمت راست" class="shrink-0 rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-800">›</button>
                         </div>
-                        <button type="button" @click="useLocation" class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary-50 px-3 py-3 text-xs font-black text-primary transition hover:bg-primary-100"><x-heroicon-o-map-pin class="h-5 w-5" />استفاده از موقعیت فعلی</button>
                         <p x-show="locationError" x-text="locationError" class="mt-2 text-center text-xs text-error"></p>
                         <div x-show="locationSearchQuery.length >= 2" x-cloak class="mt-3 space-y-2">
                             <div x-show="locationSearchLoading" class="rounded-xl bg-slate-50 px-3 py-4 text-center text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">در حال جستجو...</div>
