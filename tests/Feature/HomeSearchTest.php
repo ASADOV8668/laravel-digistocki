@@ -30,7 +30,7 @@ class HomeSearchTest extends TestCase
     {
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('آخرین آگهی‌ها')
+            ->assertDontSee('آخرین آگهی‌ها')
             ->assertSee('آیفون ۱۳ پرو تمیز و سالم')
             ->assertSee('storage/listings/demo-iphone.svg');
     }
@@ -98,12 +98,15 @@ class HomeSearchTest extends TestCase
     public function test_home_search_ui_exposes_model_storage_and_color_steps(): void
     {
         $view = file_get_contents(resource_path('views/welcome.blade.php'));
+        $script = file_get_contents(resource_path('js/app.js'));
 
         $this->assertStringContainsString("url('/listings/models')", $view);
         $this->assertStringContainsString('quickAttributes()', $view);
-        $this->assertStringContainsString('selectQuickAttribute(', $view);
-        $this->assertStringContainsString('quickStep', $view);
+        $this->assertStringContainsString('selectQuickAttribute(', $script);
+        $this->assertStringContainsString('quickStep', $script);
         $this->assertStringContainsString('filters[${attribute.id}]', $view);
+        $this->assertStringContainsString('search-input-control', $view);
+        $this->assertStringContainsString('search-recent-row', $view);
     }
 
     public function test_chained_search_reads_legacy_numeric_values_after_attribute_type_change(): void
