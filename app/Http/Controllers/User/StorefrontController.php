@@ -61,6 +61,7 @@ class StorefrontController extends Controller
                     }
                 });
             })
+            ->select('seller_stores.*')
             ->selectSub(
                 Listing::query()->selectRaw('COUNT(*)')
                     ->whereColumn('listings.user_id', 'seller_stores.user_id')
