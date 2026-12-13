@@ -111,10 +111,12 @@ abstract class AbstractListingImportParser implements ListingImportParser
                 if ($candidates !== [] && $colorAttribute) {
                     $colorCandidatesMatched = true;
                     $detectedColor = $color;
-                    $directEmojiColor = str_contains(str_replace(["\u{FE0E}", "\u{FE0F}"], '', $termText), '🖤')
-                        ? $this->blackEmojiColor($colorAttribute->optionsForModel($model->id))
-                        : (str_contains(str_replace(["\u{FE0E}", "\u{FE0F}"], '', $termText), '🩶') ? 'خاکستری' : null);
-                    $color = $directEmojiColor ?? (new ColorCandidateMatcher)->match($termText, $candidates, $colorAttribute->optionsForModel($model->id));
+                    $options = $colorAttribute->optionsForModel($model->id);
+                    $directTermColor = $termValues[$id] ?? null;
+                    $directEmojiColor = $directTermColor !== null
+                        ? $directTermColor
+                        : $this->emojiColor($termText, $options);
+                    $color = $directEmojiColor ?? (new ColorCandidateMatcher)->match($termText, $candidates, $options);
                     if ($color === null && in_array($detectedColor, ['Graphite', 'مشکی', 'خاکستری'], true)) {
                         $color = $detectedColor;
                     }
@@ -230,6 +232,17 @@ abstract class AbstractListingImportParser implements ListingImportParser
         }
 
         return 'Graphite';
+    }
+
+    /** @param array<int, string> $options */
+    private function emojiColor(string $text, array $options): ?string
+    {
+        $normalized = str_replace(["\u{FE0E}", "\u{FE0F}"], '', $text);
+        if (str_contains($normalized, '🖤')) {
+            return $this->blackEmojiColor($options);
+        }
+
+        return null;
     }
 
     private function colorCandidates(string $text): array
