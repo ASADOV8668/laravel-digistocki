@@ -181,6 +181,16 @@
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.users.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">کاربران</span>
                     </a>
+                    @if (auth()->user()->isSeniorAdmin())
+                        <a href="{{ route('admin.roles.index') }}" title="کنترل دسترسی"
+                            class="menu-item group {{ request()->routeIs('admin.roles.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
+                            :class="sidebarCollapsed ? 'justify-center' : ''"
+                            aria-label="کنترل دسترسی مدیران">
+                            <x-heroicon-o-lock-closed
+                                class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.roles.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
+                            <span x-show="!sidebarCollapsed">کنترل دسترسی</span>
+                        </a>
+                    @endif
                     <a href="{{ route('admin.storefronts.index') }}" title="فروشگاه‌ها"
                         class="menu-item group {{ request()->routeIs('admin.storefronts.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
