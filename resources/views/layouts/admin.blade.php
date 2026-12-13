@@ -174,6 +174,15 @@
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.listing-imports.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">ایمپورت آگهی</span>
                     </a>
+                    @if (auth()->user()->canAccessAdminArea('listing-imports'))
+                        <a href="{{ route('admin.listing-imports.test.create') }}" title="تست ایمپورت آگهی"
+                            class="menu-item group mr-5 border-r border-gray-200 pr-3 text-sm {{ request()->routeIs('admin.listing-imports.test.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
+                            :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <x-heroicon-o-beaker
+                                class="h-4 w-4 shrink-0 {{ request()->routeIs('admin.listing-imports.test.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
+                            <span x-show="!sidebarCollapsed">تست ایمپورت آگهی</span>
+                        </a>
+                    @endif
                     <a href="{{ route('admin.users.index') }}" title="کاربران"
                         class="menu-item group {{ request()->routeIs('admin.users.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
