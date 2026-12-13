@@ -38,14 +38,14 @@ class StorefrontController extends Controller
 {
     public function index(Request $request): View
     {
-        $randomSeed = $request->integer('random_seed') ?: random_int(1, PHP_INT_MAX);
-        $randomOrder = DB::connection()->getDriverName() === 'sqlite' ? 'RANDOM()' : 'RAND(?)';
-        $randomBindings = $randomOrder === 'RAND(?)' ? [$randomSeed] : [];
+        $sort = in_array($request->input('sort'), ['oldest', 'newest', 'top_sales', 'low_sales'], true)
+            ? $request->input('sort')
+            : 'alphabetical';
         $location = LocationPreference::resolve($request);
         $cityIds = collect($location['city_ids']);
         $searchLikes = $this->searchLikes((string) $request->input('q'));
 
-        $stores = SellerStore::query()
+        $storesQuery = SellerStore::query()
             ->with(['province', 'city'])
             ->where('approval_status', 'approved')
             ->where('is_enabled', true)
@@ -61,17 +61,29 @@ class StorefrontController extends Controller
                     }
                 });
             })
-            ->orderByRaw('CASE WHEN sort_order > 0 THEN 0 ELSE 1 END')
-            ->orderByRaw('CASE WHEN sort_order > 0 THEN sort_order ELSE 0 END')
-            ->orderByRaw($randomOrder, $randomBindings)
-            ->paginate(18)
-            ->appends([...$request->query(), 'random_seed' => $randomSeed]);
+            ->selectSub(
+                Listing::query()->selectRaw('COUNT(*)')
+                    ->whereColumn('listings.user_id', 'seller_stores.user_id')
+                    ->where('listings.status', 'sold'),
+                'sales_count',
+            );
+
+        match ($sort) {
+            'oldest' => $storesQuery->orderBy('created_at')->orderBy('id'),
+            'newest' => $storesQuery->orderByDesc('created_at')->orderByDesc('id'),
+            'top_sales' => $storesQuery->orderByDesc('sales_count')->orderBy('name')->orderBy('id'),
+            'low_sales' => $storesQuery->orderBy('sales_count')->orderBy('name')->orderBy('id'),
+            default => $storesQuery->orderBy('name')->orderBy('id'),
+        };
+
+        $stores = $storesQuery->paginate(18)->appends($request->query());
 
         return view('storefront.index', [
             'stores' => $stores,
             'provinces' => Province::query()->orderBy('name')->get(['id', 'name']),
             'popularCities' => $this->popularCities(),
             'locationPreference' => LocationPreference::viewPayload($request),
+            'sort' => $sort,
         ]);
     }
 

@@ -5,6 +5,26 @@
             :sticky="true" :catalog-search="false" :suggestions-endpoint="route('storefront.directory.suggestions')"
             suggestion-mode="store" :smart-search="false" search-placeholder="جستجوی فروشگاه" />
 
+        <form method="GET" action="{{ route('storefront.index') }}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+            @foreach (request()->except('sort', 'page') as $key => $value)
+                @if (is_array($value))
+                    @foreach ($value as $item)
+                        <input type="hidden" name="{{ $key }}[]" value="{{ $item }}">
+                    @endforeach
+                @else
+                    <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                @endif
+            @endforeach
+            <label for="storefront-directory-sort" class="text-sm font-black text-neutral">فیلتر فروشگاه‌ها</label>
+            <select id="storefront-directory-sort" name="sort" class="public-select max-w-xs" onchange="this.form.submit()">
+                <option value="alphabetical" @selected($sort === 'alphabetical')>ترتیب الفبای فارسی</option>
+                <option value="oldest" @selected($sort === 'oldest')>قدیمی‌ترین فروشگاه</option>
+                <option value="newest" @selected($sort === 'newest')>جدیدترین فروشگاه</option>
+                <option value="top_sales" @selected($sort === 'top_sales')>پرفروش‌ترین فروشگاه</option>
+                <option value="low_sales" @selected($sort === 'low_sales')>کم‌فروش‌ترین فروشگاه</option>
+            </select>
+        </form>
+
         <div class="grid grid-cols-2 gap-4 lg:grid-cols-2">
             @forelse ($stores as $store)
                 <a href="{{ route('storefront.show', $store) }}"
