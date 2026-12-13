@@ -99,7 +99,7 @@
                                 :class="sidebarCollapsed ? 'justify-center' : ''">
                                 <x-heroicon-o-archive-box
                                     class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.listing-packages.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                                <span x-show="!sidebarCollapsed">بسته‌ها و سهمیه آگهی</span>
+                                <span x-show="!sidebarCollapsed">بسته‌های آگهی</span>
                             </a>
                             <button type="button" x-show="!sidebarCollapsed" @click="packageOpen = !packageOpen"
                                 class="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-primary dark:hover:bg-gray-800"
@@ -152,13 +152,13 @@
                     @endforeach
                     <p x-show="!sidebarCollapsed"
                         class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">مدیریت
-                        محتوا</p>
+                        آگهی‌ها</p>
                     <a href="{{ route('admin.listings.index') }}" title="آگهی‌ها"
                         class="menu-item group {{ request()->routeIs('admin.listings.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
                         <x-heroicon-o-rectangle-stack
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.listings.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">آگهی‌ها</span>
+                        <span x-show="!sidebarCollapsed">مدیریت آگهی‌ها</span>
                     </a>
                     <a href="{{ route('admin.media.index') }}" title="رسانه‌ها"
                         class="menu-item group {{ request()->routeIs('admin.media.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
@@ -174,6 +174,13 @@
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.listing-imports.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">ایمپورت آگهی</span>
                     </a>
+                    <a href="{{ route('admin.listing-imports.terms.index') }}" title="اصطلاحات ایمپورت"
+                        class="menu-item group mr-5 border-r border-gray-200 pr-3 text-sm {{ request()->routeIs('admin.listing-imports.terms.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
+                        :class="sidebarCollapsed ? 'justify-center' : ''">
+                        <x-heroicon-o-language
+                            class="h-4 w-4 shrink-0 {{ request()->routeIs('admin.listing-imports.terms.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
+                        <span x-show="!sidebarCollapsed">اصطلاحات ایمپورت</span>
+                    </a>
                     @if (auth()->user()->canAccessAdminArea('listing-imports'))
                         <a href="{{ route('admin.listing-imports.test.create') }}" title="تست ایمپورت آگهی"
                             class="menu-item group mr-5 border-r border-gray-200 pr-3 text-sm {{ request()->routeIs('admin.listing-imports.test.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
@@ -183,12 +190,19 @@
                             <span x-show="!sidebarCollapsed">تست ایمپورت آگهی</span>
                         </a>
                     @endif
+                    <a href="{{ route('admin.priority-modules.edit') }}" title="کنترل اولویت‌ها"
+                        class="menu-item group mr-5 border-r border-gray-200 pr-3 text-sm {{ request()->routeIs('admin.priority-modules.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
+                        :class="sidebarCollapsed ? 'justify-center' : ''">
+                        <x-heroicon-o-adjustments-horizontal
+                            class="h-4 w-4 shrink-0 {{ request()->routeIs('admin.priority-modules.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
+                        <span x-show="!sidebarCollapsed">کنترل اولویت‌ها</span>
+                    </a>
                     <a href="{{ route('admin.users.index') }}" title="کاربران"
                         class="menu-item group {{ request()->routeIs('admin.users.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
                         <x-heroicon-o-users
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.users.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">کاربران</span>
+                        <span x-show="!sidebarCollapsed">مدیریت کاربران</span>
                     </a>
                     @if (auth()->user()->isSeniorAdmin())
                         <a href="{{ route('admin.roles.index') }}" title="کنترل دسترسی"
@@ -205,7 +219,7 @@
                         :class="sidebarCollapsed ? 'justify-center' : ''">
                         <x-heroicon-o-building-storefront
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.storefronts.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">فروشگاه‌ها</span>
+                        <span x-show="!sidebarCollapsed">مدیریت فروشگاه‌ها</span>
                     </a>
                     <a href="{{ route('admin.locations.index') }}" title="استان‌ها و شهرها"
                         class="menu-item group {{ request()->routeIs('admin.locations.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
@@ -220,7 +234,7 @@
                         :class="sidebarCollapsed ? 'justify-center' : ''">
                         <x-heroicon-o-flag
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.reports.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">گزارش‌ها</span>
+                        <span x-show="!sidebarCollapsed">گزارش‌های تخلف</span>
                     </a>
 
                     <p x-show="!sidebarCollapsed"
@@ -249,14 +263,14 @@
                             :class="sidebarCollapsed ? 'justify-center' : ''">
                             <x-heroicon-o-magnifying-glass
                                 class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.search.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                            <span x-show="!sidebarCollapsed">مدیریت جستجو</span>
+                        <span x-show="!sidebarCollapsed">مدیریت جستجو و هوش مصنوعی</span>
                         </a>
                         <a href="{{ route('admin.search-analytics.index') }}" title="تحلیل و مانیتورینگ جستجو"
                             class="menu-item group {{ request()->routeIs('admin.search-analytics.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
                             :class="sidebarCollapsed ? 'justify-center' : ''">
                             <x-heroicon-o-chart-bar
                                 class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.search-analytics.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                            <span x-show="!sidebarCollapsed">تحلیل و مانیتورینگ</span>
+                                <span x-show="!sidebarCollapsed">تحلیل و مانیتورینگ جستجو</span>
                         </a>
                     @endif
 
@@ -268,7 +282,7 @@
                         :class="sidebarCollapsed ? 'justify-center' : ''">
                         <x-heroicon-o-cog-6-tooth
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.settings.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
-                        <span x-show="!sidebarCollapsed">تنظیمات</span>
+                        <span x-show="!sidebarCollapsed">تنظیمات عمومی</span>
                     </a>
                     <a href="{{ route('home') }}" title="مشاهده سایت" class="menu-item group menu-item-inactive"
                         :class="sidebarCollapsed ? 'justify-center' : ''">
