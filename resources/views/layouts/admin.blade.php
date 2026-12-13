@@ -136,10 +136,7 @@
                                 :class="sidebarCollapsed ? 'justify-center' : ''" :aria-expanded="menuOpen"
                                 aria-controls="admin-{{ $developmentMenu['key'] }}-submenu">
                                 <x-heroicon-o-rectangle-stack class="menu-item-icon-inactive h-5 w-5 shrink-0" />
-                                <span x-show="!sidebarCollapsed" class="flex min-w-0 flex-1 items-center justify-between gap-2 text-right">
-                                    <span class="truncate">{{ $developmentMenu['title'] }}</span>
-                                    <span class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-black text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">در حال توسعه</span>
-                                </span>
+                                <span x-show="!sidebarCollapsed" class="min-w-0 flex-1 truncate text-right">{{ $developmentMenu['title'] }}</span>
                                 <x-heroicon-o-chevron-down x-show="!sidebarCollapsed" class="h-4 w-4 shrink-0 text-gray-400 transition-transform" x-bind:class="menuOpen ? 'rotate-180' : ''" />
                             </button>
                             <div id="admin-{{ $developmentMenu['key'] }}-submenu" x-show="menuOpen && !sidebarCollapsed" x-collapse x-cloak
