@@ -343,7 +343,7 @@
                     </div>
                 </div>
                 @if ($listing->user->storefront?->isPubliclyEnabled())
-                    <a href="{{ route('storefront.show', $listing->user->storefront) }}"
+                    <a href="{{ route('storefront.show', ['sellerStore' => $listing->user->storefront]) }}"
                         class="rounded-full bg-primary px-3 py-1.5 text-[10px] font-bold text-white transition hover:bg-primary-600">مشاهده فروشگاه</a>
                 @else
                     <span class="rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold text-white/70">تماس

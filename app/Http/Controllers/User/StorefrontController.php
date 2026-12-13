@@ -121,7 +121,7 @@ class StorefrontController extends Controller
                 'label' => $store->name,
                 'secondary' => $store->slug,
                 'type' => 'store',
-                'url' => route('storefront.show', $store),
+                'url' => route('storefront.show', ['sellerStore' => $store]),
             ])->values(),
         ]);
     }
@@ -475,7 +475,7 @@ class StorefrontController extends Controller
 
     private function activeFilters(Request $request, SellerStore $store, array $searchLikes, ?Brand $brand, ?PhoneModel $model, string $sort): array
     {
-        $without = fn (array $keys): string => route('storefront.show', $store).(empty(Arr::except($request->query(), $keys)) ? '' : '?'.http_build_query(Arr::except($request->query(), $keys)));
+        $without = fn (array $keys): string => route('storefront.show', ['sellerStore' => $store]).(empty(Arr::except($request->query(), $keys)) ? '' : '?'.http_build_query(Arr::except($request->query(), $keys)));
         $filters = [];
         if ($searchLikes !== []) {
             $filters[] = ['label' => 'جستجو: '.trim((string) $request->input('q')), 'url' => $without(['q'])];
