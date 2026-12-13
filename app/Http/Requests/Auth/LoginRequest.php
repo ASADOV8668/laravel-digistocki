@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use App\Support\MobileNumber;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -30,8 +31,9 @@ class LoginRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $identifier = trim((string) ($this->input('email') ?? $this->input('username') ?? $this->input('login')));
-        $this->merge(['username' => $identifier]);
+        $mobile = MobileNumber::normalizeLocal($this->input('mobile'));
+        $identifier = trim((string) ($mobile ?? $this->input('email') ?? $this->input('username') ?? $this->input('login')));
+        $this->merge(['mobile' => $mobile, 'username' => $identifier]);
     }
 
     public function messages(): array
