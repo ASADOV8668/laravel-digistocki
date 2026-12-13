@@ -104,12 +104,6 @@ abstract class AbstractListingImportParser implements ListingImportParser
             $termText = $raw."\n".$modelText;
             $termValues = $this->termValues($model, $termText);
             $attributes = array_replace($attributes, $termValues);
-            $directEmojiColor = str_contains(str_replace(["\u{FE0E}", "\u{FE0F}"], '', $termText), '🖤')
-                ? 'Graphite'
-                : (str_contains(str_replace(["\u{FE0E}", "\u{FE0F}"], '', $termText), '🩶') ? 'خاکستری' : null);
-            if ($directEmojiColor !== null && ($id = $this->attributeId('color'))) {
-                $attributes[$id] = $directEmojiColor;
-            }
             if ($id = $this->attributeId('color')) {
                 $color = $attributes[$id] ?? $color;
                 $candidates = $this->colorCandidates($termText);
@@ -118,7 +112,7 @@ abstract class AbstractListingImportParser implements ListingImportParser
                     $colorCandidatesMatched = true;
                     $detectedColor = $color;
                     $directEmojiColor = str_contains(str_replace(["\u{FE0E}", "\u{FE0F}"], '', $termText), '🖤')
-                        ? 'Graphite'
+                        ? $this->blackEmojiColor($colorAttribute->optionsForModel($model->id))
                         : (str_contains(str_replace(["\u{FE0E}", "\u{FE0F}"], '', $termText), '🩶') ? 'خاکستری' : null);
                     $color = $directEmojiColor ?? (new ColorCandidateMatcher)->match($termText, $candidates, $colorAttribute->optionsForModel($model->id));
                     if ($color === null && in_array($detectedColor, ['Graphite', 'مشکی', 'خاکستری'], true)) {
@@ -224,6 +218,18 @@ abstract class AbstractListingImportParser implements ListingImportParser
         }
 
         return $values;
+    }
+
+    /** @param array<int, string> $options */
+    private function blackEmojiColor(array $options): string
+    {
+        foreach ($options as $option) {
+            if (in_array(mb_strtolower(trim($option)), ['black', 'مشکی', 'سیاه'], true)) {
+                return $option;
+            }
+        }
+
+        return 'Graphite';
     }
 
     private function colorCandidates(string $text): array

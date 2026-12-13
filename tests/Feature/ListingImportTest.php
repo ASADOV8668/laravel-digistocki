@@ -193,7 +193,7 @@ TEXT
         $this->assertSame('طلایی', $result['items'][0]['attributes'][$colorId]);
     }
 
-    public function test_black_and_gray_emoji_keep_direct_color_mapping_when_candidates_are_ambiguous(): void
+    public function test_black_emoji_prefers_black_model_option_and_gray_keeps_direct_mapping(): void
     {
         $this->seed(CatalogSeeder::class);
         $colorId = Attribute::query()->where('slug', 'color')->value('id');
@@ -203,8 +203,8 @@ TEXT
 
         $rows = $parser->parse("🖤13Pro 256g CH 92Bt\n💰165/000m\n🩶13Pro 256g CH 95Bt\n💰165/000m")['items'];
 
-        $this->assertSame(['Graphite', 'خاکستری'], array_column($rows, 'color'));
-        $this->assertSame(['Graphite', 'خاکستری'], array_map(fn (array $row) => $row['attributes'][$colorId], $rows));
+        $this->assertSame(['مشکی', 'خاکستری'], array_column($rows, 'color'));
+        $this->assertSame(['مشکی', 'خاکستری'], array_map(fn (array $row) => $row['attributes'][$colorId], $rows));
     }
 
     public function test_import_uses_tehran_jalali_date_and_shows_errors_on_the_affected_row(): void
