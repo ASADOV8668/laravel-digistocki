@@ -57,6 +57,7 @@
                 </div>
 
                 <nav class="flex-1 overflow-y-auto py-6" aria-label="ناوبری مدیریت">
+                    @if (false)
                     <p x-show="!sidebarCollapsed"
                         class="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">نمای کلی</p>
                     <a href="{{ route('admin.dashboard') }}" title="داشبورد"
@@ -290,6 +291,8 @@
                         <span x-show="!sidebarCollapsed">مشاهده سایت</span>
                     </a>
                     @include('admin.support.menu')
+                    @endif
+                    @include('admin.partials.navigation-v3')
                 </nav>
 
                 <div class="border-t border-gray-100 py-4 dark:border-gray-800">
