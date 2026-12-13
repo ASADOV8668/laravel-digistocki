@@ -4,7 +4,7 @@
         '@context' => 'https://schema.org',
         '@type' => 'LocalBusiness',
         'name' => $store->name,
-        'url' => route('storefront.show', ['sellerStore' => $store]),
+        'url' => route('storefront.show', ['sellerStore' => $store->slug]),
     ];
 
     if ($store->logo_path) {
@@ -121,7 +121,7 @@
                         برای مشاهده اطلاعات تماس وارد شوید
                     </a>
                 @endauth
-                <div x-data="shareLink(@js(route('storefront.show', ['sellerStore' => $store])))" class="flex items-center gap-2">
+                <div x-data="shareLink(@js(route('storefront.show', ['sellerStore' => $store->slug])))" class="flex items-center gap-2">
                     <button type="button" @click="share()" aria-label="اشتراک‌گذاری فروشگاه"
                         class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-white transition hover:bg-primary-600">
                         <x-heroicon-o-share class="h-5 w-5" />
@@ -200,7 +200,7 @@
                         </button>
                     </div>
 
-                    <form method="GET" action="{{ route('storefront.show', ['sellerStore' => $store]) }}" role="search"
+                    <form method="GET" action="{{ route('storefront.show', ['sellerStore' => $store->slug]) }}" role="search"
                         aria-label="فیلتر آگهی‌های فروشگاه" @submit.prevent="applyFilters($event)" class="space-y-4">
                         <div class="relative">
                             <x-heroicon-o-magnifying-glass

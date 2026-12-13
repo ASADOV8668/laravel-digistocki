@@ -8,7 +8,7 @@
                 <x-heroicon-o-x-mark class="h-3.5 w-3.5" />
             </a>
         @endforeach
-        <a href="{{ route('storefront.show', ['sellerStore' => $store]) }}"
+        <a href="{{ route('storefront.show', ['sellerStore' => $store->slug]) }}"
             class="listing-filter-chip mr-auto text-[11px] font-bold text-slate-500 hover:text-error">پاک کردن همه</a>
     </div>
 @endif
@@ -62,7 +62,7 @@
         </span>
         <h3 class="mt-4 font-black text-neutral">نتیجه‌ای پیدا نشد</h3>
         <p class="mt-2 text-xs leading-6 text-slate-500">فیلترها را تغییر دهید یا عبارت جستجو را ساده‌تر کنید.</p>
-        <a href="{{ route('storefront.show', ['sellerStore' => $store]) }}"
+        <a href="{{ route('storefront.show', ['sellerStore' => $store->slug]) }}"
             class="mt-4 inline-flex rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-white transition hover:bg-primary-600">پاک
             کردن فیلترها</a>
     </div>
