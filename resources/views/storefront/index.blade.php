@@ -27,7 +27,7 @@
 
         <div class="grid grid-cols-2 gap-4 lg:grid-cols-2">
             @forelse ($stores as $store)
-                <a href="{{ route('storefront.show', ['sellerStore' => $store->slug]) }}"
+                <a href="{{ url('/store/' . rawurlencode((string) $store->slug)) }}"
                     class="group rounded-lg border border-slate-200 bg-white p-4 text-center shadow-sm transition hover:-translate-y-1 hover:border-primary/30 hover:shadow-md">
                     @if ($store->logo_path)
                         <img src="{{ asset('storage/' . $store->logo_path) }}" alt="{{ $store->name }}"
