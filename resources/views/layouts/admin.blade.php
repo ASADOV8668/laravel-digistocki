@@ -118,6 +118,41 @@
                             @endforeach
                         </div>
                     </div>
+                    @php($developmentAdminMenus = [
+                        ['key' => 'wallet', 'title' => 'کیف پول', 'items' => ['موجودی فروشگاه‌ها', 'شارژ دستی', 'برداشت', 'دفتر تراکنش', 'اصلاح تراکنش']],
+                        ['key' => 'financial-reports', 'title' => 'گزارش‌های مالی', 'items' => ['درآمد', 'فروش بسته', 'تخفیف', 'بازپرداخت', 'تراکنش‌ها', 'خروجی Excel']],
+                        ['key' => 'advertising', 'title' => 'تبلیغات و ارتقای آگهی', 'items' => ['آگهی ویژه', 'نردبان', 'جایگاه اول', 'بنر', 'فروشگاه منتخب', 'سفارش تبلیغات']],
+                        ['key' => 'discounts', 'title' => 'تخفیف و کمپین‌ها', 'items' => ['کد تخفیف', 'کمپین زمان‌دار', 'محدودیت مصرف', 'فروشگاه‌های مشمول', 'گزارش استفاده']],
+                        ['key' => 'reputation', 'title' => 'اعتبار فروشگاه', 'items' => ['امتیازها', 'نظرات', 'درجات', 'نشان‌ها', 'فروشگاه‌های برتر', 'فروشگاه‌های نیازمند بررسی']],
+                        ['key' => 'reviews', 'title' => 'نظرات و تخلفات', 'items' => ['نظرات در انتظار بررسی', 'گزارش تخلف', 'نظرات مشکوک', 'رد یا تأیید نظر']],
+                        ['key' => 'security-records', 'title' => 'سوابق و امنیت', 'items' => ['لاگ ورود', 'تغییر قیمت', 'تغییر سهمیه', 'عملیات مالی', 'تغییر نقش', 'عملیات مدیریتی']],
+                        ['key' => 'notifications', 'title' => 'اعلان‌ها', 'items' => ['انقضای بسته', 'نزدیک‌شدن به سقف سهمیه', 'کاهش امتیاز', 'نظر جدید', 'تخلف جدید']],
+                        ['key' => 'rules', 'title' => 'تنظیمات قوانین', 'items' => ['قوانین سهمیه', 'انقضا', 'رتبه‌بندی', 'درجات', 'نشان‌ها', 'محدودیت تخفیف']],
+                        ['key' => 'performance', 'title' => 'گزارش عملکرد', 'items' => ['عملکرد فروشگاه', 'میانگین پاسخ‌گویی', 'رشد فروش', 'روند امتیاز', 'روند آگهی‌ها']],
+                    ])
+                    @foreach ($developmentAdminMenus as $developmentMenu)
+                        <div x-data="{ menuOpen: false }" class="mt-1">
+                            <button type="button" @click="menuOpen = !menuOpen" class="menu-item group w-full {{ 'menu-item-inactive' }}"
+                                :class="sidebarCollapsed ? 'justify-center' : ''" :aria-expanded="menuOpen"
+                                aria-controls="admin-{{ $developmentMenu['key'] }}-submenu">
+                                <x-heroicon-o-rectangle-stack class="menu-item-icon-inactive h-5 w-5 shrink-0" />
+                                <span x-show="!sidebarCollapsed" class="flex min-w-0 flex-1 items-center justify-between gap-2 text-right">
+                                    <span class="truncate">{{ $developmentMenu['title'] }}</span>
+                                    <span class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-black text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">در حال توسعه</span>
+                                </span>
+                                <x-heroicon-o-chevron-down x-show="!sidebarCollapsed" class="h-4 w-4 shrink-0 text-gray-400 transition-transform" x-bind:class="menuOpen ? 'rotate-180' : ''" />
+                            </button>
+                            <div id="admin-{{ $developmentMenu['key'] }}-submenu" x-show="menuOpen && !sidebarCollapsed" x-collapse x-cloak
+                                class="mr-5 mt-1 space-y-1 border-r border-gray-200 pr-3 dark:border-gray-700">
+                                @foreach ($developmentMenu['items'] as $developmentItem)
+                                    <span class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 dark:text-gray-500" aria-disabled="true">
+                                        <span>{{ $developmentItem }}</span>
+                                        <span class="shrink-0 text-[9px] font-black text-amber-600 dark:text-amber-300">در حال توسعه</span>
+                                    </span>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
                     <p x-show="!sidebarCollapsed"
                         class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">مدیریت
                         محتوا</p>
