@@ -66,6 +66,32 @@
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.dashboard') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">داشبورد</span>
                     </a>
+                    <div x-data="{ financeOpen: {{ request()->routeIs('admin.finance.*') ? 'true' : 'false' }} }" class="mt-1">
+                        <div class="flex items-center gap-1">
+                            <a href="{{ route('admin.finance.index') }}" title="مدیریت مالی"
+                                class="menu-item group flex-1 {{ request()->routeIs('admin.finance.*') ? 'menu-item-active' : 'menu-item-inactive' }}"
+                                :class="sidebarCollapsed ? 'justify-center' : ''">
+                                <x-heroicon-o-banknotes
+                                    class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.finance.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
+                                <span x-show="!sidebarCollapsed">مدیریت مالی</span>
+                            </a>
+                            <button type="button" x-show="!sidebarCollapsed" @click="financeOpen = !financeOpen"
+                                class="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-primary dark:hover:bg-gray-800"
+                                :aria-expanded="financeOpen" aria-controls="admin-finance-submenu" aria-label="نمایش زیرمنوی مدیریت مالی">
+                                <x-heroicon-o-chevron-down class="h-4 w-4 transition-transform" x-bind:class="financeOpen ? 'rotate-180' : ''" />
+                            </button>
+                        </div>
+                        <div id="admin-finance-submenu" x-show="financeOpen && !sidebarCollapsed" x-collapse x-cloak
+                            class="mr-5 mt-1 space-y-1 border-r border-gray-200 pr-3 dark:border-gray-700">
+                            @foreach (['سفارش‌ها', 'پرداخت‌ها', 'فاکتورها', 'بازپرداخت‌ها', 'مغایرت‌های مالی'] as $financeItem)
+                                <span class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 dark:text-gray-500"
+                                    aria-disabled="true">
+                                    <span>{{ $financeItem }}</span>
+                                    <span class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">در حال توسعه</span>
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
                     <p x-show="!sidebarCollapsed"
                         class="mb-3 mt-7 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">مدیریت
                         محتوا</p>
