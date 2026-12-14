@@ -39,7 +39,9 @@ class AuthenticatedSessionController extends Controller
         if ($request->filled('mobile') && ! $request->filled('password')) {
             $mobile = $request->validated()['mobile'];
             if (! User::query()->where('mobile', $mobile)->exists()) {
-                return redirect()->route('register')->with('status', 'شماره در سامانه ثبت نشده، لطفا ابتدا ثبت نام کنید');
+                return redirect()->route('register')
+                    ->withInput(['mobile' => $mobile])
+                    ->withErrors(['mobile' => 'شماره در سامانه ثبت نشده، ابتدا ثبت نام کنید.']);
             }
             $request->session()->put('login_identified_mobile', $mobile);
 

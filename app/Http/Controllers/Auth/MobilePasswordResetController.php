@@ -32,7 +32,9 @@ class MobilePasswordResetController extends Controller
         $request->merge(['mobile' => MobileNumber::normalizeLocal($request->input('mobile'))]);
         $data = $request->validate(['mobile' => ['required', 'regex:/^09\d{9}$/']]);
         if (! User::query()->where('mobile', $data['mobile'])->where('is_active', true)->exists()) {
-            return back()->withErrors(['mobile' => 'شماره تماس در سامانه پیدا نشد.']);
+            return redirect()->route('register')
+                ->withInput(['mobile' => $data['mobile']])
+                ->withErrors(['mobile' => 'شماره در سامانه ثبت نشده، ابتدا ثبت نام کنید.']);
         }
         $otp = $otpService->issue($data['mobile'], 'password_reset');
         if (! $otp) return back()->withErrors(['mobile' => 'پیامک ارسال نشد؛ لطفاً بعداً دوباره تلاش کنید.']);

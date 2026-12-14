@@ -60,6 +60,16 @@ class AuthenticationTest extends TestCase
             ->assertDontSee('ورود با رمز عبور');
     }
 
+    public function test_unregistered_mobile_is_kept_when_redirected_to_registration(): void
+    {
+        $mobile = '09121112233';
+
+        $this->post(route('login'), ['mobile' => $mobile])
+            ->assertRedirect(route('register'))
+            ->assertSessionHasErrors(['mobile' => 'شماره در سامانه ثبت نشده، ابتدا ثبت نام کنید.'])
+            ->assertSessionHasInput('mobile', $mobile);
+    }
+
     public function test_users_can_logout(): void
     {
         $user = User::factory()->create();

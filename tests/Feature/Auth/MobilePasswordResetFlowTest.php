@@ -11,6 +11,17 @@ class MobilePasswordResetFlowTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_unregistered_mobile_is_kept_and_redirected_to_registration(): void
+    {
+        $mobile = '09121112233';
+
+        $this->from(route('password.request'))
+            ->post(route('password.mobile.otp'), ['mobile' => $mobile])
+            ->assertRedirect(route('register'))
+            ->assertSessionHasErrors(['mobile' => 'شماره در سامانه ثبت نشده، ابتدا ثبت نام کنید.'])
+            ->assertSessionHasInput('mobile', $mobile);
+    }
+
     public function test_mobile_otp_password_reset_shows_edit_password_step_and_logs_the_user_in(): void
     {
         $user = User::factory()->create([
