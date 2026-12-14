@@ -38,6 +38,29 @@
     }
 }
 
+@media (max-width: 639.98px) {
+    .tailadmin-shell .tailadmin-main,
+    .tailadmin-shell .admin-dashboard,
+    .tailadmin-shell .admin-dashboard > *,
+    .tailadmin-shell .admin-dashboard .grid,
+    .tailadmin-shell .admin-dashboard .admin-card {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+    .tailadmin-shell .admin-dashboard .admin-card {
+        overflow-wrap: anywhere;
+    }
+    .tailadmin-shell .admin-dashboard canvas {
+        display: block;
+        width: 100% !important;
+        max-width: 100%;
+    }
+    .tailadmin-shell .admin-dashboard .flex {
+        min-width: 0;
+    }
+}
+
 @media (max-width: 1023.98px) {
     .admin-glass-sidebar {
         width: min(290px, calc(100vw - 1rem));
