@@ -101,19 +101,9 @@
                 <p id="mobile-help" class="mt-1 text-xs text-slate-500">شماره را با ۰۹ و دقیقاً ۱۱ رقم وارد کنید.</p>
                 <div id="mobile-error"><x-input-error :messages="$errors->get('mobile')" class="mt-2" /></div>
             </div>
-            <div>
-                <x-input-label for="password" value="رمز عبور" />
-                <div x-data="{ visible: false }" class="relative mt-2">
-                    <x-text-input id="password" class="block w-full ps-12 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" required autocomplete="current-password" dir="ltr" aria-describedby="password-error" />
-                    <button type="button" @click="visible = !visible" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
-                </div>
-                <div id="password-error"><x-input-error :messages="$errors->get('password')" class="mt-2" /></div>
-                <a href="{{ route('password.request') }}" class="mt-2 block text-center text-xs font-bold text-primary">رمز عبور را فراموش کرده‌اید؟</a>
-            </div>
-            <div class="flex items-center text-xs"><label class="flex items-center gap-2 font-bold text-slate-500"><input type="checkbox" class="public-check" name="remember">مرا به خاطر بسپار</label></div>
-            <x-primary-button class="w-full">ورود به حساب کاربری</x-primary-button>
-            <button type="submit" formaction="{{ route('login.otp.request') }}" formmethod="POST" formnovalidate class="w-full text-center text-sm font-bold text-primary">ورود با کد پیامکی</button>
+            <x-primary-button class="w-full">ادامه</x-primary-button>
         </form>
+        <p class="mt-3 text-center text-xs text-slate-500">پس از بررسی ثبت‌نام، مرحله وارد کردن رمز عبور نمایش داده می‌شود.</p>
         <a href="{{ route('login', ['identifier' => 'username']) }}" class="mt-4 block text-center text-xs font-bold text-slate-500">ورود با نام کاربری</a>
     @endif
 </x-guest-layout>
