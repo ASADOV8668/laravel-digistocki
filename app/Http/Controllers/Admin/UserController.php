@@ -22,8 +22,11 @@ class UserController extends Controller
     {
         abort_if($user->isSeniorAdmin(), 403);
         $importParsers = ListingImportParser::query()->where('is_active', true)->orderBy('title')->get();
+        $nameParts = preg_split('/\s+/u', trim($user->name), 2) ?: [];
+        $firstName = $nameParts[0] ?? '';
+        $lastName = $nameParts[1] ?? '';
 
-        return view('admin.users.edit', compact('user', 'importParsers'));
+        return view('admin.users.edit', compact('user', 'importParsers', 'firstName', 'lastName'));
     }
 
     public function update(UpdateUserRequest $request, User $user)
@@ -41,7 +44,7 @@ class UserController extends Controller
 
         $validated = $request->validated();
         abort_unless($validated['role'] === $user->administrationRole() || $request->user()->isSeniorAdmin(), 403);
-        $data = collect($validated)->except(['password', 'role', 'is_active', 'can_post_listings', 'can_delete_attributes', 'listing_import_parser_id'])->all();
+        $data = collect($validated)->except(['first_name', 'last_name', 'password', 'role', 'is_active', 'can_post_listings', 'can_delete_attributes', 'listing_import_parser_id'])->all();
         if (! empty($validated['password'])) {
             $data['password'] = $validated['password'];
             $data['password_set_at'] = now();
@@ -127,6 +130,10 @@ class UserController extends Controller
         $filter = $request->input('filter');
         $filter = is_string($filter) && in_array($filter, ['active', 'admins', 'can_post'], true) ? $filter : null;
         $activeOnly = $request->input('active') === '1' || $filter === 'active';
+        $sort = $request->input('sort', 'created_at');
+        $sort = is_string($sort) && in_array($sort, ['name', 'created_at', 'listings'], true) ? $sort : 'created_at';
+        $direction = $request->input('direction', 'desc') === 'asc' ? 'asc' : 'desc';
+        $sortColumn = ['name' => 'name', 'created_at' => 'created_at', 'listings' => 'listings_count'][$sort];
 
         $userStats = [
             'total' => User::query()->count(),
@@ -160,11 +167,12 @@ class UserController extends Controller
             ->when($filter === 'active', fn (Builder $query) => $query->where('is_active', true))
             ->when($filter === 'admins', fn (Builder $query) => $query->whereIn('role', ['admin', 'super_admin', 'technical_admin']))
             ->when($filter === 'can_post', fn (Builder $query) => $query->where('can_post_listings', true))
-            ->latest()
+            ->orderBy($sortColumn, $direction)
             ->paginate($perPage)
             ->withQueryString();
+        $cardQuery = $request->only(['q', 'per_page']);
 
-        return view('admin.users.index', compact('users', 'userStats', 'perPageOptions', 'activeOnly', 'role', 'filter'));
+        return view('admin.users.index', compact('users', 'userStats', 'perPageOptions', 'activeOnly', 'role', 'filter', 'sort', 'direction', 'cardQuery'));
     }
 
     public function toggleActive(Request $request, User $user): RedirectResponse|JsonResponse

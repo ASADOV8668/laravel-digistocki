@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\MobileOtpService;
 use App\Services\SystemOptions;
 use App\Support\MobileNumber;
+use App\Support\PersianDigits;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,6 +28,7 @@ class AuthenticatedSessionController extends Controller
         return view('auth.login', [
             'registrationMode' => $options->registrationMode(),
             'step' => $step,
+            'identifierMode' => $request->query('identifier') === 'username' ? 'username' : 'mobile',
             'mobile' => $mobile,
             'otpExpiresAt' => $request->session()->get('login_otp_expires_at'),
         ]);
@@ -40,8 +42,10 @@ class AuthenticatedSessionController extends Controller
                 return redirect()->route('register')->with('status', 'برای این شماره ثبت‌نام انجام نشده است.');
             }
             $request->session()->put('login_identified_mobile', $mobile);
+
             return redirect()->route('login');
         }
+
         $request->authenticate();
         $request->session()->regenerate();
 
@@ -74,6 +78,7 @@ class AuthenticatedSessionController extends Controller
     public function verifyOtp(Request $request, MobileOtpService $otpService): RedirectResponse
     {
         $request->merge(['mobile' => MobileNumber::normalizeLocal($request->input('mobile'))]);
+        $request->merge(['otp' => PersianDigits::toEnglish((string) $request->input('otp'))]);
         $validated = $request->validate(
             ['mobile' => ['required', 'regex:/^09\d{9}$/'], 'otp' => ['required', 'digits_between:5,6']],
             [

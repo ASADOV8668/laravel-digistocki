@@ -28,11 +28,15 @@
                 <p class="mt-1 text-xs text-slate-400">شماره موبایل شناسه یکتای کاربر در کل سیستم است.</p>
             </div>
             <div class="grid gap-4 md:grid-cols-2">
-                <div><label class="mb-2 block text-sm font-bold text-slate-700">نام و نام خانوادگی</label><input
-                        name="name" value="{{ old('name') }}" autocomplete="off" required
+                <div><label for="admin-user-first-name" class="mb-2 block text-sm font-bold text-slate-700">نام</label><input
+                        id="admin-user-first-name" name="first_name" value="{{ old('first_name') }}" autocomplete="given-name" required
+                        class="w-full rounded-xl border-slate-200 text-sm focus:border-info focus:ring-info"></div>
+                <div><label for="admin-user-last-name" class="mb-2 block text-sm font-bold text-slate-700">نام خانوادگی</label><input
+                        id="admin-user-last-name" name="last_name" value="{{ old('last_name') }}" autocomplete="family-name" required
                         class="w-full rounded-xl border-slate-200 text-sm focus:border-info focus:ring-info"></div>
                 <div><label class="mb-2 block text-sm font-bold text-slate-700">شماره موبایل</label><input
-                        name="mobile" value="{{ old('mobile') }}" autocomplete="off" inputmode="tel" required placeholder="09123456789"
+                        name="mobile" value="{{ old('mobile') }}" type="tel" inputmode="numeric" dir="ltr"
+                        pattern="[0-9۰-۹٠-٩]{11}" minlength="11" maxlength="11" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,11)" autocomplete="tel-national" required placeholder="09123456789"
                         class="w-full rounded-xl border-slate-200 text-sm focus:border-info focus:ring-info"></div>
                 <div><label class="mb-2 block text-sm font-bold text-slate-700">کد ملی <span
                             class="text-xs font-normal text-slate-400">اختیاری</span></label><input name="national_id"

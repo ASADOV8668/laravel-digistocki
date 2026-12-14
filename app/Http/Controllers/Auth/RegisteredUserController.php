@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\MobileOtpService;
 use App\Services\SystemOptions;
 use App\Support\MobileNumber;
+use App\Support\PersianDigits;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class RegisteredUserController extends Controller
 {
     public function create(Request $request, SystemOptions $options): View
     {
-        $step = $request->session()->has('registration_mobile_verified') ? 'profile' : ($request->session()->has('registration_mobile') ? 'otp' : 'mobile');
+        $step = $request->session()->has('registration_mobile_verified') ? 'profile' : ($request->session()->has('registration_mobile') ? 'otp' : 'profile');
 
         return view('auth.register', [
             'registrationMode' => $options->registrationMode(),
@@ -44,15 +45,19 @@ class RegisteredUserController extends Controller
                 return redirect()->route('login')->withErrors(['mobile' => 'این شماره قبلاً ثبت شده است؛ وارد شوید.']);
             }
 
-            if ($request->filled('name') || $request->filled('username') || $request->filled('password')) {
+            if ($request->filled('name') || $request->filled('last_name') || $request->filled('username') || $request->filled('password')) {
                 $profile = $request->validate([
                     'name' => ['required', 'string', 'max:255'],
                     'last_name' => ['required', 'string', 'max:255'],
+                    'national_id' => ['nullable', 'digits:10', Rule::unique(User::class, 'national_id')],
+                    'email' => ['nullable', 'email', 'max:255', Rule::unique(User::class, 'email')],
                     'password' => ['required', 'confirmed', 'string', 'min:8', 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/\d/'],
                 ]);
                 $request->session()->put('registration_pending_profile', [
                     'name' => $profile['name'],
                     'last_name' => $profile['last_name'],
+                    'national_id' => $profile['national_id'] ?? null,
+                    'email' => $profile['email'] ?? null,
                     'password' => Crypt::encryptString($profile['password']),
                 ]);
             }
@@ -68,24 +73,32 @@ class RegisteredUserController extends Controller
         }
 
         if ($request->session()->has('registration_mobile') && $request->filled('otp')) {
+            $request->merge(['otp' => PersianDigits::toEnglish((string) $request->input('otp'))]);
             $otpData = $request->validate(['otp' => ['required', 'digits_between:5,6']]);
             $mobile = $request->session()->get('registration_mobile');
             if (! $otpService->verify($mobile, 'register', $otpData['otp'])) {
                 return back()->withErrors(['otp' => 'کد واردشده نادرست یا منقضی شده است.']);
             }
+
+            if ($request->session()->has('registration_pending_profile')) {
+                return $this->completePendingRegistration($request, $mobile);
+            }
+
             $request->session()->put('registration_mobile_verified', $mobile);
             $request->session()->forget(['registration_mobile', 'registration_otp_expires_at']);
         }
 
-        $newCredentialFlow = $request->filled('username') || $request->session()->has('registration_pending_profile');
+        $pending = $request->session()->get('registration_pending_profile', []);
+        $hasPendingProfile = isset($pending['name'], $pending['last_name'], $pending['password']);
+        $newCredentialFlow = $request->filled('username') || $hasPendingProfile;
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [$hasPendingProfile ? 'nullable' : 'required', 'string', 'max:255'],
             'username' => ['nullable', 'string', 'alpha_dash', 'min:3', 'max:50', Rule::unique(User::class, 'username')],
-            'last_name' => [$newCredentialFlow ? 'required' : 'nullable', 'string', 'max:255'],
+            'last_name' => [$hasPendingProfile ? 'nullable' : ($newCredentialFlow ? 'required' : 'nullable'), 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255', Rule::unique(User::class, 'email')],
             'invite_code' => ['nullable', 'string', 'max:100'],
             'national_id' => ['nullable', 'digits:10', Rule::unique(User::class, 'national_id')],
-            'password' => [$newCredentialFlow ? 'required_without:registration_pending_profile' : 'nullable', 'confirmed', 'string', 'min:8', 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/\d/'],
+            'password' => [$hasPendingProfile ? 'nullable' : ($newCredentialFlow ? 'required' : 'nullable'), 'confirmed', 'string', 'min:8', 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/\d/'],
         ]);
         $mobile = $request->session()->get('registration_mobile_verified');
         $pending = $request->session()->pull('registration_pending_profile', []);
@@ -115,6 +128,7 @@ class RegisteredUserController extends Controller
     public function verifyOtp(Request $request, MobileOtpService $otpService): RedirectResponse
     {
         $request->merge(['mobile' => MobileNumber::normalizeLocal($request->input('mobile'))]);
+        $request->merge(['otp' => PersianDigits::toEnglish((string) $request->input('otp'))]);
         $validated = $request->validate(
             ['mobile' => ['required', 'regex:/^09\d{9}$/'], 'otp' => ['required', 'digits_between:5,6']],
             [
@@ -128,10 +142,39 @@ class RegisteredUserController extends Controller
             return back()->withErrors(['otp' => 'کد واردشده نادرست یا منقضی شده است.']);
         }
 
+        if ($request->session()->has('registration_pending_profile')) {
+            return $this->completePendingRegistration($request, $validated['mobile']);
+        }
+
         $request->session()->put('registration_mobile_verified', $validated['mobile']);
         $request->session()->forget(['registration_mobile', 'registration_otp_expires_at']);
 
         return redirect()->route('register');
+    }
+
+    private function completePendingRegistration(Request $request, string $mobile): RedirectResponse
+    {
+        $pending = $request->session()->pull('registration_pending_profile', []);
+        abort_unless(isset($pending['name'], $pending['last_name'], $pending['password']), 422, 'اطلاعات ثبت‌نام پیدا نشد.');
+
+        $user = User::create([
+            'name' => trim($pending['name'].' '.$pending['last_name']),
+            'username' => $pending['username'] ?? 'user_'.$mobile,
+            'email' => $pending['email'] ?? null,
+            'national_id' => $pending['national_id'] ?? null,
+            'mobile' => $mobile,
+            'password' => Hash::make(Crypt::decryptString($pending['password'])),
+            'password_set_at' => now(),
+        ]);
+        $user->forceFill(['mobile_verified_at' => now()])->save();
+
+        event(new Registered($user));
+        Auth::login($user);
+        $request->session()->put('password_setup_available', true);
+        $request->session()->forget(['registration_mobile', 'registration_mobile_verified', 'registration_otp_expires_at']);
+        $request->session()->regenerate();
+
+        return redirect()->route('home');
     }
 
     public function resendOtp(Request $request, MobileOtpService $otpService): RedirectResponse

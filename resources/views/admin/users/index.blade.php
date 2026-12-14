@@ -26,7 +26,16 @@
             <div class="flex items-center gap-2 rounded-2xl border border-success/15 bg-success/10 px-4 py-3 text-sm font-bold text-success"
                 role="status"><x-heroicon-o-check-circle class="h-5 w-5 shrink-0" />{{ session('status') }}</div>
         @endif
-        @php($cardQuery = request()->only(['q', 'per_page']))
+        @php
+            $userSortLink = static function (string $column) use ($sort, $direction): string {
+                $nextDirection = $sort === $column && $direction === 'asc' ? 'desc' : 'asc';
+
+                return route('admin.users.index', array_merge(request()->except('page'), [
+                    'sort' => $column,
+                    'direction' => $nextDirection,
+                ]));
+            };
+        @endphp
         <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <a href="{{ route('admin.users.index', $cardQuery) }}"
                 @if (! $activeOnly && $role === null && $filter === null) aria-current="true" @endif
@@ -97,10 +106,16 @@
                 <table class="min-w-full text-right text-sm">
                     <thead class="border-b border-slate-100 bg-slate-50 text-xs font-black text-slate-500">
                         <tr>
-                            <th class="px-5 py-4">کاربر</th>
-                            <th class="px-5 py-4">تاریخ ثبت‌نام</th>
+                            <th class="px-5 py-4" aria-sort="{{ $sort === 'name' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' }}">
+                                <a href="{{ $userSortLink('name') }}" class="inline-flex items-center gap-1 hover:text-info">کاربر <span aria-hidden="true">{{ $sort === 'name' ? ($direction === 'asc' ? '↑' : '↓') : '↕' }}</span></a>
+                            </th>
+                            <th class="px-5 py-4" aria-sort="{{ $sort === 'created_at' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' }}">
+                                <a href="{{ $userSortLink('created_at') }}" class="inline-flex items-center gap-1 hover:text-info">تاریخ ثبت‌نام <span aria-hidden="true">{{ $sort === 'created_at' ? ($direction === 'asc' ? '↑' : '↓') : '↕' }}</span></a>
+                            </th>
                             <th class="px-5 py-4">نقش و وضعیت</th>
-                            <th class="px-5 py-4">آگهی‌ها</th>
+                            <th class="px-5 py-4" aria-sort="{{ $sort === 'listings' ? ($direction === 'asc' ? 'ascending' : 'descending') : 'none' }}">
+                                <a href="{{ $userSortLink('listings') }}" class="inline-flex items-center gap-1 hover:text-info">آگهی‌ها <span aria-hidden="true">{{ $sort === 'listings' ? ($direction === 'asc' ? '↑' : '↓') : '↕' }}</span></a>
+                            </th>
                             <th class="px-5 py-4 text-left">عملیات</th>
                         </tr>
                     </thead>

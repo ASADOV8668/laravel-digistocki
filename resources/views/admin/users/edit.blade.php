@@ -31,11 +31,15 @@
                     رمز را خالی بگذارید.</p>
             </div>
             <div class="grid gap-4 md:grid-cols-2">
-                <div><label class="mb-2 block text-sm font-bold text-slate-700">نام و نام خانوادگی</label><input
-                        name="name" value="{{ old('name', $user->name) }}" autocomplete="off" required
+                <div><label for="admin-user-first-name" class="mb-2 block text-sm font-bold text-slate-700">نام</label><input
+                        id="admin-user-first-name" name="first_name" value="{{ old('first_name', $firstName) }}" autocomplete="given-name" required
+                        class="w-full rounded-xl border-slate-200 text-sm focus:border-info focus:ring-info"></div>
+                <div><label for="admin-user-last-name" class="mb-2 block text-sm font-bold text-slate-700">نام خانوادگی</label><input
+                        id="admin-user-last-name" name="last_name" value="{{ old('last_name', $lastName) }}" autocomplete="family-name" required
                         class="w-full rounded-xl border-slate-200 text-sm focus:border-info focus:ring-info"></div>
                 <div><label class="mb-2 block text-sm font-bold text-slate-700">شماره موبایل</label><input
-                        name="mobile" value="{{ old('mobile', $user->mobile) }}" autocomplete="off" required
+                        name="mobile" value="{{ old('mobile', $user->mobile) }}" type="tel" inputmode="numeric" dir="ltr"
+                        pattern="[0-9۰-۹٠-٩]{11}" minlength="11" maxlength="11" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,11)" autocomplete="tel-national" required
                         class="w-full rounded-xl border-slate-200 text-sm focus:border-info focus:ring-info"></div>
                 <div><label class="mb-2 block text-sm font-bold text-slate-700">کد ملی</label><input name="national_id"
                         value="{{ old('national_id', $user->national_id) }}" autocomplete="off" maxlength="10"
