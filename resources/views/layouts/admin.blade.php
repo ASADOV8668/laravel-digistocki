@@ -31,7 +31,7 @@
         <div x-cloak x-show="sidebarOpen" x-transition.opacity
             class="fixed inset-0 z-[40] bg-gray-900/50 lg:hidden"
             @click="sidebarOpen = false" aria-hidden="true"></div>
-        <div class="flex min-h-[100dvh] flex-col overflow-visible lg:h-screen lg:flex-row lg:overflow-hidden">
+        <div class="flex min-h-[100dvh] flex-row overflow-visible lg:h-screen lg:overflow-hidden">
             <aside id="admin-sidebar" role="navigation"
                 :data-open="sidebarOpen.toString()" aria-label="منوی مدیریت"
                 :class="[sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0', sidebarCollapsed ? 'lg:w-[90px]' :
