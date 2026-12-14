@@ -56,7 +56,7 @@ class AuthenticationTest extends TestCase
 
         $this->get(route('login', ['change' => 1]))
             ->assertOk()
-            ->assertSee('شماره موبایل خود را وارد کنید تا حساب شما را پیدا کنیم.')
+            ->assertSee('شماره تماس')
             ->assertDontSee('ورود با رمز عبور');
     }
 
