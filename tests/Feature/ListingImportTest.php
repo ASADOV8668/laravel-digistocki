@@ -38,6 +38,52 @@ class ListingImportTest extends TestCase
         $this->assertTrue($result['date_required']);
     }
 
+    public function test_at_kala_parser_inherits_registration_header_and_expands_multiple_colors(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'at_kala')->firstOrFail());
+        $registeredId = Attribute::where('slug', 'registered')->value('id');
+        $registrationStatusId = Attribute::where('slug', 'registration_status')->value('id');
+        $storageId = Attribute::where('slug', 'storage')->value('id');
+
+        $rows = $parser->parse(<<<'TEXT'
+ایفون استوک (((بدون کد )))
+📱15Promax 256g ZAA (🤍🖤💙🩶)
+💰258/000m
+BATTERY 🔋: 88% ⬆️
+
+📱15Promax 256g CH (🤍)
+💰255/000m
+BATTERY 🔋: 95%
+
+📱15 Pro 256g ZAA (💙🩶🖤)
+💰225/000m
+BATTERY 🔋: 90%⬆️
+
+📱16 128g ZAA (🖤)
+💰198/000m
+BATTERY 🔋:90%
+
+📱16 128g CH (🖤)
+💰195/000m
+BATTERY 🔋:95%
+TEXT
+        )['items'];
+
+        $this->assertCount(10, $rows);
+        $this->assertSame(4, collect($rows)->where('model_name', 'iPhone 15 Pro Max')->where('part_number', 'ZAA')->count());
+        $this->assertSame(['سفید', 'Graphite', 'آبی', 'خاکستری'], collect($rows)->take(4)->pluck('color')->all());
+        $this->assertSame([258000000, 258000000, 258000000, 258000000], collect($rows)->take(4)->pluck('price')->all());
+        $this->assertSame([88, 88, 88, 88], collect($rows)->take(4)->map(fn (array $row): ?int => $row['attributes'][Attribute::where('slug', 'battery_health')->value('id')] ?? null)->all());
+        $this->assertSame([256, 256, 256, 256], collect($rows)->take(4)->map(fn (array $row): mixed => $row['attributes'][$storageId] ?? null)->all());
+        $this->assertSame(array_fill(0, 10, false), collect($rows)->pluck('registered')->all());
+        $this->assertSame(array_fill(0, 10, 0), collect($rows)->map(fn (array $row): mixed => $row['attributes'][$registeredId] ?? null)->all());
+        $this->assertSame(array_fill(0, 10, 'رجیستر نشده'), collect($rows)->map(fn (array $row): mixed => $row['attributes'][$registrationStatusId] ?? null)->all());
+
+        $rows = $parser->parse("بدون کد\n15 Pro 256g ZAA 🤍\n💰225/000m\n\nباکد\n16 128g CH 🖤\n💰195/000m")['items'];
+        $this->assertSame([false, true], array_column($rows, 'registered'));
+    }
+
     public function test_admin_can_assign_an_import_parser_to_a_user_and_parser_menu_shows_sample(): void
     {
         $this->seed(CatalogSeeder::class);
