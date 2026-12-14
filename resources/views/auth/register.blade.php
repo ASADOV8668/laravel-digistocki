@@ -1,4 +1,4 @@
-<x-guest-layout title="ایجاد حساب کاربری">
+<x-guest-layout title="ایجاد حساب کاربری" :showIntro="false">
     @php($step = $step ?? 'profile')
     <div class="mb-6 text-center">
         <h1 class="text-xl font-black text-slate-900">ایجاد حساب کاربری</h1>
@@ -39,7 +39,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('register') }}" class="space-y-4">
+        <form method="POST" action="{{ route('register') }}" class="space-y-2">
             @csrf
             @if (session()->has('registration_mobile_verified'))
                 <input type="hidden" name="mobile" value="{{ $mobile }}">
@@ -68,15 +68,9 @@
             </div>
 
             <div>
-                <x-input-label for="national_id" value="کد ملی (اختیاری)" />
-                <x-text-input id="national_id" class="mt-2 block w-full" type="text" name="national_id" :value="old('national_id')" inputmode="numeric" maxlength="10" dir="ltr" aria-describedby="national-id-error" />
-                <div id="national-id-error"><x-input-error :messages="$errors->get('national_id')" class="mt-2" /></div>
-            </div>
-
-            <div>
                 <x-input-label for="password" value="رمز عبور" />
                 <div x-data="{ visible: false }" class="relative mt-2">
-                    <x-text-input id="password" class="block w-full ps-12 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" @if (! session()->has('registration_mobile_verified')) required @endif autocomplete="new-password" dir="ltr" />
+                    <input id="password" class="public-input block h-11 w-full ps-12 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
                     <button type="button" @click="visible = !visible" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
                 </div>
                 <x-input-error :messages="$errors->get('password')" class="mt-2" />
@@ -85,7 +79,7 @@
             <div>
                 <x-input-label for="password_confirmation" value="تکرار رمز عبور" />
                 <div x-data="{ visible: false }" class="relative mt-2">
-                    <x-text-input id="password_confirmation" class="block w-full ps-12 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password_confirmation" @if (! session()->has('registration_mobile_verified')) required @endif autocomplete="new-password" dir="ltr" />
+                    <input id="password_confirmation" class="public-input block h-11 w-full ps-12 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password_confirmation" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
                     <button type="button" @click="visible = !visible" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش تکرار رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
                 </div>
             </div>

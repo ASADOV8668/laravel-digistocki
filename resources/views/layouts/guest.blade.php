@@ -1,4 +1,4 @@
-@props(['title' => 'حساب کاربری'])
+@props(['title' => 'حساب کاربری', 'showIntro' => true, 'backUrl' => null])
 @php($systemOptions = app(\App\Services\SystemOptions::class))
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
@@ -37,14 +37,17 @@
                 <div class="mb-7 flex items-center justify-between"><x-logo /><div class="flex items-center gap-1"><button
                             type="button" data-theme-toggle aria-pressed="false" aria-label="فعال‌کردن حالت شب"
                             class="rounded-lg p-2 text-slate-500 dark:text-slate-300" ><x-heroicon-o-moon data-theme-icon-light
-                                class="h-5 w-5" /><x-heroicon-o-sun data-theme-icon-dark class="hidden h-5 w-5" /></button><a href="{{ route('home') }}"
+                                class="h-5 w-5" /><x-heroicon-o-sun data-theme-icon-dark class="hidden h-5 w-5" /></button><a href="{{ $backUrl ?: route('home') }}"
                         class="rounded-lg bg-slate-100 p-2 text-slate-500 dark:bg-slate-800 dark:text-slate-300" aria-label="بازگشت"><x-heroicon-o-arrow-left
                             class="h-5 w-5" /></a></div></div>
-                <div class="mb-6">
-                    <p class="text-xs font-bold text-primary">{{ $systemOptions->get('site_title') }}</p>
-                    <h1 class="mt-2 text-2xl font-black text-neutral dark:text-slate-100">{{ $title }}</h1>
-                    <p class="mt-2 text-xs text-slate-400">اطلاعاتت را وارد کن تا ادامه بدهیم.</p>
-                </div>{{ $slot }}
+                @if ($showIntro)
+                    <div class="mb-6">
+                        <p class="text-xs font-bold text-primary">{{ $systemOptions->get('site_title') }}</p>
+                        <h1 class="mt-2 text-2xl font-black text-neutral dark:text-slate-100">{{ $title }}</h1>
+                        <p class="mt-2 text-xs text-slate-400">اطلاعاتت را وارد کن تا ادامه بدهیم.</p>
+                    </div>
+                @endif
+                {{ $slot }}
             </div>
         </div>
     </div>
