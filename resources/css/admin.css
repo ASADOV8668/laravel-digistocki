@@ -34,9 +34,7 @@
 
 @media (max-width: 1023.98px) {
     .tailadmin-shell {
-        background: radial-gradient(ellipse at 90% 0%, rgba(255,255,255,.9), transparent 46%),
-            radial-gradient(ellipse at 0% 72%, rgba(239,116,188,.24), transparent 42%),
-            linear-gradient(160deg, #e6edf8, #f8fafc 58%, #e0e8f5);
+        background: radial-gradient(ellipse at 90% 0%, rgba(255,255,255,.9), transparent 46%), radial-gradient(ellipse at 0% 72%, rgba(239,116,188,.24), transparent 42%), linear-gradient(160deg, #e6edf8, #f8fafc 58%, #e0e8f5);
     }
     .tailadmin-shell::before { width: 120vw; height: 12rem; left: -42vw; top: 28rem; opacity: .42; }
     .tailadmin-shell::after { width: 110vw; height: 11rem; right: -40vw; bottom: 3rem; opacity: .38; }
@@ -45,6 +43,37 @@
 @media (max-width: 639.98px) {
     .tailadmin-shell::before,
     .tailadmin-shell::after { filter: blur(2px); opacity: .28; }
+}
+
+@media (max-width: 1023.98px) {
+    .admin-glass-sidebar {
+        width: min(290px, calc(100vw - 1rem));
+        max-width: calc(100vw - 1rem);
+        box-sizing: border-box;
+    }
+    .tailadmin-shell > div {
+        width: 100%;
+        min-width: 0;
+    }
+    .tailadmin-shell .tailadmin-main {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: hidden;
+    }
+    .tailadmin-shell .tailadmin-main > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+    .tailadmin-shell .tailadmin-main .admin-card:has(table) {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+    .tailadmin-shell .tailadmin-main img,
+    .tailadmin-shell .tailadmin-main svg,
+    .tailadmin-shell .tailadmin-main video {
+        max-width: 100%;
+    }
 }
 
 .admin-sidebar {
@@ -81,7 +110,7 @@
 
 @layer base {
     html { direction: rtl; }
-    html, body, body.font-sans { @apply bg-gray-50 text-gray-800; font-family: 'Vazirmatn', sans-serif !important; font-synthesis: none; font-variant-numeric: proportional-nums; }
+    html, body, body.font-sans { @apply bg-gray-50 text-gray-800; overflow-x: hidden; font-family: 'Vazirmatn', sans-serif !important; font-synthesis: none; font-variant-numeric: proportional-nums; }
     body.font-sans,
     .tailadmin-shell,
     .tailadmin-shell * { font-family: 'Vazirmatn', sans-serif; }
