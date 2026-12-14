@@ -326,7 +326,7 @@
                 </div>
             </aside>
 
-            <div class="relative flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+            <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
                 <header
                     class="admin-glass-header sticky top-0 z-40 flex h-20 w-full shrink-0 items-center border-b border-gray-200 bg-white/90 px-4 backdrop-blur dark:border-gray-800 dark:bg-gray-900/90 sm:px-6 lg:px-8">
                     <div class="flex min-w-0 flex-1 items-center gap-4">
