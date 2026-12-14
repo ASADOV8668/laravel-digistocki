@@ -56,8 +56,8 @@
             <div>
                 <x-input-label for="password" value="رمز عبور" />
                 <div x-data="{ visible: false }" class="relative mt-2">
-                    <x-text-input id="password" class="block w-full pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" required autofocus autocomplete="current-password" dir="ltr" aria-describedby="password-error" />
-                    <button type="button" @click="visible = !visible" class="absolute inset-y-0 end-2 flex w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
+                    <x-text-input id="password" class="block w-full ps-12 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" required autofocus autocomplete="current-password" dir="ltr" aria-describedby="password-error" />
+                    <button type="button" @click="visible = !visible" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
                 </div>
                 <div id="password-error"><x-input-error :messages="$errors->get('password')" class="mt-2" /></div>
                 <a href="{{ route('password.request') }}" class="mt-2 block text-center text-xs font-bold text-primary">رمز عبور را فراموش کرده‌اید؟</a>
@@ -80,8 +80,8 @@
             <div>
                 <x-input-label for="password" value="رمز عبور" />
                 <div x-data="{ visible: false }" class="relative mt-2">
-                    <x-text-input id="password" class="block w-full pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" required autocomplete="current-password" dir="ltr" aria-describedby="password-error" />
-                    <button type="button" @click="visible = !visible" class="absolute inset-y-0 end-2 flex w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
+                    <x-text-input id="password" class="block w-full ps-12 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" required autocomplete="current-password" dir="ltr" aria-describedby="password-error" />
+                    <button type="button" @click="visible = !visible" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
                 </div>
                 <div id="password-error"><x-input-error :messages="$errors->get('password')" class="mt-2" /></div>
                 <a href="{{ route('password.request') }}" class="mt-2 block text-center text-xs font-bold text-primary">رمز عبور را فراموش کرده‌اید؟</a>
@@ -104,8 +104,8 @@
             <div>
                 <x-input-label for="password" value="رمز عبور" />
                 <div x-data="{ visible: false }" class="relative mt-2">
-                    <x-text-input id="password" class="block w-full pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" required autocomplete="current-password" dir="ltr" aria-describedby="password-error" />
-                    <button type="button" @click="visible = !visible" class="absolute inset-y-0 end-2 flex w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
+                    <x-text-input id="password" class="block w-full ps-12 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" required autocomplete="current-password" dir="ltr" aria-describedby="password-error" />
+                    <button type="button" @click="visible = !visible" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
                 </div>
                 <div id="password-error"><x-input-error :messages="$errors->get('password')" class="mt-2" /></div>
                 <a href="{{ route('password.request') }}" class="mt-2 block text-center text-xs font-bold text-primary">رمز عبور را فراموش کرده‌اید؟</a>
