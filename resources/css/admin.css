@@ -161,7 +161,7 @@
         height: 100dvh;
         max-height: 100dvh;
         overflow-x: hidden;
-        overflow-y: auto;
+        overflow-y: hidden;
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
         touch-action: pan-y;
@@ -186,7 +186,7 @@
     .admin-glass-sidebar .menu-item-inactive:hover,
     .admin-glass-sidebar .admin-nav-link:hover { color: #111827; background: rgba(255,255,255,.66); }
     .admin-glass-sidebar .menu-item-icon-inactive { color: rgba(71,85,105,.72); }
-    .admin-glass-sidebar nav { overflow-anchor: none; overflow-y: visible; scroll-behavior: auto; touch-action: pan-y; }
+    .admin-glass-sidebar nav { min-height: 0; overflow-anchor: none; overflow-y: auto; overscroll-behavior-y: contain; scroll-behavior: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
     .admin-glass-sidebar nav .menu-item { margin-bottom: .15rem; padding-top: .5rem; padding-bottom: .5rem; }
     .admin-glass-sidebar .admin-nav-group-icon { width: 2.15rem; height: 2.15rem; }
     .admin-glass-sidebar nav [id^='admin-nav-'],
@@ -368,6 +368,24 @@
 }
 
 @layer utilities {
+    @media (max-width: 1023.98px) {
+        #admin-sidebar {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: auto;
+            width: min(290px, calc(100vw - 1rem));
+            max-width: calc(100vw - 1rem);
+            height: 100dvh;
+            max-height: 100dvh;
+            transform: translateX(100%);
+            will-change: transform;
+        }
+        #admin-sidebar[data-open='true'] { transform: translateX(0); }
+        #admin-sidebar nav { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; touch-action: pan-y; }
+    }
+
     @media (max-width: 639px) {
         .admin-glass-header { height: 4.25rem; border-radius: 0 0 1rem 1rem; }
         .admin-glass-header > div { gap: .5rem; }

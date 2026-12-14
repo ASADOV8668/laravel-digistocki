@@ -37,7 +37,7 @@
                 :class="[sidebarOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0', sidebarCollapsed ? 'lg:w-[90px]' :
                     'lg:w-[290px]'
                 ]"
-                class="admin-glass-sidebar fixed inset-y-0 right-0 z-[9999] flex w-[290px] flex-col overflow-y-auto border-l border-gray-200 bg-white px-5 shadow-xl transition-all duration-300 dark:border-gray-800 dark:bg-gray-900 lg:static lg:shadow-none">
+                class="admin-glass-sidebar fixed inset-y-0 right-0 left-auto z-[9999] flex w-[290px] flex-col overflow-hidden border-l border-gray-200 bg-white px-5 shadow-xl transition-transform duration-300 ease-out dark:border-gray-800 dark:bg-gray-900 lg:static lg:left-auto lg:shadow-none">
                 <div
                     class="flex h-20 shrink-0 items-center justify-between border-b border-gray-100 dark:border-gray-800">
                     <a href="{{ route('admin.dashboard') }}" class="flex min-w-0 items-center gap-3"
@@ -57,7 +57,7 @@
                     </button>
                 </div>
 
-                <nav class="flex-1 overflow-y-auto py-6" aria-label="ناوبری مدیریت">
+                <nav class="min-h-0 flex-1 overflow-y-auto overscroll-contain py-6" aria-label="ناوبری مدیریت">
                     @if (false)
                     <p x-show="!sidebarCollapsed"
                         class="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">نمای کلی</p>

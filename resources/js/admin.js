@@ -31,6 +31,8 @@ window.adminLayout = () => {
         }
     };
     let updateViewport;
+    let previousBodyOverflow = '';
+    let previousBodyTouchAction = '';
 
     return {
         darkMode: readPreference('admin-dark-mode'),
@@ -46,14 +48,28 @@ window.adminLayout = () => {
             updateViewport = (event) => {
                 this.isDesktop = event.matches;
                 this.sidebarOpen = event.matches;
+                if (!event.matches) this.sidebarOpen = false;
             };
             desktop.addEventListener('change', updateViewport);
+            previousBodyOverflow = document.body.style.overflow;
+            previousBodyTouchAction = document.body.style.touchAction;
+            this.$watch('sidebarOpen', (open) => {
+                if (this.isDesktop || !open) {
+                    document.body.style.overflow = previousBodyOverflow;
+                    document.body.style.touchAction = previousBodyTouchAction;
+                    return;
+                }
+                document.body.style.overflow = 'hidden';
+                document.body.style.touchAction = 'none';
+            });
             this.$watch('darkMode', (value) => savePreference('admin-dark-mode', value));
             this.$watch('desktopCollapsed', (value) => savePreference('admin-sidebar-collapsed', value));
         },
 
         destroy() {
             desktop.removeEventListener('change', updateViewport);
+            document.body.style.overflow = previousBodyOverflow;
+            document.body.style.touchAction = previousBodyTouchAction;
         },
 
         openSidebar() {
