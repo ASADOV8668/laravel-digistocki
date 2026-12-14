@@ -17,6 +17,7 @@ Route::middleware('guest')->group(function () {
         ->name('register');
 
     Route::post('register', [RegisteredUserController::class, 'store'])->middleware('throttle:5,1');
+    Route::post('register/change-mobile', [RegisteredUserController::class, 'changeMobile'])->name('register.mobile.change');
     Route::post('register/otp/resend', [RegisteredUserController::class, 'resendOtp'])->middleware('throttle:5,1')->name('register.otp.resend');
     Route::post('register/otp/verify', [RegisteredUserController::class, 'verifyOtp'])->middleware('throttle:10,1')->name('register.otp.verify');
 
@@ -34,6 +35,7 @@ Route::middleware('guest')->group(function () {
         ->name('password.email');
 
     Route::post('forgot-password/otp', [MobilePasswordResetController::class, 'send'])->middleware('throttle:5,1')->name('password.mobile.otp');
+    Route::post('forgot-password/change-mobile', [MobilePasswordResetController::class, 'changeMobile'])->name('password.mobile.change');
     Route::post('forgot-password/otp/verify', [MobilePasswordResetController::class, 'verify'])->middleware('throttle:10,1')->name('password.mobile.otp.verify');
     Route::get('reset-password-mobile', [MobilePasswordResetController::class, 'create'])->name('password.reset.mobile');
     Route::post('reset-password-mobile', [MobilePasswordResetController::class, 'update'])->name('password.reset.mobile.update');

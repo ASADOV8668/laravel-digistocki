@@ -32,6 +32,13 @@ class RegisteredUserController extends Controller
         ]);
     }
 
+    public function changeMobile(Request $request): RedirectResponse
+    {
+        $request->session()->forget(['registration_mobile', 'registration_otp_expires_at']);
+
+        return redirect()->route('register')->with('status', 'شماره تماس را ویرایش کنید تا کد تأیید جدید ارسال شود.');
+    }
+
     public function store(Request $request, MobileOtpService $otpService): RedirectResponse
     {
         $inlineOtpSubmission = $request->session()->has('registration_mobile') && $request->filled('otp');

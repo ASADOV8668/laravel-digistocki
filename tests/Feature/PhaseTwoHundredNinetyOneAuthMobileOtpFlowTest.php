@@ -36,12 +36,31 @@ class PhaseTwoHundredNinetyOneAuthMobileOtpFlowTest extends TestCase
             ->assertSee('name="otp"', false)
             ->assertSee('inputmode="numeric"', false)
             ->assertSee('maxlength="6"', false)
-            ->assertSee(route('register.otp.verify'), false);
+            ->assertSee(route('register.otp.verify'), false)
+            ->assertSee('ویرایش شماره تماس');
 
-        $this->post(route('register.otp.verify'), ['mobile' => $mobile, 'otp' => '۰۰۰۰۰'])
+        $this->post(route('register.mobile.change'))
+            ->assertRedirect(route('register'))
+            ->assertSessionMissing('registration_mobile')
+            ->assertSessionHas('registration_pending_profile');
+
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee('name="mobile"', false);
+
+        $this->post(route('register'), [
+            'mobile' => '09127778899',
+            'name' => 'آزمایشی',
+            'last_name' => 'کاربر',
+            'password' => 'SecurePass1',
+            'password_confirmation' => 'SecurePass1',
+        ])->assertRedirect(route('register'))
+            ->assertSessionHas('registration_mobile', '09127778899');
+
+        $this->post(route('register.otp.verify'), ['mobile' => '09127778899', 'otp' => '۰۰۰۰۰'])
             ->assertRedirect(route('home'));
 
-        $user = User::query()->where('mobile', $mobile)->firstOrFail();
+        $user = User::query()->where('mobile', '09127778899')->firstOrFail();
         $this->assertSame('آزمایشی کاربر', $user->name);
         $this->assertNotNull($user->mobile_verified_at);
         $this->assertTrue(Hash::check('SecurePass1', $user->password));
