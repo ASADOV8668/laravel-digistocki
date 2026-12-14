@@ -85,6 +85,14 @@
 
 @layer components {
     .admin-glass-sidebar {
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+        scrollbar-gutter: stable;
         background: linear-gradient(160deg, rgba(255,255,255,.72), rgba(238,244,255,.58)) !important;
         border-color: rgba(255,255,255,.82) !important;
         box-shadow: 0 20px 50px rgba(88,105,145,.18), inset 0 1px rgba(255,255,255,.9) !important;
@@ -105,7 +113,7 @@
     .admin-glass-sidebar .menu-item-inactive:hover,
     .admin-glass-sidebar .admin-nav-link:hover { color: #111827; background: rgba(255,255,255,.66); }
     .admin-glass-sidebar .menu-item-icon-inactive { color: rgba(71,85,105,.72); }
-    .admin-glass-sidebar nav { overflow-anchor: none; scroll-behavior: auto; }
+    .admin-glass-sidebar nav { overflow-anchor: none; overflow-y: visible; scroll-behavior: auto; touch-action: pan-y; }
     .admin-glass-sidebar nav .menu-item { margin-bottom: .15rem; padding-top: .5rem; padding-bottom: .5rem; }
     .admin-glass-sidebar .admin-nav-group-icon { width: 2.15rem; height: 2.15rem; }
     .admin-glass-sidebar nav [id^='admin-nav-'],
