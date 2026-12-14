@@ -1,5 +1,5 @@
 <x-admin-layout title="داشبورد مدیریت">
-    <section class="space-y-6">
+    <section class="admin-dashboard space-y-6">
         @if (app(\App\Services\BaleBot::class)->enabled())
             <a href="{{ route('admin.bale.show') }}" class="inline-block font-bold text-primary">اتصال ربات بله</a>
         @endif

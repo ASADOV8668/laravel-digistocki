@@ -1,10 +1,11 @@
-<x-admin-layout title="کاتالوگ گوشی">
+@php($deviceLabel = \App\Models\PhoneModel::DEVICE_TYPES[$deviceType] ?? $deviceType)
+<x-admin-layout :title="'کاتالوگ '.$deviceLabel">
     <x-slot name="header">
         <div class="flex items-center gap-3"><span
                 class="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 text-accent"><x-heroicon-o-device-phone-mobile
                     class="h-6 w-6" /></span>
             <div>
-                <h2 class="text-xl font-black text-slate-900">کاتالوگ گوشی · {{ \App\Models\PhoneModel::DEVICE_TYPES[$deviceType] }}</h2>
+                <h2 class="text-xl font-black text-slate-900">کاتالوگ {{ $deviceLabel }}</h2>
                 <p class="mt-1 text-xs text-slate-400">مدیریت برندها، مدل‌ها و ویژگی‌های فیلترپذیر</p>
             </div>
         </div>

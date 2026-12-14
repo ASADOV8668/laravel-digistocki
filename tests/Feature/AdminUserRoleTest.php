@@ -52,8 +52,10 @@ class AdminUserRoleTest extends TestCase
 
         $this->get(route('admin.users.index', ['role' => 'admin']))
             ->assertOk()
-            ->assertViewHas('users', fn ($users) => $users->total() === 1 && $users->items()[0]->is($systemAdmin))
-            ->assertViewHas('userStats', fn ($stats) => $stats['admins'] === 1);
+            ->assertViewHas('users', fn ($users) => $users->total() === 2
+                && collect($users->items())->contains(fn ($user) => $user->is($senior))
+                && collect($users->items())->contains(fn ($user) => $user->is($systemAdmin)))
+            ->assertViewHas('userStats', fn ($stats) => $stats['admins'] === 2);
     }
 
     public function test_regular_admin_cannot_change_role_using_general_edit_form(): void

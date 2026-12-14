@@ -26,10 +26,11 @@
                 class="mt-1 block text-xs font-medium text-slate-500 dark:text-slate-300"
                 x-text="message"></span></span>
     </div>
-    <div x-cloak x-show="sidebarOpen" x-transition.opacity class="fixed inset-0 z-[9998] bg-gray-900/50 lg:hidden"
-        @click="sidebarOpen = false" aria-hidden="true"></div>
-
     <div class="tailadmin-shell" data-admin-ui="tailadmin-v2">
+        {{-- Keep the mobile backdrop inside the shell stacking context so it stays behind the sidebar. --}}
+        <div x-cloak x-show="sidebarOpen" x-transition.opacity
+            class="fixed inset-0 z-[40] bg-gray-900/50 lg:hidden"
+            @click="sidebarOpen = false" aria-hidden="true"></div>
         <div class="flex h-screen overflow-hidden">
             <aside id="admin-sidebar" role="navigation"
                 :data-open="sidebarOpen.toString()" aria-label="منوی مدیریت"
@@ -76,7 +77,7 @@
                                     class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.finance.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                                 <span x-show="!sidebarCollapsed">مدیریت مالی</span>
                             </a>
-                            <button type="button" x-show="!sidebarCollapsed" @click="financeOpen = !financeOpen"
+                        <button type="button" x-show="!sidebarCollapsed" @click.prevent.stop="const nav = $el.closest('nav'); const scrollTop = nav?.scrollTop ?? 0; financeOpen = !financeOpen; $nextTick(() => { if (nav) { nav.scrollTop = scrollTop; requestAnimationFrame(() => { nav.scrollTop = scrollTop; setTimeout(() => nav.scrollTop = scrollTop, 260); }) } })"
                                 class="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-primary dark:hover:bg-gray-800"
                                 :aria-expanded="financeOpen" aria-controls="admin-finance-submenu" aria-label="نمایش زیرمنوی مدیریت مالی">
                                 <x-heroicon-o-chevron-down class="h-4 w-4 transition-transform" x-bind:class="financeOpen ? 'rotate-180' : ''" />
@@ -102,7 +103,7 @@
                                     class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.listing-packages.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                                 <span x-show="!sidebarCollapsed">بسته‌های آگهی</span>
                             </a>
-                            <button type="button" x-show="!sidebarCollapsed" @click="packageOpen = !packageOpen"
+                        <button type="button" x-show="!sidebarCollapsed" @click.prevent.stop="const nav = $el.closest('nav'); const scrollTop = nav?.scrollTop ?? 0; packageOpen = !packageOpen; $nextTick(() => { if (nav) { nav.scrollTop = scrollTop; requestAnimationFrame(() => { nav.scrollTop = scrollTop; setTimeout(() => nav.scrollTop = scrollTop, 260); }) } })"
                                 class="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-primary dark:hover:bg-gray-800"
                                 :aria-expanded="packageOpen" aria-controls="admin-listing-packages-submenu" aria-label="نمایش زیرمنوی بسته‌ها و سهمیه آگهی">
                                 <x-heroicon-o-chevron-down class="h-4 w-4 transition-transform" x-bind:class="packageOpen ? 'rotate-180' : ''" />
@@ -133,7 +134,7 @@
                     ])
                     @foreach ($developmentAdminMenus as $developmentMenu)
                         <div x-data="{ menuOpen: false }" class="mt-1">
-                            <button type="button" @click="menuOpen = !menuOpen" class="menu-item group w-full {{ 'menu-item-inactive' }}"
+                            <button type="button" @click.prevent.stop="const nav = $el.closest('nav'); const scrollTop = nav?.scrollTop ?? 0; menuOpen = !menuOpen; $nextTick(() => { if (nav) { nav.scrollTop = scrollTop; requestAnimationFrame(() => { nav.scrollTop = scrollTop; setTimeout(() => nav.scrollTop = scrollTop, 260); }) } })" class="menu-item group w-full {{ 'menu-item-inactive' }}"
                                 :class="sidebarCollapsed ? 'justify-center' : ''" :aria-expanded="menuOpen"
                                 aria-controls="admin-{{ $developmentMenu['key'] }}-submenu">
                                 <x-heroicon-o-rectangle-stack class="menu-item-icon-inactive h-5 w-5 shrink-0" />

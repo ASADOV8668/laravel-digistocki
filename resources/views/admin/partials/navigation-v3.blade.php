@@ -6,6 +6,12 @@
     ];
 
     $navDev = fn (string $label): array => ['label' => $label, 'dev' => true];
+    $catalogNavLink = fn (string $label, string $type): array => [
+        'label' => 'کاتالوگ '.$label,
+        'href' => route('admin.brands.index', ['device_type' => $type]),
+        'active' => request()->routeIs('admin.brands.*', 'admin.phone-series.*', 'admin.phone-models.*')
+            && request()->query('device_type', 'mobile') === $type,
+    ];
 
     $adminGroups = [
         ['key' => 'users', 'title' => 'مدیریت کاربران', 'items' => [$navLink('همه کاربران', 'admin.users.index', 'admin.users.*')]],
@@ -23,7 +29,7 @@
             $navDev('قوانین انتشار و سهمیه فروشگاه‌ها'),
             $navLink('گزارش‌های تخلف', 'admin.reports.index', 'admin.reports.*'),
         ]],
-        ['key' => 'catalog', 'title' => 'کاتالوگ محصولات', 'items' => collect(\App\Models\PhoneModel::DEVICE_TYPES)->map(fn ($label, $type) => $navLink('کاتالوگ '.$label, 'admin.brands.index', ['admin.brands.*', 'admin.phone-series.*', 'admin.phone-models.*'], ['device_type' => $type]))->push($navLink('ویژگی‌های محصول', 'admin.attributes.index', 'admin.attributes.*'))->values()->all()],
+        ['key' => 'catalog', 'title' => 'کاتالوگ محصولات', 'items' => collect(\App\Models\PhoneModel::DEVICE_TYPES)->map(fn ($label, $type) => $catalogNavLink($label, $type))->push($navLink('ویژگی‌های محصول', 'admin.attributes.index', 'admin.attributes.*'))->values()->all()],
         ['key' => 'packages', 'title' => 'بسته‌های آگهی', 'items' => [$navLink('بسته‌ها و سهمیه آگهی', 'admin.listing-packages.index', 'admin.listing-packages.*'), $navDev('تمدید و انقضا')]],
         ['key' => 'finance', 'title' => 'مدیریت مالی', 'items' => [$navLink('داشبورد مالی', 'admin.finance.index', 'admin.finance.index'), $navLink('پیش‌نویس سفارش بسته', 'admin.finance.orders.index', 'admin.finance.orders.*'), $navDev('پرداخت‌ها'), $navDev('کیف پول و دفتر مالی'), $navDev('فاکتورها'), $navDev('بازپرداخت و مغایرت'), $navDev('گزارش‌های درآمد')]],
         ['key' => 'marketing', 'title' => 'تخفیف و تبلیغات', 'items' => [$navLink('داشبورد تخفیف و تبلیغات', 'admin.marketing.index', 'admin.marketing.*'), $navDev('کدهای تخفیف و کمپین‌ها'), $navDev('آگهی ویژه و نردبان'), $navDev('بنر و جایگاه نمایش'), $navDev('فروشگاه‌های منتخب'), $navDev('تعرفه‌ها و گزارش عملکرد')]],
@@ -48,12 +54,33 @@
     <x-heroicon-o-squares-2x2 class="h-5 w-5 shrink-0" /><span x-show="!sidebarCollapsed">داشبورد</span>
 </a>
 
+@php($groupIcons = [
+    'users' => 'heroicon-o-users', 'stores' => 'heroicon-o-building-storefront',
+    'listings' => 'heroicon-o-megaphone', 'catalog' => 'heroicon-o-cube',
+    'packages' => 'heroicon-o-archive-box', 'finance' => 'heroicon-o-wallet',
+    'marketing' => 'heroicon-o-receipt-percent', 'reputation' => 'heroicon-o-trophy',
+    'search' => 'heroicon-o-magnifying-glass', 'content' => 'heroicon-o-document-text',
+      'support' => 'heroicon-o-lifebuoy', 'notifications' => 'heroicon-o-bell',
+    'reports' => 'heroicon-o-chart-bar', 'access' => 'heroicon-o-shield-check',
+    'policies' => 'heroicon-o-scale', 'system' => 'heroicon-o-cog-6-tooth',
+])
+  @php($groupIconTones = [
+      'users' => 'is-blue', 'stores' => 'is-pink', 'listings' => 'is-red',
+      'catalog' => 'is-cyan', 'packages' => 'is-green', 'finance' => 'is-orange',
+      'marketing' => 'is-pink', 'reputation' => 'is-yellow', 'search' => 'is-violet',
+      'content' => 'is-blue', 'support' => 'is-cyan', 'notifications' => 'is-red',
+      'reports' => 'is-violet', 'access' => 'is-green', 'policies' => 'is-yellow',
+      'system' => 'is-slate',
+  ])
+
 @foreach ($adminGroups as $group)
     @php($groupActive = collect($group['items'])->contains(fn ($item) => ($item['active'] ?? false)))
     <div x-data="{ open: {{ $groupActive ? 'true' : 'false' }} }" class="mt-1">
-        <button type="button" @click="open = !open" class="menu-item w-full menu-item-inactive"
+        <button type="button" @click.prevent.stop="const nav = $el.closest('nav'); const scrollTop = nav?.scrollTop ?? 0; open = !open; $nextTick(() => { if (nav) { nav.scrollTop = scrollTop; requestAnimationFrame(() => { nav.scrollTop = scrollTop; setTimeout(() => nav.scrollTop = scrollTop, 260); }) } })" class="admin-nav-group menu-item w-full menu-item-inactive"
             :class="sidebarCollapsed ? 'justify-center' : ''" :aria-expanded="open" aria-controls="admin-nav-{{ $group['key'] }}">
-            <x-heroicon-o-rectangle-stack class="h-5 w-5 shrink-0" />
+                <span class="admin-nav-group-icon {{ $groupIconTones[$group['key']] ?? 'is-slate' }}" aria-hidden="true">
+                    <x-dynamic-component :component="$groupIcons[$group['key']] ?? 'heroicon-o-rectangle-stack'" class="h-5 w-5" />
+                </span>
             <span x-show="!sidebarCollapsed" class="min-w-0 flex-1 truncate text-right">{{ $group['title'] }}</span>
             <x-heroicon-o-chevron-down x-show="!sidebarCollapsed" class="h-4 w-4 shrink-0 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
         </button>

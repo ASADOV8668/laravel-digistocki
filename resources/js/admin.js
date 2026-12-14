@@ -749,6 +749,22 @@ window.listingAdminWithMedia = (...args) => composeAdminAlpineComponents(
 );
 
 document.addEventListener('DOMContentLoaded', () => {
+    const adminSidebarNav = document.querySelector('#admin-sidebar nav');
+    if (adminSidebarNav) {
+        const scrollKey = 'admin-sidebar-scroll-top';
+        try {
+            const savedScrollTop = Number(sessionStorage.getItem(scrollKey));
+            if (Number.isFinite(savedScrollTop) && savedScrollTop > 0) {
+                requestAnimationFrame(() => { adminSidebarNav.scrollTop = savedScrollTop; });
+            }
+        } catch { /* Continue without scroll persistence when storage is unavailable. */ }
+        adminSidebarNav.addEventListener('click', (event) => {
+            const link = event.target.closest('a[href]');
+            if (!link || link.target === '_blank') return;
+            try { sessionStorage.setItem(scrollKey, String(adminSidebarNav.scrollTop)); } catch { /* no-op */ }
+        });
+    }
+
     const dateFields = $('[data-persian-datepicker]');
     if (dateFields.length) {
         import('../vendor/persian-datepicker/persianDatepicker.min.js').then(() => {
@@ -805,17 +821,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusCanvas = document.querySelector('[data-admin-chart="listing-status"]');
     if (!statusElement || !statusCanvas) return;
     const statusData = JSON.parse(statusElement.textContent);
+    const statusTotal = statusData.values.reduce((sum, value) => sum + Number(value || 0), 0);
+    const statusValues = statusTotal > 0 ? statusData.values : statusData.values.map(() => 1);
     new Chart(statusCanvas, {
         type: 'doughnut',
         data: {
             labels: statusData.labels,
-            datasets: [{ data: statusData.values, backgroundColor: ['#f59e0b', '#10b981', '#ef4444', '#0ea5e9', '#94a3b8'], borderWidth: 0, hoverOffset: 5 }],
+            datasets: [{ data: statusValues, backgroundColor: ['#f59e0b', '#22c55e', '#ef4444', '#3b82f6', '#94a3b8'], borderColor: 'rgba(255,255,255,.75)', borderWidth: 3, hoverOffset: 7 }],
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
             cutout: '70%',
-            plugins: { legend: { position: 'bottom', rtl: true, labels: { usePointStyle: true, padding: 16, font: { family: 'Vazirmatn' } } }, tooltip: { rtl: true, textDirection: 'rtl' } },
+            plugins: { legend: { position: 'bottom', rtl: true, labels: { usePointStyle: true, padding: 16, color: '#334155', font: { family: 'Vazirmatn', weight: '700' } } }, tooltip: { rtl: true, textDirection: 'rtl', enabled: statusTotal > 0 } },
         },
     });
 });

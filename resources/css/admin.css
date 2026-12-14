@@ -1,3 +1,5 @@
+@import './admin/design-tokens.css';
+
 @font-face {
     font-family: 'Vazirmatn';
     src: url('../fonts/Vazirmatn[wght].woff2') format('woff2');
@@ -16,6 +18,16 @@
     height: 100vh;
     height: 100dvh;
 }
+
+.tailadmin-shell {
+    position: relative;
+    isolation: isolate;
+    background: radial-gradient(ellipse at 82% 18%, rgba(255,255,255,.92), rgba(210,222,244,.58) 28%, transparent 58%), radial-gradient(ellipse at 8% 78%, rgba(239,116,188,.40), transparent 40%), linear-gradient(135deg, #dce5f4, #f5f7fb 52%, #d7dff0);
+}
+.tailadmin-shell::before,
+.tailadmin-shell::after { content: ''; position: absolute; z-index: -1; pointer-events: none; border-radius: 9999px; filter: blur(1px); opacity: .7; }
+.tailadmin-shell::before { width: 70vw; height: 18rem; left: -18rem; top: 24rem; transform: rotate(22deg); background: linear-gradient(90deg, transparent, rgba(246,76,166,.38), rgba(255,255,255,.72), transparent); }
+.tailadmin-shell::after { width: 60vw; height: 15rem; right: -15rem; bottom: 4rem; transform: rotate(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.78), rgba(239,44,138,.34), transparent); }
 
 .admin-sidebar {
     width: 290px;
@@ -57,26 +69,68 @@
     .tailadmin-shell * { font-family: 'Vazirmatn', sans-serif; }
     .tailadmin-shell input[type='number'], .tailadmin-shell input[inputmode='numeric'], .tailadmin-shell .tabular-nums { font-variant-numeric: tabular-nums; }
     .dark body { @apply bg-gray-900 text-gray-200; }
+    .dark .tailadmin-shell { background: radial-gradient(ellipse at 80% 10%, rgba(139,92,246,.22), transparent 42%), linear-gradient(135deg, #0b1020, #151b35 55%, #10152a); }
+    .dark body { background: radial-gradient(circle at 8% 0%, rgba(139, 92, 246, .14), transparent 34rem), var(--ds-admin-dark-bg); }
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { @apply bg-transparent; }
     ::-webkit-scrollbar-thumb { @apply rounded-full bg-gray-300; }
     .dark ::-webkit-scrollbar-thumb { @apply bg-gray-700; }
+    :where(.tailadmin-shell) :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--ds-admin-info) 72%, white);
+        outline-offset: 3px;
+    }
+    .tailadmin-shell button:disabled,
+    .tailadmin-shell [aria-disabled='true'] { cursor: not-allowed; }
 }
 
 @layer components {
     .admin-glass-sidebar {
-        background: linear-gradient(145deg, rgba(255, 255, 255, 0.88), rgba(248, 250, 252, 0.72)) !important;
-        border-color: rgba(148, 163, 184, 0.28) !important;
-        box-shadow: 12px 0 36px rgba(15, 23, 42, 0.07) !important;
+        background: linear-gradient(160deg, rgba(255,255,255,.72), rgba(238,244,255,.58)) !important;
+        border-color: rgba(255,255,255,.82) !important;
+        box-shadow: 0 20px 50px rgba(88,105,145,.18), inset 0 1px rgba(255,255,255,.9) !important;
         -webkit-backdrop-filter: blur(18px) saturate(135%);
         backdrop-filter: blur(18px) saturate(135%);
     }
 
     .admin-glass-header {
-        background: rgba(255, 255, 255, 0.72) !important;
-        border-color: rgba(148, 163, 184, 0.25) !important;
+        background: rgba(255, 255, 255, 0.48) !important;
+        border-color: rgba(255, 255, 255, 0.72) !important;
+        border-radius: 0 0 1.5rem 1.5rem;
+        box-shadow: var(--ds-glass-shadow), var(--ds-glass-inner-shadow);
         -webkit-backdrop-filter: blur(18px) saturate(135%);
         backdrop-filter: blur(18px) saturate(135%);
+    }
+    .admin-glass-sidebar .menu-item-inactive,
+    .admin-glass-sidebar .admin-nav-link { color: rgba(30,41,69,.82); }
+    .admin-glass-sidebar .menu-item-inactive:hover,
+    .admin-glass-sidebar .admin-nav-link:hover { color: #111827; background: rgba(255,255,255,.66); }
+    .admin-glass-sidebar .menu-item-icon-inactive { color: rgba(71,85,105,.72); }
+    .admin-glass-sidebar nav { overflow-anchor: none; scroll-behavior: auto; }
+    .admin-glass-sidebar nav .menu-item { margin-bottom: .15rem; padding-top: .5rem; padding-bottom: .5rem; }
+    .admin-glass-sidebar .admin-nav-group-icon { width: 2.15rem; height: 2.15rem; }
+    .admin-glass-sidebar nav [id^='admin-nav-'],
+    .admin-glass-sidebar nav [id$='-submenu'] {
+        margin-top: .35rem;
+        margin-bottom: .5rem;
+        padding: .15rem 0 .15rem .15rem;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    .admin-glass-sidebar nav [id^='admin-nav-'] > .menu-item,
+    .admin-glass-sidebar nav [id$='-submenu'] > .menu-item,
+    .admin-glass-sidebar nav [id^='admin-nav-'] > span,
+    .admin-glass-sidebar nav [id$='-submenu'] > span {
+        margin: .3rem 0;
+        border: 1px solid rgba(255,255,255,.68);
+        border-right: 2px solid rgba(139,92,246,.42);
+        border-radius: .85rem;
+        background: rgba(255,255,255,.42);
+        box-shadow: inset 0 1px rgba(255,255,255,.84), 0 6px 16px rgba(83,97,135,.09);
+        -webkit-backdrop-filter: blur(14px) saturate(145%);
+        backdrop-filter: blur(14px) saturate(145%);
     }
 
     .dark .admin-glass-sidebar {
@@ -84,11 +138,44 @@
         border-color: rgba(71, 85, 105, 0.42) !important;
         box-shadow: 12px 0 36px rgba(0, 0, 0, 0.22) !important;
     }
+    .dark .admin-glass-sidebar .menu-item-inactive,
+    .dark .admin-glass-sidebar .admin-nav-link { color: rgba(255,255,255,.82); }
+    .dark .admin-glass-sidebar .menu-item-inactive:hover,
+    .dark .admin-glass-sidebar .admin-nav-link:hover { color: #fff; background: rgba(255,255,255,.14); }
+    .dark .admin-glass-sidebar .menu-item-icon-inactive { color: rgba(255,255,255,.72); }
+    .dark .admin-glass-sidebar .admin-nav-group-icon {
+        filter: drop-shadow(0 0 8px color-mix(in srgb, currentColor 58%, transparent)) drop-shadow(0 0 18px color-mix(in srgb, currentColor 30%, transparent));
+        background: color-mix(in srgb, currentColor 17%, rgba(15,23,42,.35));
+        border-color: color-mix(in srgb, currentColor 42%, rgba(255,255,255,.2));
+    }
+    .dark .admin-glass-sidebar .admin-nav-group:hover .admin-nav-group-icon,
+    .dark .admin-glass-sidebar .admin-nav-group[aria-expanded='true'] .admin-nav-group-icon {
+        filter: drop-shadow(0 0 10px color-mix(in srgb, currentColor 82%, transparent)) drop-shadow(0 0 24px color-mix(in srgb, currentColor 48%, transparent));
+    }
+    .dark .admin-glass-sidebar nav [id^='admin-nav-'],
+    .dark .admin-glass-sidebar nav [id$='-submenu'] {
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+    .dark .admin-glass-sidebar nav [id^='admin-nav-'] > .menu-item,
+    .dark .admin-glass-sidebar nav [id$='-submenu'] > .menu-item,
+    .dark .admin-glass-sidebar nav [id^='admin-nav-'] > span,
+    .dark .admin-glass-sidebar nav [id$='-submenu'] > span {
+        border-color: rgba(255,255,255,.18);
+        border-right-color: rgba(167,139,250,.62);
+        background: rgba(15,23,42,.40);
+        box-shadow: inset 0 1px rgba(255,255,255,.12), 0 7px 20px rgba(0,0,0,.20);
+    }
 
     .dark .admin-glass-header {
         background: rgba(17, 24, 39, 0.72) !important;
         border-color: rgba(71, 85, 105, 0.42) !important;
     }
+    .dark .admin-card { background: var(--ds-glass-bg-strong); border-color: var(--ds-glass-border); }
+    .dark .admin-card table thead { background: rgba(15, 23, 42, .62); }
+    .dark .admin-card table td { border-color: rgba(148, 163, 184, .16); color: rgb(226 232 240); }
+    .dark .admin-card .divide-y > * { border-color: rgba(148, 163, 184, .16); }
 
     @media (prefers-reduced-motion: reduce) {
         .admin-glass-sidebar,
@@ -100,9 +187,56 @@
     .menu-item-inactive { @apply text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-white; }
     .menu-item-icon-active { @apply text-primary; }
     .menu-item-icon-inactive { @apply text-gray-400 group-hover:text-gray-700 dark:text-gray-400 dark:group-hover:text-gray-200; }
+    .admin-nav-group { @apply border border-transparent; }
+    .admin-nav-group:hover { @apply border-white/50 bg-white/40 shadow-sm dark:border-white/10 dark:bg-white/5; }
+    .admin-nav-group[aria-expanded='true'] { @apply border-primary/20 bg-primary/5 shadow-sm dark:bg-primary/10; }
+    .admin-nav-group-icon {
+        @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border shadow-sm transition duration-200;
+        background: color-mix(in srgb, currentColor 12%, white);
+        border-color: color-mix(in srgb, currentColor 28%, transparent);
+        filter: drop-shadow(0 0 8px color-mix(in srgb, currentColor 36%, transparent));
+    }
+    .admin-nav-group-icon.is-blue { color: #3b82f6; }
+    .admin-nav-group-icon.is-pink { color: #ec4899; }
+    .admin-nav-group-icon.is-red { color: #ef4444; }
+    .admin-nav-group-icon.is-cyan { color: #06b6d4; }
+    .admin-nav-group-icon.is-green { color: #22c55e; }
+    .admin-nav-group-icon.is-orange { color: #f59e0b; }
+    .admin-nav-group-icon.is-yellow { color: #eab308; }
+    .admin-nav-group-icon.is-violet { color: #8b5cf6; }
+    .admin-nav-group-icon.is-slate { color: #64748b; }
+    .admin-nav-group:hover .admin-nav-group-icon,
+    .admin-nav-group[aria-expanded='true'] .admin-nav-group-icon {
+        @apply scale-105;
+        filter: drop-shadow(0 0 12px color-mix(in srgb, currentColor 62%, transparent));
+    }
 
-    .admin-card { @apply rounded-2xl border border-gray-200 bg-white shadow-sm transition-shadow duration-200 dark:border-gray-800 dark:bg-gray-900; }
+    .admin-card {
+        @apply rounded-2xl transition-shadow duration-200;
+        background: var(--ds-glass-bg-strong);
+        border: 1px solid var(--ds-glass-border);
+        box-shadow: var(--ds-glass-shadow), var(--ds-glass-inner-shadow);
+        -webkit-backdrop-filter: blur(18px) saturate(145%);
+        backdrop-filter: blur(18px) saturate(145%);
+    }
     .admin-card:hover { @apply shadow-md; }
+    .admin-dashboard > .grid:first-of-type .admin-card {
+        position: relative;
+        overflow: hidden;
+    }
+    .admin-dashboard > .grid:first-of-type .admin-card::after {
+        content: '';
+        position: absolute;
+        inset: auto -2rem -3rem auto;
+        width: 7rem;
+        height: 7rem;
+        border-radius: 9999px;
+        background: color-mix(in srgb, var(--ds-admin-primary) 10%, transparent);
+        filter: blur(1.5rem);
+        pointer-events: none;
+    }
+    .admin-dashboard canvas { max-width: 100%; }
+    .admin-dashboard .border-b { border-color: var(--ds-glass-border); }
     .tailadmin-main > section,
     .tailadmin-main > form { @apply min-w-0; }
     .tailadmin-main .admin-card .border-b { @apply border-gray-200 dark:border-gray-800; }
@@ -121,6 +255,64 @@
     .admin-card .text-slate-500 { @apply text-gray-500 dark:text-gray-400; }
     .admin-card .border-slate-100 { @apply border-gray-200 dark:border-gray-800; }
 
+    /* Phase 3: consistent glass treatment for interactive surfaces. */
+    .tailadmin-main .admin-card button,
+    .tailadmin-main .admin-card a[class*='rounded-'] {
+        @apply transition duration-200 ease-out;
+    }
+    .tailadmin-main .admin-card button:not([class*='bg-']):not([class*='text-error']),
+    .tailadmin-main .admin-card a[class*='border-'] {
+        @apply border border-white/60 bg-white/45 shadow-sm hover:-translate-y-0.5 hover:bg-white/70 hover:shadow-md dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10;
+    }
+    .tailadmin-main .admin-card table tbody tr { @apply transition-colors duration-150; }
+    .tailadmin-main .admin-card table tbody tr:hover { @apply bg-primary/5 dark:bg-primary/10; }
+    .tailadmin-main [role='dialog'] {
+        @apply rounded-2xl border border-white/60 bg-white/75 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-gray-900/80;
+    }
+    .tailadmin-main form.admin-card:has(input:not([type='hidden']), select) {
+        @apply bg-white/65 dark:bg-gray-900/70;
+    }
+    @supports not selector(:has(*)) {
+        .tailadmin-main form.admin-card { @apply bg-white/65 dark:bg-gray-900/70; }
+    }
+
     .admin-nav-link { @apply relative mb-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 transition-colors duration-200 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-white; }
     .admin-nav-link-active { @apply bg-primary-50 text-primary dark:bg-primary/10 dark:text-primary; }
+    .tailadmin-main [class~='text-gray-400'],
+    .tailadmin-main [class~='text-slate-400'] { color: rgb(107 114 128); }
+    .dark .tailadmin-main [class~='text-gray-400'],
+    .dark .tailadmin-main [class~='text-slate-400'] { color: rgb(156 163 175); }
+    .tailadmin-main ::selection { background: rgb(235 7 63 / 0.2); color: rgb(17 24 39); }
+    .dark .tailadmin-main ::selection { color: rgb(255 255 255); }
+}
+
+@layer utilities {
+    @media (max-width: 639px) {
+        .admin-glass-header { height: 4.25rem; border-radius: 0 0 1rem 1rem; }
+        .admin-glass-header > div { gap: .5rem; }
+        .tailadmin-main { @apply p-3 pb-20; }
+        .tailadmin-main .admin-card { @apply rounded-xl; }
+        .admin-dashboard > .grid:first-of-type { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .admin-dashboard > .grid:first-of-type .admin-card { padding: .875rem; }
+        .admin-dashboard > .grid:first-of-type .admin-card > span { width: 2.5rem; height: 2.5rem; }
+        .admin-dashboard > .grid:first-of-type .admin-card p.text-3xl { font-size: 1.5rem; line-height: 2rem; }
+        .tailadmin-main .admin-card table { @apply text-xs; }
+        .tailadmin-main .admin-card table th,
+        .tailadmin-main .admin-card table td { @apply whitespace-nowrap px-2 py-2; }
+        .tailadmin-main [role='dialog'] { @apply max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-1.5rem)] overflow-y-auto; }
+    }
+
+    @media (min-width: 640px) and (max-width: 1023px) {
+        .admin-glass-header { height: 4.5rem; }
+        .tailadmin-main { @apply p-5 pb-8; }
+        .tailadmin-main .admin-card { @apply rounded-2xl; }
+        .admin-dashboard > .grid:first-of-type { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .tailadmin-main [role='dialog'] { @apply max-w-[min(42rem,calc(100vw-3rem))]; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .admin-nav-group-icon,
+        .tailadmin-main .admin-card button,
+        .tailadmin-main .admin-card a { transition: none !important; }
+    }
 }
