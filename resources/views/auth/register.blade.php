@@ -31,7 +31,10 @@
             @csrf
             <button type="submit" class="text-sm font-bold text-primary">ارسال مجدد کد</button>
         </form>
-        <a href="{{ route('register') }}" class="mt-4 block text-center text-xs font-bold text-slate-500">بازگشت به فرم ثبت‌نام</a>
+        <form method="POST" action="{{ route('register.mobile.change') }}" class="mt-4 text-center">
+            @csrf
+            <button type="submit" class="text-xs font-bold text-primary">ویرایش شماره تماس</button>
+        </form>
     @else
         @if ($step === 'profile' && session()->has('registration_mobile_verified'))
             <div class="mb-4 rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-600">

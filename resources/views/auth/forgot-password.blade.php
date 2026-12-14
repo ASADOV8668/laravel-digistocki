@@ -31,6 +31,10 @@
             </div>
             <x-primary-button class="w-full">تأیید کد</x-primary-button>
         </form>
+        <form method="POST" action="{{ route('password.mobile.change') }}" class="mt-4 text-center">
+            @csrf
+            <button type="submit" class="text-xs font-bold text-primary">ویرایش شماره تماس</button>
+        </form>
     @else
         <form method="POST" action="{{ route('password.reset.mobile.update') }}" class="space-y-5">
             @csrf

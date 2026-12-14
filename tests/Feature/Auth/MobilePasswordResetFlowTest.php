@@ -18,6 +18,7 @@ class MobilePasswordResetFlowTest extends TestCase
             'password' => 'OldPass1',
             'password_set_at' => now()->subDay(),
         ]);
+        User::factory()->create(['mobile' => '09129998877']);
 
         $this->get(route('login'))
             ->assertOk()
@@ -25,6 +26,29 @@ class MobilePasswordResetFlowTest extends TestCase
 
         $this->get(route('password.request'))->assertOk();
 
+        $this->post(route('password.mobile.otp'), ['mobile' => $user->mobile])
+            ->assertRedirect(route('password.request'))
+            ->assertSessionHas('password_reset_mobile', $user->mobile);
+
+        $this->get(route('password.request'))
+            ->assertOk()
+            ->assertSee('ویرایش شماره تماس');
+
+        $this->post(route('password.mobile.change'))
+            ->assertRedirect(route('password.request'))
+            ->assertSessionMissing('password_reset_mobile')
+            ->assertSessionMissing('password_reset_verified');
+
+        $this->get(route('password.request'))
+            ->assertOk()
+            ->assertSee('name="mobile"', false);
+
+        $this->post(route('password.mobile.otp'), ['mobile' => '09129998877'])
+            ->assertRedirect(route('password.request'))
+            ->assertSessionHas('password_reset_mobile', '09129998877');
+
+        // Continue the recovery flow using the replacement number.
+        $this->post(route('password.mobile.change'))->assertRedirect(route('password.request'));
         $this->post(route('password.mobile.otp'), ['mobile' => $user->mobile])
             ->assertRedirect(route('password.request'))
             ->assertSessionHas('password_reset_mobile', $user->mobile);

@@ -20,6 +20,13 @@ class MobilePasswordResetController extends Controller
         return view('auth.forgot-password', ['step' => $request->session()->has('password_reset_mobile') ? 'otp' : 'mobile']);
     }
 
+    public function changeMobile(Request $request): RedirectResponse
+    {
+        $request->session()->forget(['password_reset_mobile', 'password_reset_verified']);
+
+        return redirect()->route('password.request')->with('status', 'شماره تماس را ویرایش کنید تا کد تأیید جدید ارسال شود.');
+    }
+
     public function send(Request $request, MobileOtpService $otpService): RedirectResponse
     {
         $request->merge(['mobile' => MobileNumber::normalizeLocal($request->input('mobile'))]);
