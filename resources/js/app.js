@@ -301,6 +301,34 @@ const initOtpResendCountdown = () => {
 window.addEventListener('DOMContentLoaded', () => {
     initOtpAutofill();
     initOtpResendCountdown();
+
+    const bottomNavigation = document.getElementById('public-bottom-navigation');
+    if (bottomNavigation && !bottomNavigation.dataset.adaptiveReady) {
+        bottomNavigation.dataset.adaptiveReady = 'true';
+        let lastScrollY = window.scrollY;
+        let accumulated = 0;
+        let frame = null;
+        const updateNavigation = () => {
+            frame = null;
+            const currentY = window.scrollY;
+            const delta = currentY - lastScrollY;
+            lastScrollY = currentY;
+            if (currentY <= 4) {
+                accumulated = 0;
+                bottomNavigation.classList.remove('is-collapsed');
+                return;
+            }
+            if (Math.sign(delta) !== Math.sign(accumulated) && Math.abs(delta) > 0) accumulated = 0;
+            accumulated += delta;
+            if (Math.abs(accumulated) >= 18) {
+                bottomNavigation.classList.toggle('is-collapsed', accumulated > 0);
+                accumulated = 0;
+            }
+        };
+        window.addEventListener('scroll', () => {
+            if (frame === null) frame = requestAnimationFrame(updateNavigation);
+        }, { passive: true });
+    }
 });
 
 window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '/listings/models', initialLocation = {}, initialProvinces = [], popularCities = [], catalogSearch = true, suggestionMode = 'catalog', smartSearch = false, searchWizardEnabled = true) => ({
