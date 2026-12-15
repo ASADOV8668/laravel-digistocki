@@ -114,7 +114,7 @@ TEXT
         $this->seed(CatalogSeeder::class);
         $admin = User::factory()->create(['role' => 'admin']);
         $user = User::factory()->create();
-        $parser = ListingImportParser::query()->where('key', 'bamatel')->firstOrFail();
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
 
         $this->actingAs($admin)->put(route('admin.users.update', $user), [
             'name' => $user->name,
@@ -127,20 +127,22 @@ TEXT
         ])->assertRedirect();
 
         $this->assertDatabaseHas('users', ['id' => $user->id, 'listing_import_parser_id' => $parser->id]);
-        $this->actingAs($admin)->get(route('admin.listing-imports.index', ['parser' => 'bamatel']))
+        $this->actingAs($admin)->get(route('admin.listing-imports.index', ['parser' => 'unified_price_list']))
             ->assertOk()
-            ->assertSeeText('باماتل')
-            ->assertSeeText('لیست قیمت کارکرده‌ باماتل');
+            ->assertSeeText('لیست قیمت یکپارچه')
+            ->assertDontSee('parser=at_kala')
+            ->assertDontSee('parser=fratel')
+            ->assertDontSee('parser=bamatel');
     }
 
     public function test_fratel_and_bamatel_parsers_keep_price_and_do_not_confuse_battery_or_cycle(): void
     {
         $this->seed(CatalogSeeder::class);
-        $fratel = ListingImportParser::query()->where('key', 'fratel')->firstOrFail();
-        $bamatel = ListingImportParser::query()->where('key', 'bamatel')->firstOrFail();
+        $unified = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
 
-        $fratelResult = app(ListingImportParserRegistry::class)->make($fratel)->parse("IPHONE STOCK\n‼️13 Pro 256 ZAA‼️\n🔋100% 🔵465.000(✅)\n🔋93% 🤍475.000(✅)");
-        $bamatelResult = app(ListingImportParserRegistry::class)->make($bamatel)->parse("📱17 pro max 256G\nzaa 100% Cycle : 62\n💵 499,900\nرجیستر ✅");
+        $registry = app(ListingImportParserRegistry::class);
+        $fratelResult = $registry->make($unified)->parse("IPHONE STOCK\n‼️13 Pro 256 ZAA‼️\n🔋100% 🔵465.000(✅)\n🔋93% 🤍475.000(✅)");
+        $bamatelResult = $registry->make($unified)->parse("📱17 pro max 256G\nzaa 100% Cycle : 62\n💵 499,900\nرجیستر ✅");
 
         $this->assertSame(465000000, $fratelResult['items'][0]['price']);
         $this->assertSame('آبی', $fratelResult['items'][0]['color']);
@@ -222,7 +224,7 @@ TEXT
         $this->get(route('admin.listing-imports.terms.index'))->assertOk()
             ->assertSeeText('وضعیت فعال‌سازی')->assertSeeText('نات اکتیو')->assertSeeText('لیست کلمه‌ای (فارسی و انگلیسی)');
 
-        $parser = ListingImportParser::query()->where('key', 'at_kala')->firstOrFail();
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
         $user = User::factory()->create(['listing_import_parser_id' => $parser->id]);
         $response = $this->actingAs($user)->post(route('listings.import.preview'), [
             'text' => "۱۴۰۵/۰۹/۰۵\n🟥iphone 18 promax 256GB CH NAT\n💰165/000m\n🟥iphone 18 promax 256GB CH native\n💰165/000m\n🟥iphone 18 promax 256GB CH نات اكتیو\n💰166/000m",
@@ -282,7 +284,7 @@ TEXT
     {
         $this->travelTo(Carbon::parse('2026-11-24 21:00:00', 'UTC'));
         $this->seed(CatalogSeeder::class);
-        $parser = ListingImportParser::where('key', 'at_kala')->firstOrFail();
+        $parser = ListingImportParser::where('key', 'unified_price_list')->firstOrFail();
         $seller = User::factory()->create(['listing_import_parser_id' => $parser->id, 'can_post_listings' => true]);
         SellerStore::create(['user_id' => $seller->id, 'slug' => 'date-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true, 'approval_status' => 'approved']);
 
@@ -310,7 +312,7 @@ TEXT
         $this->seed(CatalogSeeder::class);
         $storage = Attribute::where('slug', 'storage')->firstOrFail();
         $storage->update(['type' => 'select', 'options' => ['256', '512', '2T', '1T']]);
-        $parser = ListingImportParser::where('key', 'at_kala')->firstOrFail();
+        $parser = ListingImportParser::where('key', 'unified_price_list')->firstOrFail();
         $seller = User::factory()->create(['listing_import_parser_id' => $parser->id, 'can_post_listings' => true]);
         SellerStore::create(['user_id' => $seller->id, 'slug' => 'storage-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true, 'approval_status' => 'approved']);
         $preview = $this->actingAs($seller)->post(route('listings.import.preview'), [
@@ -364,7 +366,7 @@ TEXT
         $this->seed(CatalogSeeder::class);
         $user = User::factory()->create(['can_post_listings' => true]);
         SellerStore::create(['user_id' => $user->id, 'slug' => 'import-store-'.$user->id, 'name' => 'فروشگاه ایمپورت', 'is_active' => true, 'approval_status' => 'approved']);
-        $parser = ListingImportParser::query()->where('key', 'at_kala')->firstOrFail();
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
         $user->forceFill(['listing_import_parser_id' => $parser->id])->save();
         $text = "💙13Pro 256g CH 92Bt\n💰165/000m";
 
@@ -399,7 +401,7 @@ TEXT
         Storage::fake('public');
         $this->seed(CatalogSeeder::class);
         $admin = User::factory()->create(['role' => 'admin']);
-        $parser = ListingImportParser::query()->where('key', 'at_kala')->firstOrFail();
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
         $seller = User::factory()->create(['listing_import_parser_id' => $parser->id]);
         $otherSeller = User::factory()->create(['listing_import_parser_id' => $parser->id]);
         foreach ([$seller, $otherSeller] as $user) {
@@ -453,7 +455,7 @@ TEXT
         $this->seed(CatalogSeeder::class);
         $user = User::factory()->create(['can_post_listings' => true]);
         SellerStore::create(['user_id' => $user->id, 'slug' => 'import-store-media-'.$user->id, 'name' => 'فروشگاه رسانه', 'is_active' => true, 'approval_status' => 'approved']);
-        $parser = ListingImportParser::query()->where('key', 'at_kala')->firstOrFail();
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
         $user->forceFill(['listing_import_parser_id' => $parser->id])->save();
         $parsed = app(ListingImportParserRegistry::class)->make($parser)->parse("💙13Pro 256g CH 92Bt\n💰165/000m");
         $source = $parsed['items'][0];
