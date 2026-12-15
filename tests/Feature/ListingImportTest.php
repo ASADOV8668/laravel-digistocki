@@ -336,6 +336,22 @@ TEXT
         $this->assertSame(['مشکی', 'خاکستری'], array_map(fn (array $row) => $row['attributes'][$colorId], $rows));
     }
 
+    public function test_pink_emoji_uses_the_configured_import_term(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $colorId = Attribute::query()->where('slug', 'color')->value('id');
+        ListingImportTerm::create([
+            'emoji' => '🩷', 'meaning' => 'رنگ', 'attribute_id' => $colorId,
+            'attribute_value' => 'صورتی', 'color_candidates' => ['قرمز', 'صورتی'],
+        ]);
+        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'at_kala')->firstOrFail());
+
+        $row = $parser->parse("🩷13Pro 256g CH 92Bt\n💰165/000m")['items'][0];
+
+        $this->assertSame('صورتی', $row['color']);
+        $this->assertSame('صورتی', $row['attributes'][$colorId]);
+    }
+
     public function test_import_uses_tehran_jalali_date_and_shows_errors_on_the_affected_row(): void
     {
         $this->travelTo(Carbon::parse('2026-11-24 21:00:00', 'UTC'));

@@ -122,9 +122,9 @@ abstract class AbstractListingImportParser implements ListingImportParser
                     $colorCandidatesMatched = true;
                     $detectedColor = $color;
                     $directTermColor = $termValues[$id] ?? null;
-                    $directEmojiColor = $directTermColor !== null
-                        ? $directTermColor
-                        : $this->emojiColor($termText, $options);
+                    // The import terminology is authoritative per project/user
+                    // configuration; built-in emoji mapping is only the fallback.
+                    $directEmojiColor = $directTermColor ?? $this->emojiColor($termText, $options);
                     $color = $directEmojiColor ?? (new ColorCandidateMatcher)->match($termText, $candidates, $options);
                     if ($color === null && in_array($detectedColor, ['Graphite', 'مشکی', 'خاکستری'], true)) {
                         $color = (new CatalogColorMatcher)->match($termText, $detectedColor, $options);
