@@ -57,6 +57,7 @@ class UnifiedParser extends AbstractListingImportParser
 
     public function parse(string $text, ?string $defaultDate = null): array
     {
+        $text = $this->normalizeCompactInventory($text);
         $lines = $this->lines($this->clean($text));
 
         if (! self::supportsGroupedPrices($text)) {
@@ -109,6 +110,20 @@ class UnifiedParser extends AbstractListingImportParser
             $modelLine = preg_match(self::MODEL, $heading ? $title[1] : $line, $model);
             $price = $heading ? null : $this->linePrice($line);
 
+            if (! $modelLine && $record !== null && $price === null
+                && ($this->colorSymbolsInLine($line) !== [] || $this->color($line) !== null)) {
+                $previous = $record;
+                $this->appendRecord($items, $previous);
+                $record = [
+                    'model' => $previous['model'],
+                    'lines' => [$line],
+                    'price' => null,
+                    'registration_status' => $previous['registration_status'] ?? $inheritedRegistrationStatus,
+                ];
+
+                continue;
+            }
+
             if (! $modelLine && $header !== null && ($activation = $this->activationLine($line)) !== null) {
                 if (($record['price'] ?? null) !== null) {
                     $this->appendRecord($items, $record);
@@ -146,6 +161,44 @@ class UnifiedParser extends AbstractListingImportParser
         $this->appendRecord($items, $record);
 
         return $this->result($items, $text, $defaultDate);
+    }
+
+    private function normalizeCompactInventory(string $text): string
+    {
+        $lines = preg_split('/\R/u', $text) ?: [];
+        $parts = '(ZAA|ZA|CHA|CH|LLA|LL|JPA|JAP|JP|AE|AH|HN|B|KH|TA|TH|VN)';
+        foreach ($lines as &$line) {
+            $line = trim($line);
+            if ($line === '' || ! preg_match('/\d/u', $line)) {
+                continue;
+            }
+            $emoji = '';
+            if (preg_match('/^(?<emoji>[^\pL\pN\s]+)\s*/u', $line, $prefix)) {
+                $emoji = $prefix['emoji'];
+                $line = substr($line, strlen($prefix[0]));
+            }
+            $model = null;
+            $storage = null;
+            $part = null;
+            if (preg_match('/^(?<model>\d{1,2}\s*(?:pro\s*max|promax|pro|plus|mini)?|xs\s*max|xr|se)\s*-{2,}\s*(?<storage>\d{2,4})\s*(?:gb?|g)?\s*-{0,3}\s*(?<part>'.$parts.')\b/iu', $line, $match)
+                || preg_match('/^(?<model>\d{1,2}\s*(?:pro\s*max|promax|pro|plus|mini)?|xs\s*max|xr|se)\s*-{2,}\s*(?<part>'.$parts.')\s*-{0,3}\s*(?<storage>\d{2,4})\s*(?:gb?|g)?\b/iu', $line, $match)) {
+                $model = preg_replace('/\s+/', ' ', trim($match['model']));
+                $model = preg_replace_callback('/^(\d{1,2})\s*(pro\s*max|promax|pro|plus|mini)\b/i', static function (array $modelMatch): string {
+                    $suffix = preg_replace('/\s+/', '', strtolower($modelMatch[2]));
+                    $suffix = ucfirst($suffix === 'promax' ? 'ProMax' : $suffix);
+
+                    return $modelMatch[1].$suffix;
+                }, $model) ?? $model;
+                $storage = $match['storage'];
+                $part = strtoupper($match['part']);
+                $line = $emoji.'iPhone '.$model.' '.$storage.'g '.$part;
+            } else {
+                $line = ($emoji !== '' ? $emoji : '').$line;
+            }
+        }
+        unset($line);
+
+        return implode("\n", $lines);
     }
 
     private function isAtKalaInventory(array $lines): bool
@@ -395,6 +448,7 @@ class UnifiedParser extends AbstractListingImportParser
     private function registrationStatus(string $line): ?string
     {
         $text = str_replace("\u{200C}", ' ', $line);
+        $text = preg_replace('/بدونه\s+رجیستر/u', 'بدون رجیستر', $text) ?? $text;
         if (preg_match('/رجیستر\h+شرکتی/u', $text)) {
             return $this->configuredRegistrationOption(['رجیستر شرکتی'], 'رجیستر شرکتی');
         }
@@ -517,9 +571,11 @@ class UnifiedParser extends AbstractListingImportParser
         $pairs = [];
         foreach (explode('|', $line) as $segment) {
             $segment = trim($segment);
-            if (! preg_match(self::SYMBOL_PRICE_LINE, $segment) || ($price = $this->linePrice($segment)) === null) {
+            $hasColorOnly = $this->linePrice($segment) === null && ($this->colorSymbolsInLine($segment) !== [] || $this->color($segment) !== null);
+            if ((! preg_match(self::SYMBOL_PRICE_LINE, $segment) || ($price = $this->linePrice($segment)) === null) && ! $hasColorOnly) {
                 return false;
             }
+            $price ??= null;
             $pairs[] = [$segment, $price];
         }
         foreach ($pairs as [$segment, $price]) {

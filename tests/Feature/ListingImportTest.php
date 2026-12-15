@@ -86,6 +86,31 @@ TEXT
         $this->assertSame([false, true], array_column($rows, 'registered'));
     }
 
+    public function test_unified_parser_accepts_compact_dash_inventory_and_keeps_unpriced_colors_in_preview(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'unified_price_list')->firstOrFail());
+
+        $rows = $parser->parse(<<<'TEXT'
+🔻بدونه رجیستر
+📲15promax--256zaa
+💙214800
+🖤214800
+📲14pro--cha--256
+💜156700
+💙
+TEXT
+        )['items'];
+
+        $this->assertCount(4, $rows);
+        $this->assertSame('ZAA', $rows[0]['part_number']);
+        $this->assertSame(214800000, $rows[0]['price']);
+        $this->assertFalse($rows[0]['registered']);
+        $this->assertSame('CHA', $rows[2]['part_number']);
+        $this->assertNull($rows[3]['price']);
+        $this->assertContains('قیمت از متن تشخیص داده نشد.', $rows[3]['issues']);
+    }
+
     public function test_active_unified_import_preview_uses_catalog_color_for_sample_image(): void
     {
         Storage::fake('public');
