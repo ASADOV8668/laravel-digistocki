@@ -47,6 +47,10 @@ class UnifiedParser extends AbstractListingImportParser
 
     public function parse(string $text, ?string $defaultDate = null): array
     {
+        if (AtKalaParser::supportsGroupedColorInventory($text)) {
+            return (new AtKalaParser)->parse($text, $defaultDate);
+        }
+
         $items = [];
         $header = null;
         $headerActivation = null;

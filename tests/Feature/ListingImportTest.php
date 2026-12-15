@@ -38,10 +38,10 @@ class ListingImportTest extends TestCase
         $this->assertTrue($result['date_required']);
     }
 
-    public function test_at_kala_parser_inherits_registration_header_and_expands_multiple_colors(): void
+    public function test_active_unified_parser_inherits_registration_header_and_expands_multiple_colors(): void
     {
         $this->seed(CatalogSeeder::class);
-        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'at_kala')->firstOrFail());
+        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'unified_price_list')->firstOrFail());
         $registeredId = Attribute::where('slug', 'registered')->value('id');
         $registrationStatusId = Attribute::where('slug', 'registration_status')->value('id');
         $storageId = Attribute::where('slug', 'storage')->value('id');
