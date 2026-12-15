@@ -18,10 +18,7 @@ class ListingImportParserRegistry
             return new PatternParser($parser->pattern, $parser->symbol_map ?? []);
         }
 
-        if (in_array($class, [AtKalaParser::class, BamaTelParser::class, FratelParser::class], true)) {
-            return new GroupedPriceListParser(new UnifiedParser(($parser->symbol_map ?? [])['color'] ?? []));
-        }
-        if ($class === UnifiedParser::class) {
+        if (in_array($class, [AtKalaParser::class, BamaTelParser::class, FratelParser::class, UnifiedParser::class], true)) {
             return new UnifiedParser(($parser->symbol_map ?? [])['color'] ?? []);
         }
 

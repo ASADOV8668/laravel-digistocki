@@ -109,6 +109,22 @@ TEXT
         $this->assertSame(Storage::disk('public')->path($gallery->path($model->id, 'مشکی')), $row['default_image_source']);
     }
 
+    public function test_unified_parser_expands_configured_color_emojis_and_inherits_no_code_status(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $colorId = Attribute::query()->where('slug', 'color')->value('id');
+        ListingImportTerm::create(['emoji' => '🪷', 'meaning' => 'رنگ', 'attribute_id' => $colorId, 'attribute_value' => 'آبی']);
+        ListingImportTerm::create(['emoji' => '🪻', 'meaning' => 'رنگ', 'attribute_id' => $colorId, 'attribute_value' => 'سفید']);
+        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail());
+
+        $rows = $parser->parse("بدون کد\n📱15Promax 256g ZAA (🪷🪻)\n💰258/000m")['items'];
+
+        $this->assertCount(2, $rows);
+        $this->assertSame(['آبی', 'سفید'], array_column($rows, 'color'));
+        $this->assertSame([false, false], array_column($rows, 'registered'));
+        $this->assertSame(['رجیستر نشده', 'رجیستر نشده'], array_map(fn (array $row): mixed => $row['attributes'][Attribute::query()->where('slug', 'registration_status')->value('id')] ?? null, $rows));
+    }
+
     public function test_admin_can_assign_an_import_parser_to_a_user_and_parser_menu_shows_sample(): void
     {
         $this->seed(CatalogSeeder::class);
