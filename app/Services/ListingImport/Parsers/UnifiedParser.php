@@ -224,7 +224,7 @@ class UnifiedParser extends AbstractListingImportParser
                 }
                 $items[] = $this->row(implode("\n", $rowLines), $modelText, $color, $price, $battery, [
                     'part_number' => strtoupper($match['part']),
-                    'registered' => RegistrationStatus::registered($registrationStatus),
+                    'registered' => $this->registeredValue($registrationStatus),
                     'registration_status' => $registrationStatus,
                 ]);
             }
@@ -286,7 +286,7 @@ class UnifiedParser extends AbstractListingImportParser
             $note = trim(preg_replace('/(?:💵|💰|قیمت|\bprice\b)\s*[:=：-]?\s*[\d.,٬،\/]+/iu', '', $withoutBattery) ?? $withoutBattery);
             $note = trim(str_replace(['✅', '🚫', '🔋'], '', $note));
             $items[] = $this->row($line, $modelText, $this->color($withoutBattery), $price, $battery, [
-                'registered' => RegistrationStatus::registered($registrationStatus),
+                'registered' => $this->registeredValue($registrationStatus),
                 'registration_status' => $registrationStatus,
                 'description' => $note,
             ]);
@@ -381,7 +381,7 @@ class UnifiedParser extends AbstractListingImportParser
             foreach ($colors as $color) {
                 $items[] = $this->row(implode("\n", $rawLines), $modelText, $color, $price, $this->battery($details), [
                     'part_number' => $partNumber,
-                    'registered' => RegistrationStatus::registered($registrationStatus),
+                    'registered' => $this->registeredValue($registrationStatus),
                     'registration_status' => $registrationStatus,
                     'cycle' => $cycle,
                     'description' => trim(str_replace(['رجیستر ✅', '✅'], '', $details)),
@@ -395,18 +395,53 @@ class UnifiedParser extends AbstractListingImportParser
     private function registrationStatus(string $line): ?string
     {
         $text = str_replace("\u{200C}", ' ', $line);
+        if (preg_match('/رجیستر\h+شرکتی/u', $text)) {
+            return $this->configuredRegistrationOption(['رجیستر شرکتی'], 'رجیستر شرکتی');
+        }
+        if (preg_match('/مصوبه/u', $text)) {
+            return $this->configuredRegistrationOption(['مصوبه'], 'مصوبه');
+        }
         $detected = RegistrationStatus::detect($text);
         if ($detected !== RegistrationStatus::UNKNOWN) {
-            return $detected;
+            return match ($detected) {
+                RegistrationStatus::UNREGISTERED => $this->configuredRegistrationOption(['بدون رجیستر', 'رجیستر نشده', 'رجیستر ندارد'], $detected),
+                RegistrationStatus::REGISTERED => $this->configuredRegistrationOption(['رجیستر شده', RegistrationStatus::REGISTERED], $detected),
+                default => $detected,
+            };
         }
         if (preg_match('/(?:بدون|فاقد)\h*کد/u', $text)) {
-            return RegistrationStatus::UNREGISTERED;
+            return $this->configuredRegistrationOption(['بدون رجیستر', 'رجیستر نشده', 'رجیستر ندارد'], RegistrationStatus::UNREGISTERED);
         }
         if (preg_match('/ب\h*ا\h*کد|(?:^|[^\p{L}\p{N}])رجیستر(?:ی)?(?:$|[^\p{L}\p{N}])/u', $text)) {
-            return RegistrationStatus::REGISTERED;
+            return $this->configuredRegistrationOption(['رجیستر شده', RegistrationStatus::REGISTERED], RegistrationStatus::REGISTERED);
         }
 
         return null;
+    }
+
+    private function configuredRegistrationOption(array $preferred, string $fallback): string
+    {
+        $options = Attribute::query()->where('slug', 'registration_status')->value('options') ?? [];
+        if (is_string($options)) {
+            $options = json_decode($options, true) ?: [];
+        }
+
+        foreach ($preferred as $candidate) {
+            if (in_array($candidate, $options, true)) {
+                return $candidate;
+            }
+        }
+
+        return $fallback;
+    }
+
+    private function registeredValue(?string $status): ?bool
+    {
+        return match ($status) {
+            'رجیستر شده', 'رجیستر شرکتی', RegistrationStatus::OWNER, RegistrationStatus::OTHER => true,
+            'بدون رجیستر', 'رجیستر نشده', 'رجیستر ندارد' => false,
+            default => RegistrationStatus::registered($status),
+        };
     }
 
     private function isRegistrationHeading(string $line): bool
@@ -556,7 +591,7 @@ class UnifiedParser extends AbstractListingImportParser
             'storage' => $storage,
             'registered' => array_key_exists('registered', $record)
                 ? $record['registered']
-                : RegistrationStatus::registered($registration),
+                : $this->registeredValue($registration),
             'registration_status' => $registration,
             'part_number' => $part,
             'activation_status' => $activation,

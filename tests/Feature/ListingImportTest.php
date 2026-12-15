@@ -113,6 +113,9 @@ TEXT
     {
         $this->seed(CatalogSeeder::class);
         $colorId = Attribute::query()->where('slug', 'color')->value('id');
+        Attribute::query()->where('slug', 'registration_status')->update([
+            'options' => ['رجیستر شده', 'رجیستر شرکتی', 'بدون رجیستر', 'مصوبه'],
+        ]);
         ListingImportTerm::create(['emoji' => '🪷', 'meaning' => 'رنگ', 'attribute_id' => $colorId, 'attribute_value' => 'آبی']);
         ListingImportTerm::create(['emoji' => '🪻', 'meaning' => 'رنگ', 'attribute_id' => $colorId, 'attribute_value' => 'سفید']);
         $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail());
@@ -122,7 +125,19 @@ TEXT
         $this->assertCount(2, $rows);
         $this->assertSame(['آبی', 'سفید'], array_column($rows, 'color'));
         $this->assertSame([false, false], array_column($rows, 'registered'));
-        $this->assertSame(['رجیستر نشده', 'رجیستر نشده'], array_map(fn (array $row): mixed => $row['attributes'][Attribute::query()->where('slug', 'registration_status')->value('id')] ?? null, $rows));
+        $this->assertSame(['بدون رجیستر', 'بدون رجیستر'], array_map(fn (array $row): mixed => $row['attributes'][Attribute::query()->where('slug', 'registration_status')->value('id')] ?? null, $rows));
+
+        $statusId = Attribute::query()->where('slug', 'registration_status')->value('id');
+        foreach ([
+            'رجیستر شده' => true,
+            'رجیستر شرکتی' => true,
+            'بدون رجیستر' => false,
+            'مصوبه' => null,
+        ] as $status => $registered) {
+            $row = $parser->parse("{$status}\n15 Pro 256g ZAA\n💰225/000m")['items'][0];
+            $this->assertSame($status, $row['attributes'][$statusId] ?? null);
+            $this->assertSame($registered, $row['registered']);
+        }
     }
 
     public function test_admin_can_assign_an_import_parser_to_a_user_and_parser_menu_shows_sample(): void
