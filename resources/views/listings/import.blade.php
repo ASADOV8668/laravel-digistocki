@@ -23,10 +23,10 @@
             <x-flowbite-alert type="danger">{{ $errors->first() }}</x-flowbite-alert>
         @endif
         @if ($adminImport)
-            <form method="GET" action="{{ route('admin.listing-imports.test.create') }}" class="flex flex-wrap items-end gap-3 rounded-lg bg-white p-5 shadow-sm">
-                <div>
+            <form method="GET" action="{{ route('admin.listing-imports.test.create') }}" class="flex min-w-0 flex-col items-stretch gap-3 rounded-lg bg-white p-4 shadow-sm sm:flex-row sm:items-end sm:p-5">
+                <div class="min-w-0 w-full flex-1">
                     <label for="import-seller" class="mb-2 block text-sm font-bold">فروشنده</label>
-                    <select id="import-seller" name="seller" required class="rounded-lg border-slate-200 text-sm">
+                    <select id="import-seller" name="seller" required class="block w-full max-w-full min-w-0 rounded-lg border-slate-200 text-sm">
                         <option value="">انتخاب فروشنده</option>
                         @foreach ($sellers as $option)
                             <option value="{{ $option->id }}" @selected($seller?->id === $option->id)>
@@ -35,7 +35,7 @@
                         @endforeach
                     </select>
                 </div>
-                <button class="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white">انتخاب فروشنده</button>
+                <button class="w-full shrink-0 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white sm:w-auto">انتخاب فروشنده</button>
             </form>
             @if ($restriction && ! $errors->has('seller'))
                 <x-flowbite-alert type="danger">{{ $restriction }}</x-flowbite-alert>
