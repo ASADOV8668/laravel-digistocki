@@ -81,10 +81,28 @@
                         <input type="hidden" name="media_ids[{{ $index }}]" :value="rows[{{ $index }}].media_id || ''">
                         @php
                             $rowErrors = collect($errors->get("rows.$index.*"))->flatten()->merge($errors->get("uploads.$index"))->unique();
+                            $detectedIssues = collect($row['issues'] ?? [])->filter()->values();
+                            $issueFields = $detectedIssues->map(function (string $issue): string {
+                                return match (true) {
+                                    str_contains($issue, 'مدل') => 'مدل',
+                                    str_contains($issue, 'رنگ') || str_contains($issue, 'ایموجی') => 'رنگ',
+                                    str_contains($issue, 'قیمت') => 'قیمت',
+                                    str_contains($issue, 'حافظه') => 'حافظه',
+                                    str_contains($issue, 'تصویر') => 'تصویر',
+                                    str_contains($issue, 'رجیستر') => 'وضعیت رجیستری',
+                                    default => 'اطلاعات محصول',
+                                };
+                            })->unique()->values();
                         @endphp
-                        @if ($rowErrors->isNotEmpty())
+                        @if ($detectedIssues->isNotEmpty() || $rowErrors->isNotEmpty())
                             <div role="alert" class="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                                 <p class="font-bold">ردیف {{ \App\Support\PersianNumber::digits($index + 1) }} · {{ $row['model_name'] }}</p>
+                                @if ($issueFields->isNotEmpty())
+                                    <p class="mt-1 font-bold">فیلدهای نیازمند اصلاح: {{ $issueFields->implode('، ') }}</p>
+                                @endif
+                                @foreach ($detectedIssues as $detectedIssue)
+                                    <p class="mt-1">{{ $detectedIssue }}</p>
+                                @endforeach
                                 @foreach ($rowErrors as $rowError)
                                     <p class="mt-1">{{ $rowError }}</p>
                                 @endforeach
