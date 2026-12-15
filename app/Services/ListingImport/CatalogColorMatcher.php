@@ -23,7 +23,7 @@ final class CatalogColorMatcher
         'زرد' => ['زرد', 'yellow'],
         'نارنجی' => ['نارنجی', 'orange', 'coral'],
         'خاکستری' => ['خاکستری', 'gray', 'grey', 'graphite'],
-        'Graphite' => ['graphite', 'گرافیت', 'گرافیتی'],
+        'Graphite' => ['graphite', 'گرافیت', 'گرافیتی', 'black', 'مشکی', 'سیاه'],
         'نقره‌ای' => ['نقره ای', 'silver'],
         'طلایی' => ['طلایی', 'gold'],
         'قهوه‌ای' => ['قهوه ای', 'brown'],
@@ -42,6 +42,10 @@ final class CatalogColorMatcher
         if ($configured !== null) {
             $raw = $configured;
             $detected = null;
+        }
+
+        if ($detected !== null && in_array($detected, $options, true)) {
+            return $detected;
         }
 
         $text = $this->normalize($raw);

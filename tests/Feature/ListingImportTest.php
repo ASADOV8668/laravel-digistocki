@@ -45,6 +45,7 @@ class ListingImportTest extends TestCase
         $registeredId = Attribute::where('slug', 'registered')->value('id');
         $registrationStatusId = Attribute::where('slug', 'registration_status')->value('id');
         $storageId = Attribute::where('slug', 'storage')->value('id');
+        $colorId = Attribute::where('slug', 'color')->value('id');
 
         $rows = $parser->parse(<<<'TEXT'
 ایفون استوک (((بدون کد )))
@@ -72,7 +73,8 @@ TEXT
 
         $this->assertCount(10, $rows);
         $this->assertSame(4, collect($rows)->where('model_name', 'iPhone 15 Pro Max')->where('part_number', 'ZAA')->count());
-        $this->assertSame(['سفید', 'Graphite', 'آبی', 'خاکستری'], collect($rows)->take(4)->pluck('color')->all());
+        $this->assertSame(['سفید', 'مشکی', 'آبی', 'خاکستری'], collect($rows)->take(4)->pluck('color')->all());
+        $this->assertSame(['سفید', 'مشکی', 'آبی', 'خاکستری'], collect($rows)->take(4)->map(fn (array $row): mixed => $row['attributes'][$colorId] ?? null)->all());
         $this->assertSame([258000000, 258000000, 258000000, 258000000], collect($rows)->take(4)->pluck('price')->all());
         $this->assertSame([88, 88, 88, 88], collect($rows)->take(4)->map(fn (array $row): ?int => $row['attributes'][Attribute::where('slug', 'battery_health')->value('id')] ?? null)->all());
         $this->assertSame([256, 256, 256, 256], collect($rows)->take(4)->map(fn (array $row): mixed => $row['attributes'][$storageId] ?? null)->all());
@@ -82,6 +84,29 @@ TEXT
 
         $rows = $parser->parse("بدون کد\n15 Pro 256g ZAA 🤍\n💰225/000m\n\nباکد\n16 128g CH 🖤\n💰195/000m")['items'];
         $this->assertSame([false, true], array_column($rows, 'registered'));
+    }
+
+    public function test_active_unified_import_preview_uses_catalog_color_for_sample_image(): void
+    {
+        Storage::fake('public');
+        $this->seed(CatalogSeeder::class);
+        $user = User::factory()->create(['can_post_listings' => true]);
+        SellerStore::create(['user_id' => $user->id, 'slug' => 'import-black-image-'.$user->id, 'name' => 'فروشگاه رنگ', 'is_active' => true, 'approval_status' => 'approved']);
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
+        $user->forceFill(['listing_import_parser_id' => $parser->id])->save();
+        $model = \App\Models\PhoneModel::query()->where('name_en', 'iPhone 15 Pro Max')->firstOrFail();
+        $gallery = app(DefaultListingImage::class);
+        Storage::disk('public')->put($gallery->path($model->id, 'مشکی'), 'catalog-image');
+
+        $response = $this->actingAs($user)->post(route('listings.import.preview'), [
+            'text' => "ایفون استوک (((بدون کد)))\n📱15Promax 256g ZAA (🖤)\n💰258/000m\nBATTERY 🔋: 88%",
+            'listing_date' => '2026-11-18',
+        ])->assertOk();
+
+        $row = $response->viewData('rows')[0];
+        $colorId = Attribute::query()->where('slug', 'color')->value('id');
+        $this->assertSame('مشکی', $row['attributes'][$colorId]);
+        $this->assertSame(Storage::disk('public')->path($gallery->path($model->id, 'مشکی')), $row['default_image_source']);
     }
 
     public function test_admin_can_assign_an_import_parser_to_a_user_and_parser_menu_shows_sample(): void
@@ -150,7 +175,7 @@ TEXT
         $this->assertSame(array_fill(0, 5, 'iPhone 18 Pro'), array_column($rows, 'model_name'));
         $this->assertSame([1024, 512, 512, 512, 512], array_map(fn ($row) => $row['attributes'][$storage], $rows));
         $this->assertSame(array_fill(0, 5, 'ZAA'), array_column($rows, 'part_number'));
-        $this->assertSame(['قرمز', 'آبی', 'قرمز', 'Graphite', 'قرمز'], array_column($rows, 'color'));
+        $this->assertSame(['قرمز', 'آبی', 'قرمز', 'مشکی', 'قرمز'], array_column($rows, 'color'));
         $this->assertSame(['NotACT', 'NotACT', 'NotACT', 'NotACT', 'Active'], array_column($rows, 'activation_status'));
         $this->assertSame([632000000, 481500000, 481000000, 475500000, 469000000], array_column($rows, 'price'));
 
