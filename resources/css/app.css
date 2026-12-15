@@ -125,6 +125,9 @@
     .mobile-shell :where(input[type='text'], input[type='search'], input[type='tel'], input[type='email'], input[type='password'], input[type='number'], textarea) { @apply block w-full rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-sm text-neutral shadow-sm transition placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800; }
     .public-select { @apply block w-full rounded-lg border border-slate-200 bg-slate-50 text-sm text-neutral shadow-sm transition focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:disabled:bg-slate-800; }
     .public-bottom-navigation::before { content: ''; position: absolute; inset: 1px 12% auto; height: 1px; border-radius: 9999px; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .9), transparent); pointer-events: none; }
+    .public-bottom-navigation a { -webkit-tap-highlight-color: transparent; }
+    .public-bottom-navigation a:focus,
+    .public-bottom-navigation a:focus-visible { outline: none !important; box-shadow: none !important; }
     .public-bottom-navigation > div > a { min-width: 0; min-height: 44px; max-width: 100%; overflow: hidden; }
     .public-bottom-navigation > div > a[aria-current='page'] { position: relative; background-color: transparent !important; color: #eb073f !important; }
     .public-bottom-navigation > div > a[aria-current='page']::after { content: none; }

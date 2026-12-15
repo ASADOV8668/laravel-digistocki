@@ -5,14 +5,14 @@
 @php($unreadChatLabel = \App\Support\PersianNumber::digits($unreadChats > 99 ? '+99' : $unreadChats))
     <div class="mx-auto grid h-full min-w-0 max-w-lg grid-cols-5 font-medium">
         <a href="{{ route('home') }}" @class([
-            'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition focus:outline-none focus:ring-4 focus:ring-primary/20',
+            'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition',
             'text-primary' => request()->routeIs('home'),
                 'text-neutral hover:text-primary dark:text-slate-100' => !request()->routeIs('home'),
         ])
             @if (request()->routeIs('home')) aria-current="page" @endif><x-heroicon-o-home
                 class="mb-1 h-6 w-6 group-hover:text-primary" /><span class="public-bottom-navigation-label">خانه</span></a>
         <a href="{{ auth()->check() ? route('favorites.index') : route('login') }}" @class([
-            'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition focus:outline-none focus:ring-4 focus:ring-primary/20',
+            'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition',
             'text-primary' => request()->routeIs('favorites.index'),
                 'text-neutral hover:text-primary dark:text-slate-100' => !request()->routeIs('favorites.index'),
         ])
@@ -26,7 +26,7 @@
                         class="h-6 w-6" /></span><span class="public-bottom-navigation-label">ثبت آگهی</span></a>
         @endif
         <a href="{{ route('storefront.index') }}" @class([
-            'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition focus:outline-none focus:ring-4 focus:ring-primary/20',
+            'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition',
             'text-primary' => request()->routeIs('storefront.index'),
                 'text-neutral hover:text-primary dark:text-slate-100' => !request()->routeIs(
                 'storefront.index'),
@@ -34,7 +34,7 @@
             @if (request()->routeIs('storefront.index')) aria-current="page" @endif><x-heroicon-o-building-storefront
                 class="mb-1 h-6 w-6 group-hover:text-primary" /><span class="public-bottom-navigation-label">فروشگاه‌ها</span></a>
         <a href="{{ auth()->check() ? route('chats.index') : route('login') }}" @class([
-            'group relative inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition focus:outline-none focus:ring-4 focus:ring-primary/20',
+            'group relative inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition',
             'text-primary' => request()->routeIs('chats.*'),
             'text-neutral hover:text-primary dark:text-slate-100' => !request()->routeIs('chats.*'),
         ]) @if (request()->routeIs('chats.*')) aria-current="page" @endif>
@@ -49,7 +49,7 @@
         </a>
         @if (! $canPostListings)
             <a href="{{ auth()->check() ? route('profile.edit') : route('login') }}" @class([
-                'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition focus:outline-none focus:ring-4 focus:ring-primary/20',
+                'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition',
                 'text-primary' => request()->routeIs('profile.*'),
                     'text-neutral hover:text-primary dark:text-slate-100' => !request()->routeIs('profile.*'),
             ])
