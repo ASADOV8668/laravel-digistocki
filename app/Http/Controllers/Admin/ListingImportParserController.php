@@ -15,7 +15,10 @@ class ListingImportParserController extends Controller
 {
     public function index(Request $request)
     {
-        $parsers = ListingImportParser::query()->orderBy('title')->get();
+        $parsers = ListingImportParser::query()
+            ->where('is_active', true)
+            ->orderBy('title')
+            ->get();
         $selected = $request->filled('parser')
             ? $parsers->firstWhere('key', $request->string('parser')->toString())
             : $parsers->first();

@@ -2,6 +2,8 @@
 
 namespace App\Services\ListingImport\Parsers;
 
+use App\Models\Attribute;
+use App\Models\ListingImportTerm;
 use App\Services\ListingImport\AbstractListingImportParser;
 use App\Support\PersianDigits;
 use App\Support\RegistrationStatus;
@@ -9,6 +11,8 @@ use App\Support\RegistrationStatus;
 class UnifiedParser extends AbstractListingImportParser
 {
     private const EMOJI = '(?:(?=[\p{Extended_Pictographic}\p{Regional_Indicator}]|[0-9#*]\x{FE0F}?\x{20E3})\X)';
+
+    private const SYMBOL_PRICE_LINE = '/^[^\pL\pN\s]+\h*\d/u';
 
     private const MODEL = '/^(?:'.self::EMOJI.'|\s)*(?<model>(?:apple\s+)?(?:(?:iphone|آیفون|ایفون)\s*)?(?:\d{1,2}(?!\d|[.,\/%٪])(?=\s|$|pro|plus|mini|normal|max)|xs(?:\s*max)?\b|xr\b|se\b|duo\b).*|(?:galaxy|samsung|xiaomi|redmi|poco)\b.*)/iu';
 
@@ -20,7 +24,13 @@ class UnifiedParser extends AbstractListingImportParser
 
     private const PART = '/\b(ZAA|ZA|CHA|CH|LLA|LL|JPA|JAP|JP|AE|AH|HN|B|KH|TA|TH|VN)\b/i';
 
+    private const ATKALA_PRODUCT = '/^(?<prefix>[^\pL\pN]+)?(?:iphone\s*)?(?<model>(?:\d{1,2}|xs|max|se).*?)\s+(?<storage>\d{2,4}\s*(?:gb?|tb))\s+(?<part>[a-z]{2,4})\b(?:\s*(?<battery>\d{1,3})\s*(?:bt|%)?)?/iu';
+
+    private const BAMATEL_PRODUCT = '/^(?<prefix>[^\pL\pN]+)?(?<model>(?:iphone\s*)?(?:\d{1,2}(?!\d)|xs(?:\s*max)?|xr|se)\b.*)$/iu';
+
     public function __construct(private readonly array $colorSymbols = []) {}
+
+    private ?array $knownColorSymbols = null;
 
     public static function supportsGroupedPrices(string $text): bool
     {
@@ -36,7 +46,7 @@ class UnifiedParser extends AbstractListingImportParser
                 $priceLines = 0;
             } elseif ($hasModel) {
                 if (preg_match(self::CAPACITY_HEADING, $line)
-                    || (preg_match('/^'.self::EMOJI.'\h*\d/u', $line) && preg_match(self::PRICE, $line) && ++$priceLines > 1)) {
+                    || (preg_match(self::SYMBOL_PRICE_LINE, $line) && preg_match(self::PRICE, $line) && ++$priceLines > 1)) {
                     return true;
                 }
             }
@@ -47,20 +57,38 @@ class UnifiedParser extends AbstractListingImportParser
 
     public function parse(string $text, ?string $defaultDate = null): array
     {
+        $lines = $this->lines($this->clean($text));
+
+        if (! self::supportsGroupedPrices($text)) {
+            if ($this->isAtKalaInventory($lines)) {
+                return $this->parseAtKalaInventory($lines, $text, $defaultDate);
+            }
+            if ($this->isFratelInventory($lines)) {
+                return $this->parseFratelInventory($lines, $text, $defaultDate);
+            }
+            if ($this->isBamaTelInventory($lines)) {
+                return $this->parseBamaTelInventory($lines, $text, $defaultDate);
+            }
+        }
+
         $items = [];
         $header = null;
         $headerActivation = null;
         $record = null;
         $priceBlock = null;
+        $inheritedRegistrationStatus = null;
 
-        foreach ($this->lines($this->clean($text)) as $line) {
+        foreach ($lines as $line) {
+            if ($this->isRegistrationHeading($line) && ($status = $this->registrationStatus($line)) !== null) {
+                $inheritedRegistrationStatus = $status;
+            }
             if (str_contains($line, '|') && preg_match(self::MODEL, $line, $model) && $this->linePrice($line) === null) {
                 if (($record['price'] ?? null) !== null) {
                     $this->appendRecord($items, $record);
                 }
                 $record = $header = null;
                 $headerActivation = null;
-                $priceBlock = $this->priceBlock($model['model'], $line);
+                $priceBlock = $this->priceBlock($model['model'], $line, $inheritedRegistrationStatus);
 
                 continue;
             }
@@ -68,7 +96,7 @@ class UnifiedParser extends AbstractListingImportParser
                 if (($record['price'] ?? null) !== null) {
                     $this->appendRecord($items, $record);
                 }
-                $priceBlock = $this->priceBlock($header, $header);
+                $priceBlock = $this->priceBlock($header, $header, $inheritedRegistrationStatus);
                 $priceBlock['activation'] ??= $headerActivation;
                 $record = $header = $headerActivation = null;
             }
@@ -106,18 +134,359 @@ class UnifiedParser extends AbstractListingImportParser
                 if ($heading) {
                     continue;
                 }
-                $record = ['model' => $model['model'], 'lines' => [$line], 'price' => $price];
+                $record = ['model' => $model['model'], 'lines' => [$line], 'price' => $price, 'registration_status' => $inheritedRegistrationStatus];
             } elseif ($record !== null) {
                 $record['lines'][] = $line;
                 $record['price'] ??= $price;
             } elseif ($header !== null && $price !== null) {
-                $record = ['model' => $header, 'lines' => [$line], 'price' => $price, 'activation' => $headerActivation];
+                $record = ['model' => $header, 'lines' => [$line], 'price' => $price, 'activation' => $headerActivation, 'registration_status' => $inheritedRegistrationStatus];
             }
         }
 
         $this->appendRecord($items, $record);
 
         return $this->result($items, $text, $defaultDate);
+    }
+
+    private function isAtKalaInventory(array $lines): bool
+    {
+        foreach ($lines as $index => $line) {
+            if (! preg_match(self::ATKALA_PRODUCT, $line)) {
+                continue;
+            }
+            for ($next = $index + 1; $next < count($lines); $next++) {
+                if (preg_match(self::ATKALA_PRODUCT, $lines[$next])) {
+                    break;
+                }
+                if ($this->linePrice($lines[$next]) !== null) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function parseAtKalaInventory(array $lines, string $text, ?string $defaultDate): array
+    {
+        $items = [];
+        $inheritedRegistrationStatus = null;
+
+        for ($i = 0; $i < count($lines); $i++) {
+            $line = $lines[$i];
+            $lineRegistrationStatus = $this->registrationStatus($line);
+            if ($this->isRegistrationHeading($line) && $lineRegistrationStatus !== null) {
+                $inheritedRegistrationStatus = $lineRegistrationStatus;
+            } elseif ($lineRegistrationStatus !== null) {
+                $inheritedRegistrationStatus = $lineRegistrationStatus;
+            }
+            if (! preg_match(self::ATKALA_PRODUCT, $line, $match)) {
+                continue;
+            }
+
+            $price = null;
+            $battery = filled($match['battery'] ?? null) ? (int) $match['battery'] : null;
+            $rawLines = [$line];
+            for ($j = $i + 1; $j < count($lines); $j++) {
+                if (preg_match(self::ATKALA_PRODUCT, $lines[$j])) {
+                    break;
+                }
+                if ($this->registrationStatus($lines[$j]) !== null) {
+                    break;
+                }
+                if (($linePrice = $this->linePrice($lines[$j])) !== null) {
+                    $price = $linePrice;
+                    $rawLines[] = $lines[$j];
+                }
+                if (($lineBattery = $this->battery($lines[$j])) !== null) {
+                    $battery = $lineBattery;
+                    $rawLines[] = $lines[$j];
+                }
+            }
+
+            $registrationStatus = $lineRegistrationStatus ?? $inheritedRegistrationStatus;
+            $modelText = 'iphone '.$match['model'].' '.$match['storage'].' '.$match['part'];
+            $colorSymbols = $this->colorSymbolsInLine($line);
+            $colors = $colorSymbols === []
+                ? [$this->color($line) ?? $this->color($match['prefix'] ?? '')]
+                : array_map(fn (string $symbol): ?string => $this->colorFromSymbol($symbol), $colorSymbols);
+
+            foreach ($colors as $colorIndex => $color) {
+                $rowLines = $rawLines;
+                if ($colorSymbols !== []) {
+                    $singleColorLine = $line;
+                    foreach ($colorSymbols as $symbol) {
+                        if ($symbol !== $colorSymbols[$colorIndex]) {
+                            $singleColorLine = str_replace($symbol, '', $singleColorLine);
+                        }
+                    }
+                    $rowLines[0] = $singleColorLine;
+                }
+                $items[] = $this->row(implode("\n", $rowLines), $modelText, $color, $price, $battery, [
+                    'part_number' => strtoupper($match['part']),
+                    'registered' => $this->registeredValue($registrationStatus),
+                    'registration_status' => $registrationStatus,
+                ]);
+            }
+        }
+
+        return $this->result($items, $text, $defaultDate);
+    }
+
+    private function isFratelInventory(array $lines): bool
+    {
+        foreach ($lines as $index => $line) {
+            if (! str_contains($line, '‼') || ! preg_match('/^‼️?\s*(.+?)\s*‼️?$/u', $line, $heading)) {
+                continue;
+            }
+            if (! preg_match(self::MODEL, trim($heading[1]))) {
+                continue;
+            }
+            for ($next = $index + 1; $next < count($lines); $next++) {
+                if (str_contains($lines[$next], '‼')) {
+                    break;
+                }
+                if ($this->linePrice($lines[$next]) !== null) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function parseFratelInventory(array $lines, string $text, ?string $defaultDate): array
+    {
+        $items = [];
+        $header = null;
+        $inheritedRegistrationStatus = null;
+
+        foreach ($lines as $line) {
+            if ($this->isRegistrationHeading($line) && ($status = $this->registrationStatus($line)) !== null) {
+                $inheritedRegistrationStatus = $status;
+            }
+            if (str_contains($line, '‼') && preg_match('/^‼️?\s*(.+?)\s*‼️?$/u', $line, $match)) {
+                $header = trim($match[1]);
+                continue;
+            }
+            if (! $header) {
+                continue;
+            }
+
+            $withoutBattery = preg_replace('/🔋\s*\d{1,3}%/u', '', $line) ?? $line;
+            $price = $this->linePrice($withoutBattery);
+            if ($price === null) {
+                continue;
+            }
+
+            $battery = $this->battery($line);
+            $modelText = preg_match('/\b(?:s\d|a\d|redmi|poco|galaxy)\b/i', $header) ? $header : 'iphone '.$header;
+            $lineRegistrationStatus = $this->registrationStatus($line);
+            $registrationStatus = $lineRegistrationStatus ?? $inheritedRegistrationStatus;
+            $note = trim(preg_replace('/(?:💵|💰|قیمت|\bprice\b)\s*[:=：-]?\s*[\d.,٬،\/]+/iu', '', $withoutBattery) ?? $withoutBattery);
+            $note = trim(str_replace(['✅', '🚫', '🔋'], '', $note));
+            $items[] = $this->row($line, $modelText, $this->color($withoutBattery), $price, $battery, [
+                'registered' => $this->registeredValue($registrationStatus),
+                'registration_status' => $registrationStatus,
+                'description' => $note,
+            ]);
+        }
+
+        return $this->result($items, $text, $defaultDate);
+    }
+
+    private function isBamaTelInventory(array $lines): bool
+    {
+        for ($index = 0; $index < count($lines); $index++) {
+            if (! preg_match(self::BAMATEL_PRODUCT, $lines[$index])) {
+                continue;
+            }
+            $details = [];
+            for ($next = $index + 1; $next < min($index + 5, count($lines)); $next++) {
+                if (preg_match(self::BAMATEL_PRODUCT, $lines[$next])) {
+                    break;
+                }
+                if ($this->linePrice($lines[$next]) !== null) {
+                    $detailText = implode(' ', $details);
+                    if (preg_match('/\bcycle\b|\b(?:ZAA|ZA|CHA|CH|LLA|LL|JPA|JAP|JP|AE|AH|HN|KH|TA|TH|VN)\b|رجیستر|registered|unregistered/iu', $detailText)) {
+                        return true;
+                    }
+                    break;
+                }
+                $details[] = $lines[$next];
+            }
+        }
+
+        return false;
+    }
+
+    private function parseBamaTelInventory(array $lines, string $text, ?string $defaultDate): array
+    {
+        $items = [];
+        $inheritedRegistrationStatus = null;
+
+        for ($i = 0; $i < count($lines); $i++) {
+            $line = $lines[$i];
+            if ($this->isRegistrationHeading($line) && ($status = $this->registrationStatus($line)) !== null) {
+                $inheritedRegistrationStatus = $status;
+            }
+            if (! preg_match(self::BAMATEL_PRODUCT, $line, $match)) {
+                continue;
+            }
+
+            $rawLines = [$line];
+            $detailLines = [];
+            $price = null;
+            $priceIndex = null;
+            for ($j = $i + 1; $j < min($i + 5, count($lines)); $j++) {
+                if (preg_match(self::BAMATEL_PRODUCT, $lines[$j])) {
+                    break;
+                }
+                if (($linePrice = $this->linePrice($lines[$j])) !== null) {
+                    $price = $linePrice;
+                    $priceIndex = $j;
+                    $rawLines[] = $lines[$j];
+                    break;
+                }
+                $detailLines[] = $lines[$j];
+                $rawLines[] = $lines[$j];
+            }
+            if ($price === null) {
+                continue;
+            }
+
+            if (isset($lines[$priceIndex + 1]) && $this->registrationStatus($lines[$priceIndex + 1]) !== null) {
+                $detailLines[] = $lines[++$priceIndex];
+                $rawLines[] = $lines[$priceIndex];
+                $i = $priceIndex;
+            } else {
+                $i = $priceIndex;
+            }
+
+            $details = implode(' ', $detailLines);
+            $modelText = preg_match('/\b(?:s\d|a\d|redmi|poco|galaxy|watch|airpods|ps5|vertu)\b/i', $match['model'])
+                ? $match['model'].' '.$details
+                : 'iphone '.$match['model'].' '.$details;
+            $lineRegistrationStatus = $this->registrationStatus($details);
+            $registrationStatus = $lineRegistrationStatus ?? $inheritedRegistrationStatus;
+            $partNumber = preg_match(self::PART, $details, $part) ? strtoupper($part[1]) : null;
+            $cycle = preg_match('/cycle\s*:?\s*(\d+)/i', $details, $cycleMatch) ? (int) $cycleMatch[1] : null;
+            $colors = $this->colorSymbolsInLine($details);
+            if ($colors === []) {
+                $colors = [$this->color($details) ?? $this->color($match['prefix'] ?? '')];
+            } else {
+                $colors = array_map(fn (string $symbol): ?string => $this->colorFromSymbol($symbol), $colors);
+            }
+
+            foreach ($colors as $color) {
+                $items[] = $this->row(implode("\n", $rawLines), $modelText, $color, $price, $this->battery($details), [
+                    'part_number' => $partNumber,
+                    'registered' => $this->registeredValue($registrationStatus),
+                    'registration_status' => $registrationStatus,
+                    'cycle' => $cycle,
+                    'description' => trim(str_replace(['رجیستر ✅', '✅'], '', $details)),
+                ]);
+            }
+        }
+
+        return $this->result($items, $text, $defaultDate);
+    }
+
+    private function registrationStatus(string $line): ?string
+    {
+        $text = str_replace("\u{200C}", ' ', $line);
+        if (preg_match('/رجیستر\h+شرکتی/u', $text)) {
+            return $this->configuredRegistrationOption(['رجیستر شرکتی'], 'رجیستر شرکتی');
+        }
+        if (preg_match('/مصوبه/u', $text)) {
+            return $this->configuredRegistrationOption(['مصوبه'], 'مصوبه');
+        }
+        $detected = RegistrationStatus::detect($text);
+        if ($detected !== RegistrationStatus::UNKNOWN) {
+            return match ($detected) {
+                RegistrationStatus::UNREGISTERED => $this->configuredRegistrationOption(['بدون رجیستر', 'رجیستر نشده', 'رجیستر ندارد'], $detected),
+                RegistrationStatus::REGISTERED => $this->configuredRegistrationOption(['رجیستر شده', RegistrationStatus::REGISTERED], $detected),
+                default => $detected,
+            };
+        }
+        if (preg_match('/(?:بدون|فاقد)\h*کد/u', $text)) {
+            return $this->configuredRegistrationOption(['بدون رجیستر', 'رجیستر نشده', 'رجیستر ندارد'], RegistrationStatus::UNREGISTERED);
+        }
+        if (preg_match('/ب\h*ا\h*کد|(?:^|[^\p{L}\p{N}])رجیستر(?:ی)?(?:$|[^\p{L}\p{N}])/u', $text)) {
+            return $this->configuredRegistrationOption(['رجیستر شده', RegistrationStatus::REGISTERED], RegistrationStatus::REGISTERED);
+        }
+
+        return null;
+    }
+
+    private function configuredRegistrationOption(array $preferred, string $fallback): string
+    {
+        $options = Attribute::query()->where('slug', 'registration_status')->value('options') ?? [];
+        if (is_string($options)) {
+            $options = json_decode($options, true) ?: [];
+        }
+
+        foreach ($preferred as $candidate) {
+            if (in_array($candidate, $options, true)) {
+                return $candidate;
+            }
+        }
+
+        return $fallback;
+    }
+
+    private function registeredValue(?string $status): ?bool
+    {
+        return match ($status) {
+            'رجیستر شده', 'رجیستر شرکتی', RegistrationStatus::OWNER, RegistrationStatus::OTHER => true,
+            'بدون رجیستر', 'رجیستر نشده', 'رجیستر ندارد' => false,
+            default => RegistrationStatus::registered($status),
+        };
+    }
+
+    private function isRegistrationHeading(string $line): bool
+    {
+        return $this->registrationStatus($line) !== null
+            && $this->linePrice($line) === null
+            && $this->battery($line) === null
+            && ! preg_match(self::MODEL, $line)
+            && ! preg_match(self::ATKALA_PRODUCT, $line);
+    }
+
+    private function colorSymbolsInLine(string $line): array
+    {
+        if ($this->knownColorSymbols === null) {
+            $colorId = Attribute::query()->where('slug', 'color')->value('id');
+            $termSymbols = ListingImportTerm::query()
+                ->whereNotNull('emoji')
+                ->where(function ($query) use ($colorId): void {
+                    $query->whereNotNull('color_candidates');
+                    if ($colorId !== null) {
+                        $query->orWhere('attribute_id', $colorId);
+                    }
+                })
+                ->pluck('emoji')
+                ->all();
+            $this->knownColorSymbols = array_values(array_unique(array_filter(array_merge(
+                array_keys(self::COLORS),
+                array_keys($this->colorSymbols),
+                $termSymbols,
+            ))));
+            usort($this->knownColorSymbols, fn (string $left, string $right): int => mb_strlen($right) <=> mb_strlen($left));
+        }
+
+        if ($this->knownColorSymbols === []) {
+            return [];
+        }
+        $pattern = '~'.implode('|', array_map(fn (string $symbol): string => preg_quote($symbol, '~'), $this->knownColorSymbols)).'~u';
+        preg_match_all($pattern, $line, $matches);
+
+        return array_values(array_unique($matches[0] ?? []));
+    }
+
+    private function colorFromSymbol(string $symbol): ?string
+    {
+        return $this->colorSymbols[$symbol] ?? $this->color($symbol);
     }
 
     private function readPriceBlock(array &$items, array &$block, string $line): bool
@@ -134,7 +503,7 @@ class UnifiedParser extends AbstractListingImportParser
             if (! preg_match(self::PART, $line) && preg_match(self::PART, $block['model'], $previousPart)) {
                 $model .= ' '.$previousPart[1];
             }
-            $next = $this->priceBlock($model.' '.$line, $line);
+            $next = $this->priceBlock($model.' '.$line, $line, $block['registration_status'] ?? null);
             $next['activation'] ??= $block['activation'];
             $block = $next;
 
@@ -148,7 +517,7 @@ class UnifiedParser extends AbstractListingImportParser
         $pairs = [];
         foreach (explode('|', $line) as $segment) {
             $segment = trim($segment);
-            if (! preg_match('/^'.self::EMOJI.'\h*\d/u', $segment) || ($price = $this->linePrice($segment)) === null) {
+            if (! preg_match(self::SYMBOL_PRICE_LINE, $segment) || ($price = $this->linePrice($segment)) === null) {
                 return false;
             }
             $pairs[] = [$segment, $price];
@@ -157,13 +526,14 @@ class UnifiedParser extends AbstractListingImportParser
             $this->appendRecord($items, [
                 'model' => $block['model'], 'lines' => array_filter([$block['heading'], $block['status_line'], $segment]), 'price' => $price,
                 'activation' => $block['activation'], 'color' => $this->color($segment), 'color_source' => $segment,
+                'registration_status' => $block['registration_status'] ?? null,
             ]);
         }
 
         return true;
     }
 
-    private function priceBlock(string $model, string $heading): array
+    private function priceBlock(string $model, string $heading, ?string $registrationStatus = null): array
     {
         $fields = explode('|', $heading);
         $status = trim((string) end($fields));
@@ -173,6 +543,7 @@ class UnifiedParser extends AbstractListingImportParser
             'heading' => $heading,
             'activation' => $this->activationLine($status),
             'status_line' => null,
+            'registration_status' => $registrationStatus,
         ];
     }
 
@@ -203,7 +574,7 @@ class UnifiedParser extends AbstractListingImportParser
         if ($activation === null && preg_match('/\b(not\s+active|not|active)\h*\$/iu', $details, $status)) {
             $activation = mb_strtolower($status[1]) === 'active' ? 'Active' : 'NotACT';
         }
-        $registration = RegistrationStatus::detect($details);
+        $registration = $this->registrationStatus($details) ?? ($record['registration_status'] ?? RegistrationStatus::UNKNOWN);
         $part = preg_match(self::PART, $model.' '.$details, $partNumber)
             ? strtoupper($partNumber[1]) : null;
         $storage = preg_match('/(?<!\d)(\d{1,4})\s*(گیگ(?:ابایت)?|ترابایت)(?![\pL\pN])/u', $model.' '.$details, $capacity)
@@ -218,7 +589,9 @@ class UnifiedParser extends AbstractListingImportParser
         $color = $configuredColor ?? (array_key_exists('color', $record) ? $record['color'] : ($this->color($details) ?? $this->color($model)));
         $items[] = $this->row($raw, $modelText, $color, $record['price'], $this->battery($details), [
             'storage' => $storage,
-            'registered' => RegistrationStatus::registered($registration),
+            'registered' => array_key_exists('registered', $record)
+                ? $record['registered']
+                : $this->registeredValue($registration),
             'registration_status' => $registration,
             'part_number' => $part,
             'activation_status' => $activation,

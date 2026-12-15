@@ -107,24 +107,36 @@ abstract class AbstractListingImportParser implements ListingImportParser
             if ($id = $this->attributeId('color')) {
                 $color = $attributes[$id] ?? $color;
                 $candidates = $this->colorCandidates($termText);
+                if (! isset($this->termAttributes[$model->id])) {
+                    $this->termAttributes[$model->id] = Attribute::query()
+                        ->where('is_active', true)
+                        ->visibleForModel($model->id)
+                        ->with('optionRestrictions')
+                        ->whereKey($id)
+                        ->get()
+                        ->keyBy('id');
+                }
                 $colorAttribute = ($this->termAttributes[$model->id] ?? null)?->get($id);
+                $options = $colorAttribute?->optionsForModel($model->id) ?? [];
                 if ($candidates !== [] && $colorAttribute) {
                     $colorCandidatesMatched = true;
                     $detectedColor = $color;
-                    $options = $colorAttribute->optionsForModel($model->id);
                     $directTermColor = $termValues[$id] ?? null;
                     $directEmojiColor = $directTermColor !== null
                         ? $directTermColor
                         : $this->emojiColor($termText, $options);
                     $color = $directEmojiColor ?? (new ColorCandidateMatcher)->match($termText, $candidates, $options);
                     if ($color === null && in_array($detectedColor, ['Graphite', 'مشکی', 'خاکستری'], true)) {
-                        $color = $detectedColor;
+                        $color = (new CatalogColorMatcher)->match($termText, $detectedColor, $options);
                     }
-                    if ($color === null) {
-                        unset($attributes[$id]);
-                    } else {
-                        $attributes[$id] = $color;
-                    }
+                }
+                if ($color !== null && $colorAttribute) {
+                    $color = (new CatalogColorMatcher)->match($termText, $color, $options);
+                }
+                if ($color === null) {
+                    unset($attributes[$id]);
+                } else {
+                    $attributes[$id] = $color;
                 }
             }
         }
