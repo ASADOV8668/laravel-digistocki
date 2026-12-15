@@ -1,9 +1,9 @@
 <nav id="public-bottom-navigation"
-    class="public-bottom-navigation fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] left-1/2 z-30 h-[4.5rem] w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 rounded-[2rem] border border-white/60 bg-white/[0.12] pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 shadow-[0_12px_35px_rgb(15_23_42/0.16),inset_0_1px_0_rgb(255_255_255/0.75)] backdrop-blur-md backdrop-saturate-150 transition-[height,background-color,box-shadow] duration-300 dark:border-white/15 dark:bg-slate-950/[0.28] dark:shadow-[0_12px_35px_rgb(0_0_0/0.35),inset_0_1px_0_rgb(255_255_255/0.18)]"
+    class="public-bottom-navigation fixed bottom-[max(0.625rem,env(safe-area-inset-bottom))] left-1/2 z-30 h-[4.5rem] w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 overflow-hidden rounded-[2rem] border border-white/60 bg-white/[0.12] pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 shadow-[0_12px_35px_rgb(15_23_42/0.16),inset_0_1px_0_rgb(255_255_255/0.75)] backdrop-blur-md backdrop-saturate-150 transition-[height,background-color,box-shadow] duration-300 dark:border-white/15 dark:bg-slate-950/[0.28] dark:shadow-[0_12px_35px_rgb(0_0_0/0.35),inset_0_1px_0_rgb(255_255_255/0.18)]"
     aria-label="ناوبری پایین">
 @php($canPostListings = auth()->check() && app(\App\Services\ListingRules::class)->canCreate(auth()->user()))
 @php($unreadChatLabel = \App\Support\PersianNumber::digits($unreadChats > 99 ? '+99' : $unreadChats))
-    <div class="mx-auto grid h-full max-w-lg grid-cols-5 font-medium">
+    <div class="mx-auto grid h-full min-w-0 max-w-lg grid-cols-5 font-medium">
         <a href="{{ route('home') }}" @class([
             'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition focus:outline-none focus:ring-4 focus:ring-primary/20',
             'bg-primary-50 text-primary' => request()->routeIs('home'),
@@ -21,7 +21,7 @@
         @if ($canPostListings)
             <a href="{{ route('listings.create') }}"
                     data-camera-listing-url="{{ route('listings.create', ['camera' => 1]) }}" style="touch-action: pan-y; -webkit-touch-callout: none; user-select: none;"
-                class="group -mt-7 inline-flex flex-col items-center justify-center px-2 text-xs font-bold text-primary"><span
+                    class="group -mt-7 inline-flex min-w-0 flex-col items-center justify-center px-2 text-xs font-bold text-primary" @if (request()->routeIs('listings.create')) aria-current="page" @endif><span
                     class="mb-1 flex h-14 w-14 items-center justify-center rounded-full border-4 border-slate-50 bg-primary text-white shadow-lg transition group-hover:bg-primary-600 dark:border-slate-950"><x-heroicon-o-plus
                         class="h-7 w-7" /></span><span class="public-bottom-navigation-label">ثبت آگهی</span></a>
         @endif
