@@ -21,9 +21,9 @@
         @if ($canPostListings)
             <a href="{{ route('listings.create') }}"
                     data-camera-listing-url="{{ route('listings.create', ['camera' => 1]) }}" style="touch-action: pan-y; -webkit-touch-callout: none; user-select: none;"
-                    class="group -mt-7 inline-flex min-w-0 flex-col items-center justify-center px-2 text-xs font-bold text-primary" @if (request()->routeIs('listings.create')) aria-current="page" @endif><span
-                    class="mb-1 flex h-14 w-14 items-center justify-center rounded-full border-4 border-slate-50 bg-primary text-white shadow-lg transition group-hover:bg-primary-600 dark:border-slate-950"><x-heroicon-o-plus
-                        class="h-7 w-7" /></span><span class="public-bottom-navigation-label">ثبت آگهی</span></a>
+                    class="group inline-flex min-w-0 flex-col items-center justify-center rounded-lg px-2 text-xs font-bold text-neutral transition dark:text-slate-100" @if (request()->routeIs('listings.create')) aria-current="page" @endif><span
+                        class="mb-1 flex h-6 w-6 items-center justify-center text-neutral transition group-hover:text-primary dark:text-slate-100"><x-heroicon-o-plus
+                        class="h-6 w-6" /></span><span class="public-bottom-navigation-label">ثبت آگهی</span></a>
         @endif
         <a href="{{ route('storefront.index') }}" @class([
             'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-xs transition focus:outline-none focus:ring-4 focus:ring-primary/20',
