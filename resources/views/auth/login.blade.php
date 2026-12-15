@@ -6,8 +6,6 @@
         <p class="mt-2 text-xs text-slate-500">برای ادامه وارد حساب کاربری دیجی استوکی شوید.</p>
     </div>
 
-    <x-auth-session-status class="mb-4" :status="session('status')" />
-
     <nav class="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 text-center text-sm font-bold" aria-label="انتخاب ورود یا ثبت‌نام">
         <a href="{{ route('register') }}" class="rounded-xl px-4 py-3 text-slate-500 transition hover:bg-white hover:text-primary">ثبت‌نام</a>
         <a href="{{ route('login') }}" aria-current="page" class="rounded-xl bg-white px-4 py-3 text-primary shadow-sm">ورود</a>
@@ -22,7 +20,7 @@
             <input type="hidden" name="mobile" value="{{ $mobile }}">
             <div>
                 <x-input-label for="otp" value="کد تأیید پیامکی" />
-                <x-text-input id="otp" class="mt-2 block w-full text-center tracking-[0.5em]" type="tel" name="otp" required autofocus autocomplete="one-time-code" inputmode="numeric" pattern="[0-9۰-۹٠-٩]{5,6}" maxlength="6" dir="ltr" placeholder="کد تأیید پیامکی" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,6)" aria-describedby="otp-expiry otp-error" />
+                <x-text-input id="otp" data-otp-autofill class="mt-2 block w-full text-center tracking-[0.5em]" type="tel" name="otp" required autofocus autocomplete="one-time-code" inputmode="numeric" pattern="[0-9۰-۹٠-٩]{5}" maxlength="5" dir="ltr" placeholder="کد ۵ رقمی" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,5)" aria-describedby="otp-expiry otp-error" />
                 <p id="otp-expiry" role="timer" aria-live="polite" aria-atomic="true" class="mt-2 text-center text-xs text-slate-500">کد تا {{ max(1, (int) ceil((($otpExpiresAt ?? time()) - time()) / 60)) }} دقیقه معتبر است.</p>
                 <div id="otp-error"><x-input-error :messages="$errors->get('otp')" class="mt-2" /></div>
             </div>
@@ -31,7 +29,7 @@
         <form id="otp-resend-form" method="POST" action="{{ route('login.otp.request') }}" class="mt-3 text-center">
             @csrf
             <input type="hidden" name="mobile" value="{{ $mobile }}">
-            <button type="submit" class="text-sm font-bold text-primary">ارسال مجدد کد</button>
+            <button type="submit" data-otp-resend data-resend-seconds="60" class="text-sm font-bold text-primary disabled:cursor-not-allowed disabled:opacity-50">ارسال مجدد کد <span data-resend-countdown></span></button>
         </form>
         <a href="{{ route('login', ['change' => 1]) }}" class="mt-4 block text-center text-xs font-bold text-slate-500">تغییر شماره موبایل</a>
     @elseif ($step === 'mobile_legacy')

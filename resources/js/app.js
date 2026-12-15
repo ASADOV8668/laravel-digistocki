@@ -277,7 +277,31 @@ const initOtpAutofill = () => {
     });
 };
 
-window.addEventListener('DOMContentLoaded', initOtpAutofill);
+const initOtpResendCountdown = () => {
+    document.querySelectorAll('[data-otp-resend]').forEach((button) => {
+        if (button.dataset.otpResendReady === 'true') return;
+        button.dataset.otpResendReady = 'true';
+        let remaining = Number(button.dataset.resendSeconds || 60);
+        const label = button.querySelector('[data-resend-countdown]');
+        button.disabled = true;
+        const tick = () => {
+            if (remaining <= 0) {
+                button.disabled = false;
+                if (label) label.textContent = '';
+                return;
+            }
+            if (label) label.textContent = ` (${remaining} ثانیه)`;
+            remaining -= 1;
+            window.setTimeout(tick, 1000);
+        };
+        tick();
+    });
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+    initOtpAutofill();
+    initOtpResendCountdown();
+});
 
 window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '/listings/models', initialLocation = {}, initialProvinces = [], popularCities = [], catalogSearch = true, suggestionMode = 'catalog', smartSearch = false, searchWizardEnabled = true) => ({
     citiesEndpoint,

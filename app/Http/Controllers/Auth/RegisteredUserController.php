@@ -34,7 +34,7 @@ class RegisteredUserController extends Controller
 
     public function changeMobile(Request $request): RedirectResponse
     {
-        $request->session()->forget(['registration_mobile', 'registration_otp_expires_at']);
+        $request->session()->forget(['registration_mobile', 'registration_otp_expires_at', 'registration_otp_sent_at']);
 
         return redirect()->route('register')->with('status', 'شماره تماس را ویرایش کنید تا کد تأیید جدید ارسال شود.');
     }
@@ -74,7 +74,11 @@ class RegisteredUserController extends Controller
                 return back()->withErrors(['mobile' => 'پیامک ارسال نشد؛ لطفاً بعداً دوباره تلاش کنید.']);
             }
 
-            $request->session()->put(['registration_mobile' => $validated['mobile'], 'registration_otp_expires_at' => $otp->expires_at->timestamp]);
+            $request->session()->put([
+                'registration_mobile' => $validated['mobile'],
+                'registration_otp_expires_at' => $otp->expires_at->timestamp,
+                'registration_otp_sent_at' => now()->timestamp,
+            ]);
 
             return redirect()->route('register')->withInput($request->except(['password', 'password_confirmation', 'otp']))->with('status', 'کد تأیید ثبت‌نام به موبایل شما ارسال شد.');
         }
@@ -92,7 +96,7 @@ class RegisteredUserController extends Controller
             }
 
             $request->session()->put('registration_mobile_verified', $mobile);
-            $request->session()->forget(['registration_mobile', 'registration_otp_expires_at']);
+            $request->session()->forget(['registration_mobile', 'registration_otp_expires_at', 'registration_otp_sent_at']);
         }
 
         $pending = $request->session()->get('registration_pending_profile', []);
@@ -126,7 +130,7 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
         Auth::login($user);
         $request->session()->put('password_setup_available', true);
-        $request->session()->forget(['registration_mobile', 'registration_mobile_verified', 'registration_otp_expires_at']);
+        $request->session()->forget(['registration_mobile', 'registration_mobile_verified', 'registration_otp_expires_at', 'registration_otp_sent_at']);
         $request->session()->regenerate();
 
         return redirect()->route('home');
@@ -154,7 +158,7 @@ class RegisteredUserController extends Controller
         }
 
         $request->session()->put('registration_mobile_verified', $validated['mobile']);
-        $request->session()->forget(['registration_mobile', 'registration_otp_expires_at']);
+        $request->session()->forget(['registration_mobile', 'registration_otp_expires_at', 'registration_otp_sent_at']);
 
         return redirect()->route('register');
     }
@@ -178,7 +182,7 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
         Auth::login($user);
         $request->session()->put('password_setup_available', true);
-        $request->session()->forget(['registration_mobile', 'registration_mobile_verified', 'registration_otp_expires_at']);
+        $request->session()->forget(['registration_mobile', 'registration_mobile_verified', 'registration_otp_expires_at', 'registration_otp_sent_at']);
         $request->session()->regenerate();
 
         return redirect()->route('home');
@@ -192,12 +196,20 @@ class RegisteredUserController extends Controller
             return redirect()->route('register')->withErrors(['mobile' => 'فرآیند ثبت‌نام را از ابتدا شروع کنید.']);
         }
 
+        $lastSentAt = (int) $request->session()->get('registration_otp_sent_at', 0);
+        if ($lastSentAt > now()->timestamp - 60) {
+            return back()->withErrors(['otp' => 'ارسال مجدد کد فقط هر یک دقیقه امکان‌پذیر است.']);
+        }
+
         $otp = $otpService->issue($mobile, 'register');
         if (! $otp) {
             return back()->withErrors(['otp' => 'پیامک ارسال نشد؛ لطفاً بعداً دوباره تلاش کنید.']);
         }
 
-        $request->session()->put('registration_otp_expires_at', $otp->expires_at->timestamp);
+        $request->session()->put([
+            'registration_otp_expires_at' => $otp->expires_at->timestamp,
+            'registration_otp_sent_at' => now()->timestamp,
+        ]);
 
         return redirect()->route('register')->withInput($request->except(['password', 'password_confirmation', 'otp']))->with('status', 'کد تأیید جدید به موبایل شما ارسال شد.');
     }

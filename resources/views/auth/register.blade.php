@@ -21,7 +21,7 @@
             <input type="hidden" name="mobile" value="{{ $mobile }}">
             <div>
                 <x-input-label for="otp" value="کد تأیید پیامکی" />
-                <x-text-input id="otp" class="mt-2 block w-full text-center tracking-[0.5em]" type="tel" name="otp" required autofocus autocomplete="one-time-code" inputmode="numeric" pattern="[0-9۰-۹٠-٩]{5,6}" maxlength="6" dir="ltr" placeholder="کد تأیید پیامکی" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,6)" aria-describedby="otp-expiry otp-error" />
+                <x-text-input id="otp" data-otp-autofill class="mt-2 block w-full text-center tracking-[0.5em]" type="tel" name="otp" required autofocus autocomplete="one-time-code" inputmode="numeric" pattern="[0-9۰-۹٠-٩]{5}" maxlength="5" dir="ltr" placeholder="کد ۵ رقمی" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,5)" aria-describedby="otp-expiry otp-error" />
                 <p id="otp-expiry" role="timer" aria-live="polite" aria-atomic="true" class="mt-2 text-center text-xs text-slate-500">کد تا {{ max(1, (int) ceil((($otpExpiresAt ?? time()) - time()) / 60)) }} دقیقه معتبر است.</p>
                 <div id="otp-error"><x-input-error :messages="$errors->get('otp')" class="mt-2" /></div>
             </div>
@@ -29,7 +29,7 @@
         </form>
         <form id="otp-resend-form" method="POST" action="{{ route('register.otp.resend') }}" class="mt-3 text-center">
             @csrf
-            <button type="submit" class="text-sm font-bold text-primary">ارسال مجدد کد</button>
+            <button type="submit" data-otp-resend data-resend-seconds="60" class="text-sm font-bold text-primary disabled:cursor-not-allowed disabled:opacity-50">ارسال مجدد کد <span data-resend-countdown></span></button>
         </form>
         <form method="POST" action="{{ route('register.mobile.change') }}" class="mt-4 text-center">
             @csrf

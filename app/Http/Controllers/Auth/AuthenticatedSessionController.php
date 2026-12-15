@@ -19,7 +19,7 @@ class AuthenticatedSessionController extends Controller
     public function create(Request $request, SystemOptions $options): View
     {
         if ($request->boolean('change')) {
-            $request->session()->forget(['login_identified_mobile', 'login_otp_mobile', 'login_otp_expires_at']);
+            $request->session()->forget(['login_identified_mobile', 'login_otp_mobile', 'login_otp_expires_at', 'login_otp_sent_at']);
         }
 
         $step = $request->boolean('change') ? 'mobile_legacy' : ($request->session()->has('login_otp_mobile') ? 'otp' : ($request->session()->has('login_identified_mobile') ? 'legacy_password' : 'credentials'));
@@ -66,15 +66,24 @@ class AuthenticatedSessionController extends Controller
             return back()->withErrors(['mobile' => 'این شماره در سامانه پیدا نشد؛ ابتدا ثبت‌نام کنید.']);
         }
 
+        $lastSentAt = (int) $request->session()->get('login_otp_sent_at', 0);
+        if ($lastSentAt > now()->timestamp - 60) {
+            return back()->withErrors(['mobile' => 'ارسال مجدد کد فقط هر یک دقیقه امکان‌پذیر است.']);
+        }
+
         $otp = $otpService->issue($validated['mobile'], 'login');
         if (! $otp) {
             return back()->withErrors(['mobile' => 'پیامک ارسال نشد؛ لطفاً بعداً دوباره تلاش کنید.']);
         }
 
         $request->session()->forget('login_identified_mobile');
-        $request->session()->put(['login_otp_mobile' => $validated['mobile'], 'login_otp_expires_at' => $otp->expires_at->timestamp]);
+        $request->session()->put([
+            'login_otp_mobile' => $validated['mobile'],
+            'login_otp_expires_at' => $otp->expires_at->timestamp,
+            'login_otp_sent_at' => now()->timestamp,
+        ]);
 
-        return redirect()->route('login')->with('status', 'کد یکبار مصرف به موبایل شما ارسال شد.');
+        return redirect()->route('login');
     }
 
     public function verifyOtp(Request $request, MobileOtpService $otpService): RedirectResponse
@@ -101,7 +110,7 @@ class AuthenticatedSessionController extends Controller
         } else {
             $request->session()->put('password_setup_available', true);
         }
-        $request->session()->forget(['login_otp_mobile', 'login_otp_expires_at']);
+        $request->session()->forget(['login_otp_mobile', 'login_otp_expires_at', 'login_otp_sent_at']);
         $request->session()->regenerate();
 
         return $this->redirectAfterBaleLogin($request);

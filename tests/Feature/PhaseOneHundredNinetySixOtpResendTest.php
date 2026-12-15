@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class PhaseOneHundredNinetySixOtpResendTest extends TestCase
@@ -15,11 +16,13 @@ class PhaseOneHundredNinetySixOtpResendTest extends TestCase
         $this->post(route('register'), ['mobile' => '09124445566'])
             ->assertRedirect(route('register'));
 
+        Carbon::setTestNow(now()->addMinute());
         $this->post(route('register.otp.resend'))
             ->assertRedirect(route('register'))
             ->assertSessionHas('registration_mobile', '09124445566');
 
         $this->assertDatabaseCount('mobile_otps', 2);
+        Carbon::setTestNow();
         $this->get(route('register'))
             ->assertOk()
             ->assertSee('otp-resend-form', false)
