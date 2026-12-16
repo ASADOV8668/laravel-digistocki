@@ -1,6 +1,6 @@
 <x-app-layout title="خانه">
     <section x-data="pullToRefresh()" @touchstart.passive="touchStart($event)" @touchmove.passive="touchMove($event)"
-        @touchend="touchEnd()" class="home-page-content relative mx-auto w-full max-w-6xl space-y-7 px-4 pb-8 pt-4 sm:pt-6">
+        @touchend="touchEnd()" class="relative space-y-7 px-4 pb-6 pt-3">
         <div x-cloak x-show="distance > 0 || refreshing"
             class="pointer-events-none fixed inset-x-0 top-2 z-40 mx-auto flex max-w-md justify-center"
             aria-live="polite"><span
@@ -160,7 +160,30 @@
             </template>
         </div>
 
-        <x-home.brand-scroller :brands="$popularBrands" />
+        <div>
+            <div data-drag-scroll class="flex cursor-grab select-none snap-x snap-mandatory gap-3 overflow-x-auto pb-2 scrollbar-thin">
+                @foreach ($popularBrands as $brand)
+                    @if ($brand->is_active)
+                        <a href="{{ route('listings.index', ['brand_id' => $brand->id]) }}"
+                            class="group w-28 shrink-0 snap-start rounded-lg border border-slate-200 bg-white p-3 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                            <div class="mx-auto mb-2 h-11 w-11 overflow-hidden rounded-xl bg-white transition group-hover:scale-105">
+                                <img src="{{ $brand->featuredImageUrl() }}" alt="{{ $brand->name }}" loading="lazy"
+                                    class="h-full w-full object-contain">
+                            </div>
+                            <span class="text-xs font-black text-neutral">{{ $brand->name }}</span>
+                        </a>
+                    @else
+                        <div aria-disabled="true" class="w-28 shrink-0 snap-start cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 p-3 text-center opacity-60 grayscale">
+                            <div class="mx-auto mb-2 h-11 w-11 overflow-hidden rounded-xl bg-white">
+                                <img src="{{ $brand->featuredImageUrl() }}" alt="{{ $brand->name }}" loading="lazy"
+                                    class="h-full w-full object-contain">
+                            </div>
+                            <span class="text-xs font-black text-slate-700">{{ $brand->name }}</span>
+                        </div>
+                    @endif
+                @endforeach
+            </div>
+        </div>
         @foreach (['کاهش قیمت' => $priceDrops, 'قیمت‌های تازه به‌روزشده' => $recentPriceUpdates] as $sectionTitle => $sectionListings)
             @if ($sectionListings->isNotEmpty())
                 <section class="space-y-3">

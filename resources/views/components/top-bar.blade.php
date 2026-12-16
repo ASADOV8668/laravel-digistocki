@@ -1,7 +1,7 @@
 @props(['unreadNotifications' => 0, 'showBack' => true])
 @php($siteTitle = app(\App\Services\SystemOptions::class)->get('site_title'))
 
-<header @class(['sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95', 'home-page-header' => request()->routeIs('home')])>
+<header class="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
     <div class="flex h-16 items-center justify-between px-4">
         <button type="button" data-drawer-target="public-sidebar" data-drawer-show="public-sidebar"
             data-drawer-placement="right" aria-controls="public-sidebar" aria-label="باز کردن منو"

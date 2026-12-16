@@ -138,19 +138,6 @@
     .public-bottom-navigation.is-collapsed { height: 3.25rem; border-radius: 1.75rem; transition: none; }
     .public-bottom-navigation.is-collapsed > div > a { justify-content: center; }
     .public-bottom-navigation.is-collapsed .public-bottom-navigation-label { position: absolute; opacity: 0; pointer-events: none; }
-    .home-page-header { background-color: rgb(255 255 255 / .98); border-color: rgb(226 232 240 / .72); }
-    .home-page-content { isolation: isolate; }
-    .home-page-content .home-search-shell { border-color: rgb(226 232 240 / .8); background-color: rgb(248 250 252 / .96); }
-    .home-page .listing-card--list { border-radius: 1rem; border-color: rgb(226 232 240 / .9); background: #fff; box-shadow: 0 2px 10px rgb(15 23 42 / .045); }
-    .home-page .listing-card--list > div:first-child img { object-fit: contain; }
-    html.dark .home-page-header { background-color: rgb(2 6 23 / .96); border-color: rgb(51 65 85 / .8); }
-    html.dark .home-page .listing-card--list { background: theme('colors.slate.900'); }
-    .public-bottom-navigation--glass.is-collapsed { height: 3.25rem; border-radius: 1.75rem; transition-duration: 180ms; }
-    .public-bottom-navigation--glass .public-bottom-navigation-label { transition: opacity 120ms ease; }
-    .public-bottom-navigation--glass.is-collapsed > div > a { justify-content: center; }
-    .public-bottom-navigation--glass.is-collapsed .public-bottom-navigation-label { position: absolute; opacity: 0; transform: none; pointer-events: none; }
-    .public-bottom-navigation--glass > div > a[aria-current='page'] { border-radius: 1rem; background: rgb(235 7 63 / .07) !important; }
-    .public-bottom-navigation--glass > div > a:focus-visible { outline: 2px solid #eb073f !important; outline-offset: -2px; box-shadow: none !important; }
     @media (prefers-reduced-motion: reduce) { .public-bottom-navigation, .public-bottom-navigation .public-bottom-navigation-label { transition: none; } }
     .public-check { @apply h-4 w-4 rounded border-slate-300 bg-slate-100 text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:border-slate-600 dark:bg-slate-800; }
     .public-file { @apply block w-full cursor-pointer rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-500 file:me-4 file:border-0 file:bg-primary-50 file:px-4 file:py-2.5 file:text-sm file:font-bold file:text-primary hover:file:bg-primary-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:file:bg-primary/10 dark:file:text-primary; }
