@@ -72,10 +72,10 @@ class PhaseTwoHundredCardAndPersianDateTest extends TestCase
 
         $this->assertStringContainsString('left-1 top-2', $card);
         $this->assertStringContainsString('left-1 top-12', $compare);
-        $this->assertStringContainsString('bg-white/75', $card);
-        $this->assertStringContainsString('bg-white/75', $compare);
-        $this->assertSame(2, substr_count($card, 'h-[22px] w-[22px]'));
-        $this->assertStringContainsString('h-[22px] w-[22px]', $compare);
+        $this->assertStringContainsString('bg-white/50', $card);
+        $this->assertStringContainsString('bg-white/50', $compare);
+        $this->assertSame(2, substr_count($card, 'h-[18px] w-[18px]'));
+        $this->assertStringContainsString('h-[18px] w-[18px]', $compare);
     }
 
     public function test_admin_filters_use_persian_datepicker_and_server_side_jalali_conversion(): void

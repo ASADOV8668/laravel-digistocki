@@ -5,9 +5,9 @@
         :aria-label="$store.listingCompare?.ids.includes(@js($listingId)) ? 'حذف از مقایسه' : 'افزودن به مقایسه'"
         :disabled="$store.listingCompare?.ids.length >= 3 && !$store.listingCompare.ids.includes(@js($listingId))"
         title="مقایسه"
-        class="pointer-events-auto absolute left-1 top-12 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/75 shadow-sm transition hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:opacity-50"
+        class="pointer-events-auto absolute left-1 top-12 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/50 shadow-sm transition hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:opacity-50"
         :class="$store.listingCompare?.ids.includes(@js($listingId)) ? 'text-primary' : 'text-slate-500'">
-        <x-heroicon-o-scale class="h-[22px] w-[22px]" />
+        <x-heroicon-o-scale class="h-[18px] w-[18px]" />
     </button>
     <a x-show="$store.listingCompare?.ids.length >= 2 && $store.listingCompare.ids.includes(@js($listingId))"
         :href="$store.listingCompare?.url(@js(route('listings.index')))"
