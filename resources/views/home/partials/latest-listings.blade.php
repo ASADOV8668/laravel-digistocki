@@ -2,7 +2,7 @@
     data-next-page-url="{{ $latestListings->nextPageUrl() ?? '' }}">
     @if ($latestListings->count())
         @php($listingView = 'list')
-        <div data-listing-items class="-mx-2 space-y-2 sm:mx-0 sm:space-y-3">
+        <div data-listing-items class="-mx-2 space-y-2 sm:mx-0">
             @include('home.partials.latest-cards', ['latestListings' => $latestListings])
         </div>
 
@@ -11,7 +11,7 @@
                 {{ $latestListings->links('vendor.pagination.flowbite') }}
             </div>
         @else
-            <div data-infinite-skeleton hidden class="hidden -mx-2 space-y-2 sm:mx-0 sm:space-y-3" aria-live="polite">
+            <div data-infinite-skeleton hidden class="hidden -mx-2 space-y-2 sm:mx-0" aria-live="polite">
                 @for ($index = 0; $index < 2; $index++)
                     <div class="animate-pulse overflow-hidden rounded-lg border border-slate-200 bg-white">
                         <div class="h-44 bg-slate-200"></div>
