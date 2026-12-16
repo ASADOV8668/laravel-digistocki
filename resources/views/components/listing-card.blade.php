@@ -44,7 +44,7 @@
 @endphp
 <article x-data="favoriteToggle('{{ route('listings.favorite.toggle', $listing) }}', {{ $isFavorited ? 'true' : 'false' }}, {{ auth()->check() ? 'true' : 'false' }})"
     dir="rtl"
-    class="group {{ $isList ? 'listing-card--list flex min-h-40 flex-row items-center' : 'listing-card--grid' }} overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/5">
+    class="group {{ $isList ? 'listing-card--list flex min-h-[152px] flex-row items-center' : 'listing-card--grid' }} overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/5">
     <div class="relative shrink-0 overflow-hidden {{ $isList ? 'flex h-32 w-[40%] basis-[40%] items-center justify-center bg-transparent p-0 pr-1' : 'h-32 w-full bg-slate-100' }}">
         <a href="{{ route('listings.show', ['listing' => $listing, 'search_id' => request()->attributes->get('search_analytics_id')]) }}" data-search-result-event data-search-id="{{ request()->attributes->get('search_analytics_id', '') }}" data-listing-id="{{ $listing->id }}" data-event-url="{{ route('search.analytics.events.store') }}" class="{{ $isList ? 'flex h-full w-full items-center justify-center overflow-hidden rounded-2xl' : 'block overflow-hidden' }}">
             <img src="{{ $imageUrl }}"
@@ -54,10 +54,10 @@
         </a>
         <button type="button" @click.stop.prevent="toggle" :aria-pressed="favorited.toString()"
             :aria-label="favorited ? 'حذف آگهی از علاقه‌مندی‌ها' : 'افزودن آگهی به علاقه‌مندی‌ها'"
-            class="absolute left-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/95 shadow-sm transition hover:text-red-600 focus:outline-none focus:ring-4 focus:ring-primary/20"
+            class="absolute left-1 top-2 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/75 shadow-sm transition hover:text-red-600 focus:outline-none focus:ring-4 focus:ring-primary/20"
             :class="favorited ? 'text-error' : 'text-slate-300'"><x-heroicon-o-heart x-show="!favorited"
-                class="h-4 w-4" /><x-heroicon-s-heart x-show="favorited" x-cloak
-                class="h-4 w-4 fill-current" /></button>
+                class="h-[22px] w-[22px]" /><x-heroicon-s-heart x-show="favorited" x-cloak
+                class="h-[22px] w-[22px] fill-current" /></button>
         @include('components.listing-compare-actions', ['listingId' => $listing->id])
         <span
             class="absolute right-2 top-2 inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-md bg-neutral/90 px-1 text-[8px] font-black text-white shadow-sm"

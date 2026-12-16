@@ -35,19 +35,19 @@ class PhaseTwoHundredCardAndPersianDateTest extends TestCase
         $this->assertStringNotContainsString('$modelName', $view);
         $this->assertStringContainsString('h-32', $view);
         $this->assertStringNotContainsString('flex h-40', $view);
-        $this->assertStringContainsString('listing-card--list flex min-h-40', $view);
-        $this->assertStringContainsString("collect(['registration_status'])", $view);
-        $this->assertStringContainsString('$colorAttribute = $allCardAttributes->firstWhere(\'slug\', \'color\')', $view);
-        $this->assertStringContainsString('col-start-2 row-start-2', $view);
-        $this->assertStringContainsString('رنگ: {{ $colorAttribute[\'value\'] }}', $view);
+        $this->assertStringContainsString('listing-card--list flex min-h-[152px]', $view);
+        $this->assertStringContainsString("collect(['color', 'registration_status'])", $view);
+        $this->assertStringContainsString('ColorPalette::hex', $view);
+        $this->assertStringContainsString('style="background-color: {{ $attribute[\'color\'] }}"', $view);
+        $this->assertStringContainsString("'name' => \$value->attribute?->slug === 'color'", $view);
         $this->assertStringContainsString('mt-1 flex flex-col gap-y-0.5', $view);
         $this->assertStringContainsString('text-[10px]', $view);
         $this->assertStringContainsString('{{ $isList ? \'mt-1 pt-1.5\' : \'mt-2 pt-2\' }}', $view);
         $this->assertStringContainsString('mt-1 text-[9px]', $view);
         $this->assertStringContainsString('flex items-center justify-between gap-1', $view);
-        $this->assertStringContainsString("PersianNumber::format(\$listing->price) . ' ت'", $view);
+        $this->assertStringContainsString("PersianNumber::format(\$listing->price) . ' تومان'", $view);
         $this->assertStringNotContainsString('ListingTitle::priceUnit($isEnglishTitle)', $view);
-        $this->assertStringContainsString('text-left text-[12px]', $view);
+        $this->assertStringContainsString('text-left text-sm', $view);
         $this->assertStringContainsString('images/registration-icon.png', $view);
         $this->assertStringContainsString('class="h-5 w-5 shrink-0 object-contain"', $view);
         $this->assertStringContainsString("in_array(\$attribute['slug'], ['registration_status', 'registered'], true)", $view);
@@ -63,6 +63,19 @@ class PhaseTwoHundredCardAndPersianDateTest extends TestCase
         $this->assertStringNotContainsString('listingCompare.ids.includes', $view);
         $this->assertStringNotContainsString('>مقایسه</label>', $view);
         $this->assertStringNotContainsString('دیدن مقایسه', $view);
+    }
+
+    public function test_listing_card_overlay_controls_use_requested_size_and_transparency(): void
+    {
+        $card = file_get_contents(resource_path('views/components/listing-card.blade.php'));
+        $compare = file_get_contents(resource_path('views/components/listing-compare-actions.blade.php'));
+
+        $this->assertStringContainsString('left-1 top-2', $card);
+        $this->assertStringContainsString('left-1 top-12', $compare);
+        $this->assertStringContainsString('bg-white/75', $card);
+        $this->assertStringContainsString('bg-white/75', $compare);
+        $this->assertSame(2, substr_count($card, 'h-[22px] w-[22px]'));
+        $this->assertStringContainsString('h-[22px] w-[22px]', $compare);
     }
 
     public function test_admin_filters_use_persian_datepicker_and_server_side_jalali_conversion(): void
