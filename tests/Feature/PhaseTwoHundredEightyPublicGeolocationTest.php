@@ -39,6 +39,9 @@ class PhaseTwoHundredEightyPublicGeolocationTest extends TestCase
         $this->assertNotFalse($script);
         $this->assertSame(2, substr_count($script, 'maximumAge: 0'));
         $this->assertStringContainsString('window.isSecureContext', $script);
+        $homeSearchGeolocation = substr($script, strpos($script, '    useLocation() {'), strpos($script, '    search() {') - strpos($script, '    useLocation() {'));
+        $this->assertStringContainsString("this.cityIds = [String(location.city_id)];", $homeSearchGeolocation);
+        $this->assertStringContainsString("this.confirmLocation();", $homeSearchGeolocation);
         $this->get(route('home'))
             ->assertOk()
             ->assertHeader('Permissions-Policy', 'camera=(), geolocation=(self), microphone=()');

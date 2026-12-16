@@ -966,8 +966,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
                 this.cityIds = [String(location.city_id)];
                 this.cityId = String(location.city_id);
                 this.locationLabel = location.city_name || 'موقعیت شما';
-                this.locationModalOpen = false;
-                window.dispatchEvent(new CustomEvent('show-notification', { detail: { tone: 'success', title: 'موقعیت انتخاب شد', message: `آگهی‌های ${this.locationLabel} آماده جستجو هستند.` } }));
+                this.confirmLocation();
             } catch {
                 this.locationError = 'موقعیت پیدا نشد؛ استان و شهر یا چند شهر را دستی انتخاب کنید.';
                 window.dispatchEvent(new CustomEvent('show-notification', { detail: { tone: 'error', title: 'موقعیت پیدا نشد', message: 'استان و شهر را به‌صورت دستی انتخاب کنید.' } }));
