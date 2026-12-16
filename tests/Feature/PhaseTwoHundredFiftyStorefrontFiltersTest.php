@@ -14,6 +14,9 @@ use App\Models\User;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Sadegh19b\LaravelIranCities\Models\City;
+use Sadegh19b\LaravelIranCities\Models\County;
+use Sadegh19b\LaravelIranCities\Models\Province;
 use Tests\TestCase;
 
 class PhaseTwoHundredFiftyStorefrontFiltersTest extends TestCase
@@ -42,6 +45,42 @@ class PhaseTwoHundredFiftyStorefrontFiltersTest extends TestCase
             ->assertDontSee('name="city_id"', false)
             ->assertViewHas('priceFloor', 12000000)
             ->assertViewHas('priceCeiling', 28000000);
+    }
+
+    public function test_storefront_index_applies_the_saved_plain_location_cookie_on_first_visit(): void
+    {
+        $province = Province::create(['name' => 'استان انتخاب‌شده', 'tel_prefix' => '21']);
+        $county = County::create(['name' => 'شهرستان انتخاب‌شده', 'province_id' => $province->id]);
+        $city = City::create(['name' => 'شهر انتخاب‌شده', 'province_id' => $province->id, 'county_id' => $county->id]);
+        $otherProvince = Province::create(['name' => 'استان دیگر', 'tel_prefix' => '22']);
+        $otherCounty = County::create(['name' => 'شهرستان دیگر', 'province_id' => $otherProvince->id]);
+        $otherCity = City::create(['name' => 'شهر دیگر', 'province_id' => $otherProvince->id, 'county_id' => $otherCounty->id]);
+
+        $selectedStore = $this->store(User::factory()->create(), 'selected-city-store');
+        $selectedStore->update(['province_id' => $province->id, 'city_id' => $city->id]);
+        $otherStore = $this->store(User::factory()->create(), 'other-city-store');
+        $otherStore->update(['province_id' => $otherProvince->id, 'city_id' => $otherCity->id]);
+
+        $response = $this->withUnencryptedCookie('digistocki_location', json_encode([
+            'province_id' => $province->id,
+            'city_ids' => [$city->id],
+        ]))->get(route('storefront.index'));
+
+        $response->assertOk()
+            ->assertSee($selectedStore->name)
+            ->assertDontSee($otherStore->name)
+            ->assertViewHas('locationPreference', fn (array $location): bool =>
+                $location['province_id'] === $province->id && $location['city_ids'] === [$city->id]
+            );
+
+        $explicitLocationResponse = $this->get(route('storefront.index', [
+            'province_id' => $otherProvince->id,
+            'city_ids' => [$otherCity->id],
+        ]));
+
+        $explicitLocationResponse->assertOk()
+            ->assertSee($otherStore->name)
+            ->assertDontSee($selectedStore->name);
     }
 
     public function test_storefront_models_endpoint_only_returns_models_used_by_that_store(): void

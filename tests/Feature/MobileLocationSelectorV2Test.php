@@ -35,7 +35,7 @@ class MobileLocationSelectorV2Test extends TestCase
         $county = County::create(['name' => 'شهرستان معتبر', 'province_id' => $province->id]);
         $city = City::create(['name' => 'شهر معتبر', 'province_id' => $province->id, 'county_id' => $county->id]);
 
-        $response = $this->withCookie('digistocki_location', json_encode([
+        $response = $this->withUnencryptedCookie('digistocki_location', json_encode([
             'province_id' => $otherProvince->id,
             'city_ids' => [$city->id],
         ]))->get(route('home'));
