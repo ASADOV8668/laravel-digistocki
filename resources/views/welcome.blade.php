@@ -1,11 +1,11 @@
 <x-app-layout title="خانه">
     <section x-data="pullToRefresh()" @touchstart.passive="touchStart($event)" @touchmove.passive="touchMove($event)"
-        @touchend="touchEnd()" class="relative space-y-7 px-4 pb-6 pt-3">
+        @touchend="touchEnd()" @touchcancel="resetGesture()" class="relative space-y-7 px-4 pb-6 pt-3">
         <div x-cloak x-show="distance > 0 || refreshing"
             class="pointer-events-none fixed inset-x-0 top-2 z-40 mx-auto flex max-w-md justify-center"
             aria-live="polite"><span
                 class="rounded-full bg-white px-4 py-2 text-xs font-bold text-primary shadow-lg ring-1 ring-primary/10"
-                x-text="refreshing ? 'در حال تازه‌سازی...' : 'برای تازه‌سازی رها کنید'"></span></div>
+                x-text="refreshing ? 'در حال تازه‌سازی...' : (pullDistance >= refreshThreshold ? 'برای تازه‌سازی رها کنید' : 'برای تازه‌سازی بیشتر بکشید')"></span></div>
 
                 <div data-search-wizard-enabled="{{ $searchWizardEnabled ? '1' : '0' }}" x-data="homeSearch(@js(url('/locations/provinces')), @js(route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()), true, 'catalog', true, @js($searchWizardEnabled))" @keydown.escape.window="closeSearchOverlay(); closeLocationPicker()" :class="{ 'search-shell-active': searchMode, 'z-[100]': locationModalOpen, 'z-30': !locationModalOpen }" class="home-search-shell relative sticky top-0 -mx-4 border-y border-slate-200 bg-slate-50/95 p-2 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:static lg:mx-0 lg:rounded-xl lg:border lg:bg-slate-50/95 lg:shadow-sm lg:dark:bg-slate-900/95">
             <form method="GET" action="{{ route('listings.index') }}" class="min-h-0">

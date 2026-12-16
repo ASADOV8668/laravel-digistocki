@@ -14,6 +14,8 @@ class PhaseFortyNinePullToRefreshTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('pullToRefresh', false)
+            ->assertSee('@touchcancel="resetGesture()"', false)
+            ->assertSee('برای تازه‌سازی بیشتر بکشید')
             ->assertSee('برای تازه‌سازی رها کنید')
             ->assertSee('در حال تازه‌سازی...', false);
     }

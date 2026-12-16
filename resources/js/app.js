@@ -1688,28 +1688,59 @@ window.shareLink = (url) => ({
 });
 
 window.pullToRefresh = () => ({
-    startY: 0,
+    startY: null,
+    startX: null,
+    pullDistance: 0,
     distance: 0,
     refreshing: false,
+    refreshThreshold: 120,
+    indicatorThreshold: 24,
 
     touchStart(event) {
-        if (window.scrollY === 0) this.startY = event.touches[0].clientY;
+        const touch = event.touches[0];
+        if (!touch || event.touches.length !== 1 || window.scrollY > 0) return;
+        if (event.target.closest('a, button, input, textarea, select, [role="button"], [role="dialog"]')) return;
+
+        this.startY = touch.clientY;
+        this.startX = touch.clientX;
+        this.pullDistance = 0;
+        this.distance = 0;
     },
 
     touchMove(event) {
-        if (!this.startY || this.refreshing) return;
+        if (this.startY === null || this.refreshing) return;
+        if (event.touches.length !== 1) {
+            this.resetGesture();
+            return;
+        }
 
-        this.distance = Math.min(Math.max(event.touches[0].clientY - this.startY, 0), 96);
+        const touch = event.touches[0];
+        const deltaY = touch.clientY - this.startY;
+        const deltaX = touch.clientX - this.startX;
+
+        if (Math.abs(deltaX) > 16 && Math.abs(deltaX) > Math.abs(deltaY)) {
+            this.resetGesture();
+            return;
+        }
+
+        this.pullDistance = Math.max(deltaY, 0);
+        this.distance = Math.min(Math.max(deltaY - this.indicatorThreshold, 0), 96);
     },
 
     touchEnd() {
-        if (this.distance >= 64) {
+        if (this.pullDistance >= this.refreshThreshold) {
             this.refreshing = true;
             window.location.reload();
             return;
         }
 
-        this.startY = 0;
+        this.resetGesture();
+    },
+
+    resetGesture() {
+        this.startY = null;
+        this.startX = null;
+        this.pullDistance = 0;
         this.distance = 0;
     },
 });
