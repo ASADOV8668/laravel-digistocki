@@ -22,8 +22,8 @@ final class MySqlSearchEngine implements SearchEngine
         }
 
         $forms = $this->queryForms($query);
-        $attributeMatches = $this->matchAttributes($forms);
-        $remainingForms = $this->removeAttributeMatches($forms, $attributeMatches);
+        [$attributeMatches, $matchedPhrases] = $this->matchAttributes($forms);
+        $remainingForms = $this->removeAttributeMatches($forms, $attributeMatches, $matchedPhrases);
         $modelIds = $this->matchModels($remainingForms);
 
         if ($modelIds === [] && $attributeMatches === []) {
@@ -56,11 +56,17 @@ final class MySqlSearchEngine implements SearchEngine
                 });
         }
 
-        return $forms->map(fn (string $form): string => PersianSearch::canonicalCatalogTerm($form))
+        return $forms->map(function (string $form): string {
+            $form = PersianSearch::canonicalCatalogTerm($form);
+
+            // Separate common units from their values without splitting model
+            // names such as S23 or part numbers such as ZA/A.
+            return preg_replace('/(?<=\d)(?=(?:gb|tb|g|t)(?:\s|$)|%)/u', ' ', $form) ?? $form;
+        })
             ->filter()->unique()->values()->all();
     }
 
-    /** @return array<int, string> */
+    /** @return array{array<int, string>, array<int, string>} */
     private function matchAttributes(array $forms): array
     {
         $attributes = Attribute::query()
@@ -86,10 +92,19 @@ final class MySqlSearchEngine implements SearchEngine
                 continue;
             }
 
+            // A shortened part number is an alias only when it identifies
+            // exactly one catalog value. An exact catalog value takes priority.
+            $shortParts = $attribute->slug === 'part_number'
+                ? $options->groupBy(fn (string $option): string => strtolower(explode('/', $option)[0]))
+                : collect();
             $attributeAliases = $aliases->where('attribute_id', $attribute->id);
             $attributeSynonyms = $synonyms->where('attribute_id', $attribute->id);
-            $candidates = $options->flatMap(function (string $option) use ($attributeAliases, $attributeSynonyms): array {
+            $candidates = $options->flatMap(function (string $option) use ($attributeAliases, $attributeSynonyms, $shortParts): array {
                 $terms = collect([$option]);
+                $short = strtolower(explode('/', $option)[0]);
+                if (str_contains($option, '/') && $shortParts->get($short)?->count() === 1) {
+                    $terms->push($short);
+                }
                 $attributeAliases->filter(fn (SearchAlias $alias): bool =>
                     $this->sameValue($alias->attribute_value, $option) || $this->sameValue($alias->replacement, $option))
                     ->each(function (SearchAlias $alias) use ($terms, $option): void {
@@ -109,6 +124,13 @@ final class MySqlSearchEngine implements SearchEngine
             $attributeCandidates = [];
             foreach ($candidates as $candidate) {
                 foreach ($forms as $form) {
+                    // A bare number can be a model number or a different
+                    // specification. Numeric fields other than storage need
+                    // an explicit field name or unit in the query.
+                    if (is_numeric($candidate['term']) && $attribute->slug !== 'storage'
+                        && ! $this->hasNumericContext($attribute, $form, $candidate['term'])) {
+                        continue;
+                    }
                     if ($this->containsPhrase($form, $candidate['term'])) {
                         $attributeCandidates[] = [
                             'sort' => (int) $attribute->sort_order,
@@ -132,6 +154,7 @@ final class MySqlSearchEngine implements SearchEngine
         // attribute. Keep the highest-priority catalog attribute for the same
         // phrase so one number does not accidentally filter multiple fields.
         $selected = [];
+        $selectedPhrases = [];
         foreach ($forms as $form) {
             $phraseOwners = [];
             foreach ($attributes as $attribute) {
@@ -150,22 +173,46 @@ final class MySqlSearchEngine implements SearchEngine
 
                     return $leftStorage <=> $rightStorage ?: $left->sort_order <=> $right->sort_order;
                 });
-                $selected[(int) $owners[0]->id] = $matches[(int) $owners[0]->id]['value'];
+                $id = (int) $owners[0]->id;
+                $selected[$id] = $matches[$id]['value'];
+                $selectedPhrases[$id] = $matches[$id]['phrase'];
             }
         }
 
-        return $selected;
+        return [$selected, $selectedPhrases];
     }
 
-    /** @param array<int, string> $forms @param array<int, string> $attributeMatches @return array<int, string> */
-    private function removeAttributeMatches(array $forms, array $attributeMatches): array
+    private function hasNumericContext(Attribute $attribute, string $form, string $value): bool
+    {
+        $number = preg_quote($value, '/');
+        $unit = $attribute->unit ? preg_quote(PersianSearch::canonicalCatalogTerm($attribute->unit), '/') : null;
+        if ($unit && preg_match('/(?:^|\s)'.$number.'\s*'.$unit.'(?=\s|$)/u', $form)) {
+            return true;
+        }
+
+        foreach (PersianSearch::attributeContextTerms($attribute->name, $attribute->slug) as $name) {
+            $context = preg_quote($name, '/');
+            if (preg_match('/(?:^|\s)(?:'.$context.'\s+'.$number.'|'.$number.'\s+'.$context.')(?=\s|$)/u', $form)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param array<int, string> $forms @param array<int, string> $attributeMatches @param array<int, string> $matchedPhrases @return array<int, string> */
+    private function removeAttributeMatches(array $forms, array $attributeMatches, array $matchedPhrases): array
     {
         if ($attributeMatches === []) {
             return $forms;
         }
 
-        $phrases = collect($attributeMatches)->flatMap(function (string $value, int $attributeId): array {
-            $terms = collect([$value]);
+        $phrases = collect($attributeMatches)->flatMap(function (string $value, int $attributeId) use ($matchedPhrases): array {
+            $terms = collect([$value, $matchedPhrases[$attributeId] ?? null]);
+            $attribute = Attribute::query()->find($attributeId);
+            if ($attribute && is_numeric($value)) {
+                $terms = $terms->merge(PersianSearch::attributeContextTerms($attribute->name, $attribute->slug))->push($attribute->unit);
+            }
             if (Schema::hasTable('search_aliases')) {
                 SearchAlias::query()->where('is_active', true)->where('attribute_id', $attributeId)->get(['term', 'replacement', 'attribute_value'])
                     ->filter(fn (SearchAlias $alias): bool => $this->sameValue($alias->attribute_value, $value) || $this->sameValue($alias->replacement, $value))

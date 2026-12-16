@@ -100,7 +100,20 @@ class ListingController extends Controller
         $location = LocationPreference::resolve($request);
         $searchIntent = app(SearchEngine::class)->interpret($rawTerm);
         $intentModelIds = collect($searchIntent?->modelIds ?? [])->map(fn ($id): int => (int) $id)->unique()->values();
+        $selectedModelId = $request->integer('model_id');
+        if ($searchIntent && $selectedModelId && $intentModelIds->contains($selectedModelId)) {
+            $intentModelIds = collect([$selectedModelId]);
+            $searchIntent = new SearchIntent([$selectedModelId], $searchIntent->attributeFilters);
+        }
         $visibleListingIds = fn () => (clone LocationPreference::apply(Listing::query()->published(), $location))->select('id');
+        $matchingModelListings = function (Builder $listing) use ($location, $searchIntent): Builder {
+            $this->applyVisibleListingScope($listing, $location);
+            if ($searchIntent && $searchIntent->attributeFilters !== []) {
+                app(SearchIntentApplier::class)->apply($listing, $searchIntent);
+            }
+
+            return $listing;
+        };
         $brands = Brand::query()
             ->where('is_active', true)
             ->whereHas('listings', fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location))
@@ -115,18 +128,19 @@ class ListingController extends Controller
         $models = PhoneModel::query()
             ->where('is_active', true)
             ->with('brand')
-            ->whereHas('listings', fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location))
+            ->whereHas('listings', $matchingModelListings)
             ->where(function (Builder $query) use ($likes, $intentModelIds): void {
+                if ($intentModelIds->isNotEmpty()) {
+                    $query->whereIn('id', $intentModelIds);
+                    return;
+                }
                 $this->whereAnyLike($query, ['name', 'name_fa', 'name_en'], $likes);
                 $query->orWhereHas('brand', fn (Builder $brand) => $this->whereAnyLike($brand, ['name', 'name_en'], $likes));
-                if ($intentModelIds->isNotEmpty()) {
-                    $query->orWhereIn('id', $intentModelIds);
-                }
             })
-            ->withCount(['listings as listing_count' => fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location)])
+            ->withCount(['listings as listing_count' => $matchingModelListings])
             ->withCount(['listings as global_count' => fn (Builder $listing) => $listing->published()])
-            ->withSum(['listings as popularity_views' => fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location)], 'views_count')
-            ->withMax(['listings as latest_listing_at' => fn (Builder $listing) => $this->applyVisibleListingScope($listing, $location)], 'published_at')
+            ->withSum(['listings as popularity_views' => $matchingModelListings], 'views_count')
+            ->withMax(['listings as latest_listing_at' => $matchingModelListings], 'published_at')
             ->limit(50)
             ->get();
 
@@ -204,6 +218,10 @@ class ListingController extends Controller
             'secondary' => $model->name_en ?: $model->name,
             'brand' => $model->brand?->name,
             'type' => 'model',
+            'search_term' => implode(' ', array_filter([
+                $model->name_fa ?: $model->name,
+                ...($intentModelIds->contains((int) $model->id) ? array_values($searchIntent?->attributeFilters ?? []) : []),
+            ])),
             'count' => (int) $model->listing_count,
             'global_count' => (int) $model->global_count,
             'popularity_views' => (int) ($model->popularity_views ?? 0),
@@ -226,8 +244,11 @@ class ListingController extends Controller
             'global_count' => (int) $item->phoneModels->sum('listing_count'),
             'is_active' => (bool) $item->is_active,
         ]), $rawTerm)->values();
-        $dynamicFacets = $this->searchFacets($searchIntent, $location);
-        $facetContext = $this->searchFacetContext($searchIntent);
+        // Broad brand, family and variant searches should lead with matching
+        // models. Facets become useful once a single model is identified.
+        $hasOneModel = $intentModelIds->count() === 1;
+        $dynamicFacets = $hasOneModel ? $this->searchFacets($searchIntent, $location, $rawTerm) : [];
+        $facetContext = $dynamicFacets !== [] ? $this->searchFacetContext($searchIntent) : null;
         $featureSearch = $this->featureSearchSuggestions($searchIntent, $location);
 
         return response()->json([
@@ -1535,7 +1556,7 @@ class ListingController extends Controller
      *
      * @return array<int, array{id:int,name:string,slug:string,values:array<int,string>}>
      */
-    private function searchFacets(?SearchIntent $intent, array $location): array
+    private function searchFacets(?SearchIntent $intent, array $location, string $rawTerm): array
     {
         if (! $intent || $intent->modelIds === []) {
             return [];
@@ -1550,8 +1571,22 @@ class ListingController extends Controller
             ->whereHas('phoneModels', fn (Builder $models) => $models->whereIn('phone_models.id', $intent->modelIds))
             ->whereHas('listingValues', fn (Builder $values) => $values->whereIn('listing_id', (clone $scope)->select('listings.id')))
             ->orderBy('sort_order')
-            ->limit(12)
+            ->orderBy('id')
             ->get();
+
+        // Numeric specifications other than storage need context. Showing a
+        // bare battery percentage beside a model looks like another model number.
+        $attributes = $attributes->filter(fn (Attribute $attribute): bool =>
+            ! in_array($attribute->type, [AttributeType::Integer, AttributeType::Decimal], true)
+            || $attribute->slug === 'storage'
+            || PersianSearch::hasAttributeContext($rawTerm, $attribute->name, $attribute->slug)
+            || ($attribute->unit === '%' && str_contains($rawTerm, '%'))
+        )->sortBy(fn (Attribute $attribute): int => match ($attribute->slug) {
+            'storage' => 0,
+            'color' => 1,
+            'part_number' => 2,
+            default => 3,
+        })->take(12)->values();
 
         $selectedAttributeIds = array_map('intval', array_keys($intent->attributeFilters));
 
@@ -1708,13 +1743,17 @@ class ListingController extends Controller
         return $query->where(function (Builder $query) use ($columns, $likes) {
             foreach ($columns as $column) {
                 $wrappedColumn = $query->getQuery()->getGrammar()->wrap($query->getModel()->qualifyColumn($column));
+                $compactColumn = "REPLACE(REPLACE(REPLACE(REPLACE({$wrappedColumn}, ' ', ''), '-', ''), '_', ''), '‌', '')";
 
-                foreach ($likes as $like) {
-                    $query->orWhere($column, 'like', $like);
-
-                    $compactLike = PersianSearch::compactLike($like);
-                    $compactColumn = "REPLACE(REPLACE(REPLACE(REPLACE({$wrappedColumn}, ' ', ''), '-', ''), '_', ''), '‌', '')";
-                    $query->orWhereRaw("{$compactColumn} LIKE ?", [$compactLike]);
+                // Keep the many Persian spelling variants in bounded groups so
+                // the database can parse the expression without losing variants.
+                foreach (array_chunk($likes, 32) as $group) {
+                    $query->orWhere(function (Builder $variants) use ($column, $compactColumn, $group): void {
+                        foreach ($group as $like) {
+                            $variants->orWhere($column, 'like', $like);
+                            $variants->orWhereRaw("{$compactColumn} LIKE ?", [PersianSearch::compactLike($like)]);
+                        }
+                    });
                 }
             }
         });

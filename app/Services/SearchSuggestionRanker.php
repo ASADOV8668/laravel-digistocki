@@ -19,7 +19,7 @@ final class SearchSuggestionRanker
     {
         $needles = collect([$term, PersianSearch::correction($term)])
             ->filter(fn ($value): bool => is_string($value) && trim($value) !== '')
-            ->map(fn (string $value): string => PersianSearch::compact(PersianSearch::normalize($value)))
+            ->map(fn (string $value): string => PersianSearch::compact(PersianSearch::canonicalCatalogTerm($value)))
             ->filter()
             ->unique()
             ->values()
@@ -62,7 +62,7 @@ final class SearchSuggestionRanker
     {
         $matchScore = 0;
         foreach (['label' => 100, 'secondary' => 85, 'brand' => 70] as $field => $weight) {
-            $value = PersianSearch::compact(PersianSearch::normalize((string) ($suggestion[$field] ?? '')));
+            $value = PersianSearch::compact(PersianSearch::canonicalCatalogTerm((string) ($suggestion[$field] ?? '')));
             if ($value === '') {
                 continue;
             }

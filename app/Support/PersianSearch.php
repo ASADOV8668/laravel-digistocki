@@ -58,6 +58,29 @@ final class PersianSearch
         return str_replace([' ', '-', '_', "\u{200C}", "\u{200D}"], '', $like);
     }
 
+    /** @return array<int, string> */
+    public static function attributeContextTerms(string $name, string $slug): array
+    {
+        $name = self::canonicalCatalogTerm($name);
+        $slug = self::canonicalCatalogTerm(str_replace('_', ' ', $slug));
+        $nameWords = preg_split('/\s+/u', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $slugWords = preg_split('/\s+/u', $slug, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return array_values(array_unique(array_filter([$name, $slug, end($nameWords) ?: null, $slugWords[0] ?? null])));
+    }
+
+    public static function hasAttributeContext(string $form, string $name, string $slug): bool
+    {
+        $form = self::canonicalCatalogTerm($form);
+        foreach (self::attributeContextTerms($name, $slug) as $term) {
+            if (preg_match('/(?:^|\s)'.preg_quote($term, '/').'(?=\s|$)/u', $form)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function correct(string $term): string
     {
         $typos = [
@@ -93,7 +116,8 @@ final class PersianSearch
     {
         return [
             'ده' => '10', 'یازده' => '11', 'دوازده' => '12', 'سیزده' => '13', 'چهارده' => '14',
-            'پانزده' => '15', 'شانزده' => '16', 'هفده' => '17', 'هجده' => '18', 'نوزده' => '19',
+            'پانزده' => '15', 'شانزده' => '16', 'هفده' => '17', 'هیفده' => '17',
+            'هجده' => '18', 'هیجده' => '18', 'نوزده' => '19',
             'پرو' => 'Pro', 'مکس' => 'Max', 'پلاس' => 'Plus', 'مینی' => 'mini', 'اولترا' => 'Ultra',
             'ایفون' => 'iPhone', 'اپل' => 'Apple', 'سامسونگ' => 'Samsung', 'شیائومی' => 'Xiaomi',
             'هواوی' => 'Huawei', 'نوکیا' => 'Nokia', 'سونی' => 'Sony', 'گوگل' => 'Google',

@@ -362,6 +362,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     selectedBrandId: '',
     selectedModelId: '',
     selectedModelLabel: '',
+    modelSelectionSnapshot: null,
     suggestions: { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [], items: [], correction: null },
     dynamicFacets: [],
     facetContext: null,
@@ -987,9 +988,19 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     search() {
         clearTimeout(this.searchTimer);
         this.resetKeyboardSelection();
+        const query = this.query.trim();
+        if (query !== this.searchQuery) {
+            // Invalidate immediately, including during the debounce interval.
+            this.requestController?.abort();
+            this.requestController = null;
+            this.loading = false;
+            this.suggestions = this.catalogSearch
+                ? { family: null, families: [], familySeries: [], brands: [], series: [], attributes: [], models: [], correction: null }
+                : { items: [], correction: null };
+            this.dynamicFacets = [];
+        }
         this.facetContext = null;
         this.featureSearch = null;
-        const query = this.query.trim();
         this.searchQuery = query;
         this.updateQueryDirection(query);
 
@@ -1013,7 +1024,6 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             this.open = true;
             this.searchMode = true;
             this.syncQuickStage();
-            this.refocusSearchInput();
             if (query.length >= 2) this.searchTimer = setTimeout(() => this.fetchSuggestions(query), 250);
             return;
         }
@@ -1052,13 +1062,15 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.open = true;
 
         try {
-            const response = await fetch(`${this.suggestionsEndpoint}?q=${encodeURIComponent(query)}`, {
+            const params = new URLSearchParams({ q: query });
+            if (this.catalogSearch && this.selectedModelId) params.set('model_id', this.selectedModelId);
+            const response = await fetch(`${this.suggestionsEndpoint}?${params}`, {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 signal: controller.signal,
             });
             if (!response.ok) throw new Error('Search request failed');
             const payload = await response.json();
-            if (this.requestController !== controller) return;
+            if (this.requestController !== controller || this.query.trim() !== query) return;
             this.dynamicFacets = Array.isArray(payload.facets) ? payload.facets : [];
             this.facetContext = this.dynamicFacets.length ? (payload.facetContext || null) : null;
             this.featureSearch = this.catalogSearch && payload.featureSearch && Number(payload.featureSearch.count) > 0
@@ -1074,7 +1086,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
                     brands: unique(payload.brands),
                     series: [],
                     attributes: unique(payload.attributes),
-                    models: family ? [] : unique(payload.models),
+                    models: unique(payload.models),
                     correction: payload.correction || null,
                 };
             } else {
@@ -1173,20 +1185,23 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         }
 
         if (type === 'series') {
-            await this.selectSeries(suggestion);
+            const selection = this.selectSeries(suggestion);
             this.refocusSearchInput();
+            await selection;
             return;
         }
 
         if (type === 'brand') {
-            await this.selectBrand(suggestion);
+            const selection = this.selectBrand(suggestion);
             this.refocusSearchInput();
+            await selection;
             return;
         }
 
         if (type === 'model') {
-            await this.selectModel(suggestion);
+            const selection = this.selectModel(suggestion);
             this.refocusSearchInput();
+            await selection;
             return;
         }
 
@@ -1234,7 +1249,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             this.selectedBrandId = suggestion.brand_id || '';
             this.selectedModelId = suggestion.id || '';
             this.selectedModelLabel = suggestion.label || '';
-            this.query = suggestion.label || '';
+            this.query = suggestion.search_term || suggestion.label || '';
         } else if (type === 'attribute') {
             if (suggestion.attribute) {
                 this.filters[suggestion.attribute.id] = suggestion.value ?? '';
@@ -1252,6 +1267,18 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
             this.open = false;
             this.searchMode = false;
             form?.requestSubmit();
+        });
+    },
+
+    completeSelectedModelSearch() {
+        if (!this.selectedModelId) return;
+
+        this.completeCatalogSearch({
+            type: 'model',
+            id: this.selectedModelId,
+            brand_id: this.selectedBrandId,
+            label: this.selectedModelLabel || this.query.trim(),
+            search_term: this.query.trim() || this.selectedModelLabel,
         });
     },
 
@@ -1354,18 +1381,31 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     },
 
     async selectModel(model) {
+        this.modelSelectionSnapshot = {
+            query: this.query,
+            searchQuery: this.searchQuery,
+            selectedBrandId: this.selectedBrandId,
+            selectedModelId: this.selectedModelId,
+            selectedModelLabel: this.selectedModelLabel,
+            suggestions: this.suggestions,
+            dynamicFacets: this.dynamicFacets,
+            facetContext: this.facetContext,
+            featureSearch: this.featureSearch,
+            attributes: this.attributes,
+            filters: this.filters,
+        };
         this.selectedBrandId = model.brand_id;
         this.selectedModelId = model.id;
         this.selectedModelLabel = model.label;
-        this.query = model.label;
-        this.searchQuery = model.label;
+        this.query = model.search_term || model.label;
+        this.searchQuery = this.query;
         this.updateQueryDirection(this.query);
         this.filters = {};
         this.quickStep = 'storage';
         this.quickStageIndex = 0;
         this.open = true;
         await this.loadAttributes();
-        this.fetchSuggestions(this.query);
+        if (this.selectedModelId === model.id) this.fetchSuggestions(this.query);
     },
 
     async loadAttributes() {
@@ -1513,7 +1553,44 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.refocusSearchInput();
     },
 
+    handleSearchBackspace(event) {
+        if (!this.catalogSearch || !this.selectedModelId || !this.modelSelectionSnapshot) return;
+
+        const input = event.currentTarget;
+        const query = this.normalizedSearchValue(this.query);
+        const model = this.normalizedSearchValue(this.selectedModelLabel);
+        if (!input || input.selectionStart !== input.selectionEnd || input.selectionStart !== input.value.length || query !== model) return;
+
+        event.preventDefault();
+        clearTimeout(this.searchTimer);
+        this.requestController?.abort();
+        this.requestController = null;
+        this.loading = false;
+
+        const snapshot = this.modelSelectionSnapshot;
+        this.modelSelectionSnapshot = null;
+        this.query = snapshot.query;
+        this.searchQuery = snapshot.searchQuery;
+        this.selectedBrandId = snapshot.selectedBrandId;
+        this.selectedModelId = snapshot.selectedModelId;
+        this.selectedModelLabel = snapshot.selectedModelLabel;
+        this.suggestions = snapshot.suggestions;
+        this.dynamicFacets = snapshot.dynamicFacets;
+        this.facetContext = snapshot.facetContext;
+        this.featureSearch = snapshot.featureSearch;
+        this.attributes = snapshot.attributes;
+        this.filters = snapshot.filters;
+        this.quickStep = 'storage';
+        this.quickStageIndex = 0;
+        this.updateQueryDirection(this.query);
+        this.resetKeyboardSelection();
+        this.open = true;
+        this.searchMode = true;
+        this.refocusSearchInput();
+    },
+
     resetModelSelection() {
+        this.modelSelectionSnapshot = null;
         this.selectedBrandId = '';
         this.selectedModelId = '';
         this.selectedModelLabel = '';

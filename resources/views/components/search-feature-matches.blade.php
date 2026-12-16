@@ -12,7 +12,7 @@
                     <span x-show="model.brand" x-text="` · ${model.brand}`" class="mr-1 text-xs font-medium text-slate-400"></span>
                     <span class="mr-2 text-[11px] font-medium text-slate-400" x-text="formatSuggestionCount(model.count)"></span>
                 </button>
-                <button type="button" @click.stop.prevent="continueFeatureModelSearch(model)" aria-label="ادامه جستجو با این مدل" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary transition hover:bg-primary-50 dark:hover:bg-primary/10">↗</button>
+                <button type="button" @pointerdown.prevent @click.stop.prevent="continueFeatureModelSearch(model)" aria-label="ادامه جستجو با این مدل" class="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-primary transition hover:bg-primary-50 dark:hover:bg-primary/10">↗</button>
             </div>
         </template>
     </div>
