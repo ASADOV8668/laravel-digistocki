@@ -71,6 +71,9 @@ class PhaseTwoHundredFiftyStorefrontFiltersTest extends TestCase
             ->assertSee('x-teleport="body"', false)
             ->assertSee('z-[9999]', false)
             ->assertSee('h-[min(34rem,calc(100dvh-6rem))]', false)
+            ->assertSee('locationSelectionScroller', false)
+            ->assertSee('locationStep === \'cities\'', false)
+            ->assertSee('toggleAllProvinceCities()', false)
             ->assertDontSee($otherStore->name)
             ->assertViewHas('locationPreference', fn (array $location): bool =>
                 $location['province_id'] === $province->id && $location['city_ids'] === [$city->id]
