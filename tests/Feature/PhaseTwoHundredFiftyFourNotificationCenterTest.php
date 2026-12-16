@@ -94,6 +94,8 @@ class PhaseTwoHundredFiftyFourNotificationCenterTest extends TestCase
             ->assertOk()
             ->assertSee('data-admin-notifications-link', false)
             ->assertSee('data-admin-unread-notifications-badge', false)
+            ->assertSee('flex-col gap-3 sm:flex-row', false)
+            ->assertSee('grid grid-cols-1 gap-2 sm:flex sm:flex-wrap', false)
             ->assertSee('۲', false)
             ->assertSee('اعلان‌های مدیریت');
 

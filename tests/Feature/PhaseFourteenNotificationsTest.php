@@ -36,7 +36,11 @@ class PhaseFourteenNotificationsTest extends TestCase
         $this->assertSame('approved', $notification->data['status']);
         $this->assertNull($notification->read_at);
 
-        $this->actingAs($owner)->get(route('notifications.index'))->assertOk()->assertSee('آگهی تأیید شد');
+        $this->actingAs($owner)->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('آگهی تأیید شد')
+            ->assertSee('flex-col gap-3 sm:flex-row', false)
+            ->assertSee('grid grid-cols-1 gap-2 sm:flex sm:flex-wrap', false);
         $this->actingAs($owner)->patch(route('notifications.read', $notification->id))->assertRedirect()->assertSessionHas('status', 'اعلان خوانده‌شده علامت خورد.');
         $this->assertNotNull($notification->fresh()->read_at);
         $this->actingAs($owner)->get(route('notifications.index'))->assertOk()->assertSee('اعلان خوانده‌شده علامت خورد.');
