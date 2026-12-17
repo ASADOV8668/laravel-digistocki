@@ -40,15 +40,6 @@
     </div>
 @endauth
 
-<div class="mb-4 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
-    <div>
-        <h2 class="text-sm font-black text-neutral">آگهی‌های تأییدشده</h2>
-        <p class="mt-1 text-[11px] text-slate-400">مرتب‌سازی بر اساس
-            {{ ['newest' => 'جدیدترین', 'price_asc' => 'ارزان‌ترین', 'price_desc' => 'گران‌ترین', 'views' => 'پربازدیدترین'][$sort] }}
-        </p>
-    </div>
-</div>
-
 @if ($listings->count())
     @php($listingView = 'list')
     <div data-listing-feed data-pagination-mode="{{ $paginationMode }}"

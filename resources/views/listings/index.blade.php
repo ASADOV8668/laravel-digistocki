@@ -12,22 +12,6 @@
                 x-text="activeFilterCount()"></span>
         </button>
 
-        @if ($selectedModel)
-            <div class="flex items-center justify-between gap-3 rounded-lg border border-primary/15 bg-primary-50 p-4">
-                <div class="flex min-w-0 items-center gap-3"><span
-                        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-primary"><x-heroicon-o-device-phone-mobile
-                            class="h-5 w-5" /></span>
-                    <div class="min-w-0">
-                        <p class="text-[11px] font-bold text-primary">مدل انتخاب‌شده</p>
-                        <p class="truncate text-sm font-black text-neutral">{{ $selectedModel->brand->name }}
-                            {{ $selectedModel->name_fa ?: $selectedModel->name }}</p>
-                    </div>
-                </div><a href="{{ route('listings.index') }}"
-                    class="shrink-0 rounded-lg bg-white px-3 py-2 text-[11px] font-bold text-slate-600 shadow-sm">پاک
-                    کردن</a>
-            </div>
-        @endif
-
         <div>
             <div x-show="filtersOpen" x-cloak @click="filtersOpen = false" class="fixed inset-0 z-40 bg-slate-950/40">
             </div>
