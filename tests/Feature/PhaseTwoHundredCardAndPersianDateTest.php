@@ -67,6 +67,15 @@ class PhaseTwoHundredCardAndPersianDateTest extends TestCase
         $this->assertStringNotContainsString('دیدن مقایسه', $view);
     }
 
+    public function test_listing_gallery_media_labels_overlay_the_top_of_the_photo(): void
+    {
+        $view = file_get_contents(resource_path('views/listings/show.blade.php'));
+
+        $this->assertStringContainsString('absolute inset-x-4 top-4 z-10', $view);
+        $this->assertStringNotContainsString('absolute inset-x-4 bottom-4 z-10', $view);
+        $this->assertStringContainsString('تصویر</span>', $view);
+    }
+
     public function test_listing_card_overlay_controls_use_requested_size_and_transparency(): void
     {
         $card = file_get_contents(resource_path('views/components/listing-card.blade.php'));

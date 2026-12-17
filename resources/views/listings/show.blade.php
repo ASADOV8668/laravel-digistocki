@@ -103,7 +103,7 @@
                         </div>
                     @endforeach
                     <div
-                        class="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex items-end justify-between gap-3 text-white">
+                        class="pointer-events-none absolute inset-x-4 top-4 z-10 flex items-start justify-between gap-3 text-white">
                         <span
                             class="rounded-full bg-slate-950/70 px-3 py-1.5 text-[10px] font-bold backdrop-blur">{{ \App\Support\PersianNumber::digits($listing->images->count()) }}
                             تصویر</span>
