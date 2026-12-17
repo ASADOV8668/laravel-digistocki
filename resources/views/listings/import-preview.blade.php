@@ -267,7 +267,11 @@
                         return this.attributeValues(row, attribute).includes(String(option));
                     },
                     setAttributeValue(index, attribute, value) {
-                        this.rows[index].attributes = {...this.rows[index].attributes, [attribute.id]: value};
+                        const row = this.rows[index];
+                        row.attributes = {...row.attributes, [attribute.id]: value};
+                        if (attribute.slug === 'color' && !row.media_id && !row.upload_name) {
+                            row.media_url = row.color_image_urls?.[String(value)] || '';
+                        }
                     },
                     toggleAttribute(index, attribute, option) {
                         const row = this.rows[index];

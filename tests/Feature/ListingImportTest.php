@@ -532,7 +532,12 @@ TEXT
         $parsed = app(ListingImportParserRegistry::class)->make($parser)->parse("💙13Pro 256g CH 92Bt\n💰165/000m");
         $source = $parsed['items'][0];
         $gallery = app(DefaultListingImage::class);
-        Storage::disk('public')->put($gallery->path($source['phone_model_id'], ''), 'catalog-image');
+        $image = imagecreatetruecolor(16, 16);
+        ob_start();
+        imagewebp($image);
+        $imageBytes = ob_get_clean();
+        imagedestroy($image);
+        Storage::disk('public')->put($gallery->path($source['phone_model_id'], ''), $imageBytes);
 
         $response = $this->actingAs($user)->post(route('listings.import.preview'), [
             'text' => "💙13Pro 256g CH 92Bt\n💰165/000m",

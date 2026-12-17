@@ -259,6 +259,22 @@
                             class="h-5 w-5 shrink-0 {{ request()->routeIs('admin.attributes.*') ? 'menu-item-icon-active' : 'menu-item-icon-inactive' }}" />
                         <span x-show="!sidebarCollapsed">ویژگی‌های محصول</span>
                     </a>
+                    <div x-data="{ vocabularyOpen: false }" class="mt-1">
+                        <button type="button" @click="vocabularyOpen = !vocabularyOpen" class="menu-item group w-full menu-item-inactive"
+                            :class="sidebarCollapsed ? 'justify-center' : ''" :aria-expanded="vocabularyOpen" aria-controls="catalog-vocabulary-menu" title="فرهنگ واژگان">
+                            <x-heroicon-o-language class="menu-item-icon-inactive h-5 w-5 shrink-0" />
+                            <span x-show="!sidebarCollapsed" class="min-w-0 flex-1 text-right">فرهنگ واژگان</span>
+                            <span x-show="!sidebarCollapsed" class="shrink-0 text-[9px] font-black text-amber-600 dark:text-amber-300">در حال توسعه</span>
+                        </button>
+                        <div id="catalog-vocabulary-menu" x-show="vocabularyOpen && !sidebarCollapsed" x-cloak class="mr-5 mt-1 space-y-1 border-r border-gray-200 pr-3 dark:border-gray-700">
+                            @foreach (['فهرست واژگان', 'دسته‌بندی واژگان', 'ترجمه‌ها و مترادف‌ها', 'پیشنهادهای خودکار'] as $vocabularyItem)
+                                <span class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 dark:text-gray-500" aria-disabled="true">
+                                    <span>{{ $vocabularyItem }}</span>
+                                    <span class="shrink-0 text-[9px] font-black text-amber-600 dark:text-amber-300">در حال توسعه</span>
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
                     @if (auth()->user()->canAccessAdminArea('search'))
                         <a href="{{ route('admin.search.index') }}" title="مدیریت جستجو"
                             class="menu-item group {{ request()->routeIs('admin.search.*') ? 'menu-item-active' : 'menu-item-inactive' }}"

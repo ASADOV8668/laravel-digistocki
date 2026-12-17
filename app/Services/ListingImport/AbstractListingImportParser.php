@@ -27,6 +27,8 @@ abstract class AbstractListingImportParser implements ListingImportParser
 
     private ?Collection $terms = null;
 
+    private ?Collection $batteryTerms = null;
+
     private array $termAttributes = [];
 
     protected const COLORS = [
@@ -103,6 +105,9 @@ abstract class AbstractListingImportParser implements ListingImportParser
 
             $termText = $raw."\n".$modelText;
             $termValues = $this->termValues($model, $termText);
+            if ($battery !== null && ($batteryId = $this->attributeId('battery_health'))) {
+                unset($termValues[$batteryId]);
+            }
             $attributes = array_replace($attributes, $termValues);
             if ($id = $this->attributeId('color')) {
                 $color = $attributes[$id] ?? $color;
@@ -338,13 +343,42 @@ abstract class AbstractListingImportParser implements ListingImportParser
     protected function battery(string $value): ?int
     {
         $value = PersianDigits::toEnglish($value);
-        if (! preg_match('/(?<![\d.,])(\d{1,3})\h*(?:%|٪|bt(?![\pL\pN])|🔋)|🔋\x{FE0F}?\h*(\d{1,3})(?![\d.,])/iu', $value, $match)) {
-            return null;
+        $normalize = static fn (string $text): string => str_replace(["\u{FE0E}", "\u{FE0F}"], '', mb_strtolower($text));
+        if ($this->batteryTerms === null) {
+            $batteryId = $this->attributeId('battery_health');
+            $this->batteryTerms = $batteryId === null ? collect() : ListingImportTerm::query()
+                ->where('attribute_id', $batteryId)->orderBy('id')->get(['emoji']);
+        }
+        $normalized = $normalize($value);
+        foreach ($this->batteryTerms as $term) {
+            $marker = trim($normalize($term->emoji));
+            if ($marker === '') {
+                continue;
+            }
+            $pattern = '/'.preg_quote($marker, '/').'\h*[:=：-]?\h*(\d{1,3})(?![\d.,٬،\/])(?:\h*(?:%|٪|bt))?/iu';
+            if (preg_match($pattern, $normalized, $match) && (int) $match[1] <= 100) {
+                return (int) $match[1];
+            }
+            $beforeMarker = '/(?<![\d.,٬،\/])(\d{1,3})\h*(?:%|٪|bt)?\h*'.preg_quote($marker, '/').'/iu';
+            if (preg_match($beforeMarker, $normalized, $match) && (int) $match[1] <= 100) {
+                return (int) $match[1];
+            }
+        }
+        if (preg_match('/🔋\x{FE0F}?\h*[:=：-]?\h*(\d{1,3})(?![\d.,٬،\/])|(?<![\d.,])(\d{1,3})\h*(?:%|٪|bt(?![\pL\pN])|🔋)/iu', $value, $match)) {
+            $battery = (int) (($match[1] ?? '') !== '' ? $match[1] : $match[2]);
+            if ($battery <= 100 && ($match[1] !== '' || str_contains($match[0], '🔋') || str_contains(mb_strtolower($match[0]), 'bt') || $battery >= 60)) {
+                return $battery;
+            }
         }
 
-        $battery = (int) ($match[2] ?? $match[1]);
+        preg_match_all('/(?<![\d.,])(\d{1,3})\h*[%٪]/u', $value, $percentages);
+        foreach ($percentages[1] as $percentage) {
+            if ((int) $percentage >= 60 && (int) $percentage <= 100) {
+                return (int) $percentage;
+            }
+        }
 
-        return $battery <= 100 ? $battery : null;
+        return null;
     }
 
     protected function storage(string $value): ?int

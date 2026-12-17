@@ -94,22 +94,21 @@
                 <button type="submit" class="rounded-xl bg-info px-4 py-2.5 text-sm font-bold text-white">ثبت لیست</button>
             </form>
         </section>
-        <section class="admin-card overflow-hidden">
+        <section class="admin-card overflow-hidden" x-data="listingTermEditor(@js($termRows))">
             <h2 class="border-b border-slate-100 p-5 font-black text-slate-900">اصطلاحات تعریف‌شده</h2>
+            <p x-show="notice" x-cloak x-text="notice" role="status" class="px-5 pt-3 text-sm font-bold text-success"></p>
             <ul class="divide-y divide-slate-100">
                 @forelse ($terms as $item)
                     <li class="flex flex-wrap items-center gap-4 px-5 py-4 text-sm">
-                        <span class="max-w-full break-all font-bold" dir="auto">{{ $item->emoji }}</span>
+                        <span class="max-w-full break-all font-bold" dir="auto" x-text="termRows[{{ $item->id }}].emoji">{{ $item->emoji }}</span>
                         <div class="min-w-0 flex-1 break-words text-slate-700">
-                            <p>{{ $item->meaning }}</p>
-                            @if ($item->attribute)
-                                <p class="mt-1 text-xs text-slate-500">{{ $item->attribute->name }} ← {{ $item->attribute_value }}</p>
-                            @endif
-                            @if ($item->color_candidates)
-                                <p class="mt-1 text-xs text-slate-500">{{ implode('، ', $item->color_candidates) }}</p>
-                            @endif
+                            <p x-text="termRows[{{ $item->id }}].meaning">{{ $item->meaning }}</p>
+                            <p x-show="termRows[{{ $item->id }}].attribute_name" class="mt-1 text-xs text-slate-500"
+                                x-text="termRows[{{ $item->id }}].attribute_name + ' ← ' + termRows[{{ $item->id }}].attribute_value"></p>
+                            <p x-show="termRows[{{ $item->id }}].candidates.length" class="mt-1 text-xs text-slate-500"
+                                x-text="termRows[{{ $item->id }}].candidates.join('، ')"></p>
                         </div>
-                        <a href="{{ route('admin.listing-imports.terms.edit', $item) }}" class="font-bold text-info">ویرایش</a>
+                        <button type="button" @click="open({{ $item->id }}, $event.currentTarget)" class="font-bold text-info">ویرایش</button>
                         <form method="POST" action="{{ route('admin.listing-imports.terms.destroy', $item) }}"
                             onsubmit="return confirm('این اصطلاح حذف شود؟')">
                             @csrf
@@ -124,6 +123,99 @@
             @if ($terms->hasPages())
                 <div class="border-t border-slate-100 p-5">{{ $terms->links() }}</div>
             @endif
+            <template x-teleport="body">
+                <div x-show="editing !== null" x-cloak @keydown.escape.window="if (editing !== null && !saving) close()"
+                    @click.self="if (!saving) close()" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
+                    <div role="dialog" aria-modal="true" aria-labelledby="term-editor-title" dir="rtl"
+                        class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900 sm:p-7">
+                        <div class="mb-5 flex items-center justify-between gap-3">
+                            <h2 id="term-editor-title" class="text-lg font-black">ویرایش اصطلاح</h2>
+                            <button type="button" @click="close()" :disabled="saving" class="text-sm font-bold text-slate-500">بستن</button>
+                        </div>
+                        <form @submit.prevent="save()" class="space-y-4">
+                            @csrf
+                            <div>
+                                <label for="edit-term-emoji" class="mb-1 block text-sm font-bold">اصطلاح در لیست قیمت</label>
+                                <input id="edit-term-emoji" x-ref="termInput" x-model="form.emoji" required dir="auto" class="w-full rounded-xl border-slate-300 dark:bg-slate-800">
+                                <p x-show="errors.emoji" x-text="errors.emoji?.[0]" class="mt-1 text-xs text-red-600"></p>
+                            </div>
+                            <div>
+                                <label for="edit-term-meaning" class="mb-1 block text-sm font-bold">معنی فارسی</label>
+                                <input id="edit-term-meaning" x-model="form.meaning" required maxlength="255" class="w-full rounded-xl border-slate-300 dark:bg-slate-800">
+                                <p x-show="errors.meaning" x-text="errors.meaning?.[0]" class="mt-1 text-xs text-red-600"></p>
+                            </div>
+                            <div>
+                                <label for="edit-term-target" class="mb-1 block text-sm font-bold">گزینه مرحله‌ساز در ایمپورت</label>
+                                <select id="edit-term-target" x-model="form.target" class="w-full rounded-xl border-slate-300 dark:bg-slate-800">
+                                    <option value="">بدون تکمیل خودکار</option>
+                                    @foreach ($targets as $group)
+                                        <optgroup label="{{ $group['label'] }}">
+                                            @foreach ($group['options'] as $option => $target)
+                                                <option value="{{ $target }}">{{ $option }}</option>
+                                            @endforeach
+                                        </optgroup>
+                                    @endforeach
+                                </select>
+                                <p x-show="errors.target" x-text="errors.target?.[0]" class="mt-1 text-xs text-red-600"></p>
+                            </div>
+                            <div>
+                                <label for="edit-term-candidates" class="mb-1 block text-sm font-bold">رنگ‌های احتمالی، هر رنگ در یک خط</label>
+                                <textarea id="edit-term-candidates" x-model="form.candidate_lines" rows="4" dir="auto" class="w-full rounded-xl border-slate-300 dark:bg-slate-800"></textarea>
+                                <p x-show="errors.candidate_lines" x-text="errors.candidate_lines?.[0]" class="mt-1 text-xs text-red-600"></p>
+                            </div>
+                            <p x-show="errorMessage" x-text="errorMessage" role="alert" class="text-sm text-red-600"></p>
+                            <div class="flex gap-3 pt-2">
+                                <button type="submit" :disabled="saving" class="rounded-xl bg-info px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60" x-text="saving ? 'در حال ذخیره' : 'ذخیره تغییرات'"></button>
+                                <button type="button" :disabled="saving" @click="close()" class="rounded-xl bg-slate-100 px-5 py-2.5 text-sm font-bold text-slate-700">انصراف</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </template>
         </section>
+        @push('scripts')
+            <script>
+                function listingTermEditor(termRows) {
+                    return {
+                        termRows, editing: null, form: {}, errors: {}, errorMessage: '', notice: '', saving: false, trigger: null,
+                        open(id, trigger) {
+                            this.trigger = trigger;
+                            this.form = {...this.termRows[id]};
+                            this.errors = {}; this.errorMessage = ''; this.notice = ''; this.editing = id;
+                            this.$nextTick(() => this.$refs.termInput?.focus());
+                        },
+                        close() {
+                            this.editing = null;
+                            this.$nextTick(() => this.trigger?.focus());
+                        },
+                        async save() {
+                            if (this.saving || this.editing === null) return;
+                            this.saving = true; this.errors = {}; this.errorMessage = '';
+                            try {
+                                const response = await fetch(this.form.url, {
+                                    method: 'PATCH',
+                                    headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token())},
+                                    body: JSON.stringify({emoji: this.form.emoji, meaning: this.form.meaning, target: this.form.target, candidate_lines: this.form.candidate_lines}),
+                                });
+                                const data = await response.json().catch(() => ({}));
+                                if (response.status === 422) {
+                                    this.errors = data.errors || {};
+                                    if (!Object.keys(this.errors).length) this.errorMessage = 'اطلاعات واردشده معتبر نیست.';
+                                    return;
+                                }
+                                if (!response.ok || !data.term) throw new Error('save');
+                                this.termRows[this.editing] = data.term;
+                                this.notice = 'اصطلاح ویرایش شد.';
+                                this.close();
+                            } catch (error) {
+                                this.errorMessage = 'ذخیره انجام نشد. اتصال یا اعتبار نشست را بررسی کنید.';
+                            } finally {
+                                this.saving = false;
+                            }
+                        },
+                    };
+                }
+            </script>
+        @endpush
     @endif
 </x-admin-layout>

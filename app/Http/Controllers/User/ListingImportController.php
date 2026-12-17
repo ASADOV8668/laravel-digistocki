@@ -182,6 +182,12 @@ class ListingImportController extends Controller
                 $upload = $request->file('uploads.'.$index);
                 $mediaId = filled($request->input('media_ids.'.$index)) ? (int) $request->input('media_ids.'.$index) : null;
                 $defaultImageSource = is_string($source['default_image_source'] ?? null) ? $source['default_image_source'] : null;
+                $colorAttribute = collect($source['attribute_definitions'] ?? [])->firstWhere('slug', 'color');
+                if ($colorAttribute && isset($row['attributes'][$colorAttribute['id']]) && is_string($row['attributes'][$colorAttribute['id']])) {
+                    $modelId = (int) ($source['phone_model_id'] ?? 0);
+                    $modelSlug = PhoneModel::query()->whereKey($modelId)->value('slug');
+                    $defaultImageSource = app(DefaultListingImage::class)->sourcePath($modelId, $row['attributes'][$colorAttribute['id']], $modelSlug);
+                }
                 if (! $upload && ! $mediaId && ! $defaultImageSource) {
                     throw ValidationException::withMessages(['uploads.'.$index => 'برای این ردیف یک تصویر از رسانه‌ها انتخاب یا تصویر جدیدی آپلود کنید.']);
                 }
@@ -280,7 +286,9 @@ class ListingImportController extends Controller
             ->get()
             ->keyBy('id');
 
-        return array_map(function (array $row) use ($models, $gallery): array {
+        $imageUrls = [];
+
+        return array_map(function (array $row) use ($models, $gallery, &$imageUrls): array {
             $modelId = (int) ($row['phone_model_id'] ?? 0);
             $model = $models->get($modelId);
 
@@ -308,6 +316,17 @@ class ListingImportController extends Controller
             $row['media_id'] = null;
             $row['media_url'] = $gallery->forModel($modelId, $model?->slug, $color);
             $row['default_image_source'] = $gallery->sourcePath($modelId, $color, $model?->slug);
+            if ($model && $colorAttribute) {
+                if (! isset($imageUrls[$modelId])) {
+                    $imageUrls[$modelId] = [];
+                    foreach ($colorAttribute['options'] as $option) {
+                        if (is_string($option)) {
+                            $imageUrls[$modelId][$option] = $gallery->forModel($modelId, $model->slug, $option);
+                        }
+                    }
+                }
+                $row['color_image_urls'] = $imageUrls[$modelId];
+            }
 
             return $row;
         }, $rows);

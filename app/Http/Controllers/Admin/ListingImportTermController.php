@@ -17,7 +17,9 @@ class ListingImportTermController extends Controller
     {
         $terms = ListingImportTerm::query()->with('attribute')->orderByDesc('id')->paginate(20);
 
-        return view('admin.listing-imports.terms', ['terms' => $terms, 'term' => null, 'targets' => $this->targets()]);
+        $termRows = $terms->getCollection()->mapWithKeys(fn (ListingImportTerm $term): array => [$term->id => $this->termRow($term)]);
+
+        return view('admin.listing-imports.terms', ['terms' => $terms, 'termRows' => $termRows, 'term' => null, 'targets' => $this->targets()]);
     }
 
     public function store(Request $request)
@@ -133,7 +135,26 @@ class ListingImportTermController extends Controller
         }
         $term->update($data);
 
+        if ($request->expectsJson()) {
+            return response()->json(['term' => $this->termRow($term->fresh('attribute'))]);
+        }
+
         return redirect()->route('admin.listing-imports.terms.index')->with('status', 'اصطلاح ویرایش شد.');
+    }
+
+    private function termRow(ListingImportTerm $term): array
+    {
+        return [
+            'id' => $term->id,
+            'emoji' => $term->emoji,
+            'meaning' => $term->meaning,
+            'target' => $term->attribute_id ? json_encode([$term->attribute_id, $term->attribute_value], JSON_UNESCAPED_UNICODE) : '',
+            'attribute_name' => $term->attribute?->name,
+            'attribute_value' => $term->attribute_value,
+            'candidate_lines' => implode("\n", $term->color_candidates ?? []),
+            'candidates' => $term->color_candidates ?? [],
+            'url' => route('admin.listing-imports.terms.update', $term),
+        ];
     }
 
     public function destroy(ListingImportTerm $term)
