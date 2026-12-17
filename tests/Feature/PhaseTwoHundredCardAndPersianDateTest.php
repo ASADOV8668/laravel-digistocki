@@ -67,13 +67,23 @@ class PhaseTwoHundredCardAndPersianDateTest extends TestCase
         $this->assertStringNotContainsString('دیدن مقایسه', $view);
     }
 
-    public function test_listing_gallery_media_labels_overlay_the_top_of_the_photo(): void
+    public function test_listing_gallery_media_labels_render_below_the_photo(): void
     {
         $view = file_get_contents(resource_path('views/listings/show.blade.php'));
 
-        $this->assertStringContainsString('absolute inset-x-4 top-4 z-10', $view);
-        $this->assertStringNotContainsString('absolute inset-x-4 bottom-4 z-10', $view);
-        $this->assertStringContainsString('تصویر</span>', $view);
+        $this->assertStringNotContainsString('absolute inset-x-4 top-4 z-10', $view);
+        $this->assertStringContainsString('mt-2 flex items-center justify-between gap-2 px-1 text-xs text-slate-500', $view);
+        $this->assertStringContainsString('data-listing-views', $view);
+    }
+
+    public function test_technical_specs_are_collapsible_inside_the_listing_details_card(): void
+    {
+        $view = file_get_contents(resource_path('views/listings/show.blade.php'));
+
+        $this->assertStringContainsString('<details class="group mt-5 border-t', $view);
+        $this->assertStringContainsString('مشخصات فنی', $view);
+        $this->assertStringContainsString('group-open:rotate-180', $view);
+        $this->assertStringNotContainsString('مشخصات دستگاه', $view);
     }
 
     public function test_listing_card_overlay_controls_use_requested_size_and_transparency(): void

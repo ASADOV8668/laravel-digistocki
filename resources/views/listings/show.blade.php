@@ -102,18 +102,6 @@
                                     @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif></button>
                         </div>
                     @endforeach
-                    <div
-                        class="pointer-events-none absolute inset-x-4 top-4 z-10 flex items-start justify-between gap-3 text-white">
-                        <span
-                            class="rounded-full bg-slate-950/70 px-3 py-1.5 text-[10px] font-bold backdrop-blur">{{ \App\Support\PersianNumber::digits($listing->images->count()) }}
-                            تصویر</span>
-                        @if (app(\App\Services\SystemOptions::class)->showListingViews() && $listing->views_count > 5)
-                            <span
-                                data-listing-views
-                                class="rounded-full bg-slate-950/70 px-3 py-1.5 text-[10px] font-bold backdrop-blur">{{ \App\Support\PersianNumber::digits($listing->views_count) }}
-                                بازدید</span>
-                        @endif
-                    </div>
                 </div>
                 @if ($listing->images->count() > 1)
                     <div class="mt-3 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="انتخاب تصویر آگهی">
@@ -146,6 +134,23 @@
                 </div>
             @endif
         </div>
+
+        @if ($listing->images->isNotEmpty() || (app(\App\Services\SystemOptions::class)->showListingViews() && $listing->views_count > 5))
+            <div class="mt-2 flex items-center justify-between gap-2 px-1 text-xs text-slate-500">
+                @if ($listing->images->isNotEmpty())
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-bold">
+                        <x-heroicon-o-photo class="h-4 w-4" />
+                        {{ \App\Support\PersianNumber::digits($listing->images->count()) }} تصویر
+                    </span>
+                @endif
+                @if (app(\App\Services\SystemOptions::class)->showListingViews() && $listing->views_count > 5)
+                    <span data-listing-views class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-bold">
+                        <x-heroicon-o-eye class="h-4 w-4" />
+                        {{ \App\Support\PersianNumber::digits($listing->views_count) }} بازدید
+                    </span>
+                @endif
+            </div>
+        @endif
 
         @if ($listing->images->isNotEmpty())
             <div id="listing-gallery-modal" tabindex="-1" aria-hidden="true" data-modal-backdrop="dynamic"
@@ -285,21 +290,16 @@
                     @endif
                 </div>
             @endauth
-        </div>
-
-        <div class="rounded-lg bg-white p-5 shadow-sm border border-slate-200">
-            <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2">
-                    <span
-                        class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><x-heroicon-o-information-circle
-                            class="h-5 w-5" /></span>
-                    <div>
-                        <h3 class="font-black text-neutral">مشخصات دستگاه</h3>
-                        <p class="text-[11px] text-slate-400">اطلاعات ثبت‌شده برای این محصول</p>
-                    </div>
-                </div>
-            </div>
-            <div class="mt-4 grid grid-cols-2 gap-2">
+            <details class="group mt-5 border-t border-slate-100 pt-4">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-1 py-2 text-sm font-black text-neutral focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                    <span class="inline-flex items-center gap-2">
+                        <x-heroicon-o-information-circle class="h-5 w-5 text-primary" />
+                        مشخصات فنی
+                    </span>
+                    <x-heroicon-o-chevron-down class="h-4 w-4 text-slate-500 transition-transform group-open:rotate-180" />
+                </summary>
+                <p class="mt-1 text-[11px] text-slate-400">اطلاعات ثبت‌شده برای این محصول</p>
+                <div class="mt-4 grid grid-cols-2 gap-2">
                 @forelse ($listing->attributeValues as $value)
                     <div class="rounded-lg bg-slate-50 p-3">
                         <span class="block text-[11px] text-slate-500">{{ $value->attribute->name }}</span>
@@ -323,7 +323,8 @@
                     <p class="col-span-2 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">مشخصات تکمیلی ثبت نشده است.
                     </p>
                 @endforelse
-            </div>
+                </div>
+            </details>
         </div>
 
         <div class="overflow-hidden rounded-lg bg-neutral p-5 text-white shadow-xl shadow-slate-900/10">
