@@ -49,7 +49,7 @@
         <a href="{{ route('listings.show', ['listing' => $listing, 'search_id' => request()->attributes->get('search_analytics_id')]) }}" data-search-result-event data-search-id="{{ request()->attributes->get('search_analytics_id', '') }}" data-listing-id="{{ $listing->id }}" data-event-url="{{ route('search.analytics.events.store') }}" class="{{ $isList ? 'flex h-full w-full items-center justify-center overflow-hidden rounded-2xl' : 'block overflow-hidden' }}">
             <img src="{{ $imageUrl }}"
                 alt="{{ $image || $defaultImage ? $listing->title : 'تصویر پیش‌فرض آگهی موبایل' }}"
-                class="h-full {{ $isList ? 'w-[99%] rounded-2xl object-cover' : 'w-full object-cover transition duration-500 group-hover:scale-105' }}" loading="lazy"
+                class="h-full {{ $isList ? 'w-[99%] rounded-2xl object-contain' : 'w-full object-cover transition duration-500 group-hover:scale-105' }}" loading="lazy"
                 decoding="async">
         </a>
         <button type="button" @click.stop.prevent="toggle" :aria-pressed="favorited.toString()"
@@ -60,7 +60,7 @@
                 class="h-[18px] w-[18px] fill-current" /></button>
         @include('components.listing-compare-actions', ['listingId' => $listing->id])
         <span
-            class="absolute right-2 top-2 inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-md bg-neutral/90 px-1 text-[8px] font-black text-white shadow-sm"
+            class="absolute right-2 top-2 z-20 inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-md bg-neutral/90 px-1 text-[8px] font-black text-white shadow-sm"
             aria-label="{{ \App\Support\PersianNumber::digits($listing->images->count()) }} تصویر"><x-heroicon-o-camera
                 class="h-2.5 w-2.5" /><span>{{ \App\Support\PersianNumber::digits($listing->images->count()) }}</span></span>
     </div>
