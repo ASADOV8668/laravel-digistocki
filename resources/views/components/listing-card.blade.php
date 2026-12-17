@@ -54,7 +54,7 @@
         </a>
         <button type="button" @click.stop.prevent="toggle" :aria-pressed="favorited.toString()"
             :aria-label="favorited ? 'حذف آگهی از علاقه‌مندی‌ها' : 'افزودن آگهی به علاقه‌مندی‌ها'"
-            class="absolute left-1 top-2 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/50 shadow-sm transition hover:text-red-600 focus:outline-none focus:ring-4 focus:ring-primary/20"
+            class="absolute left-1 bottom-12 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/50 shadow-sm transition hover:text-red-600 focus:outline-none focus:ring-4 focus:ring-primary/20"
             :class="favorited ? 'text-error' : 'text-slate-300'"><x-heroicon-o-heart x-show="!favorited"
                 class="h-[18px] w-[18px]" /><x-heroicon-s-heart x-show="favorited" x-cloak
                 class="h-[18px] w-[18px] fill-current" /></button>

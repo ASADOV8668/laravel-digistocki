@@ -70,8 +70,8 @@ class PhaseTwoHundredCardAndPersianDateTest extends TestCase
         $card = file_get_contents(resource_path('views/components/listing-card.blade.php'));
         $compare = file_get_contents(resource_path('views/components/listing-compare-actions.blade.php'));
 
-        $this->assertStringContainsString('left-1 top-2', $card);
-        $this->assertStringContainsString('left-1 top-12', $compare);
+        $this->assertStringContainsString('left-1 bottom-12', $card);
+        $this->assertStringContainsString('left-1 bottom-2', $compare);
         $this->assertStringContainsString('bg-white/50', $card);
         $this->assertStringContainsString('bg-white/50', $compare);
         $this->assertSame(2, substr_count($card, 'h-[18px] w-[18px]'));
