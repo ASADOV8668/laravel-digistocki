@@ -255,6 +255,37 @@
                 @endif
             </div>
 
+            <section class="mt-4 border-t border-slate-100 pt-3" aria-labelledby="listing-technical-specs-title">
+                <h3 id="listing-technical-specs-title" class="flex items-center gap-1.5 text-xs font-black text-neutral">
+                    <x-heroicon-o-information-circle class="h-4 w-4 text-primary" />
+                    مشخصات فنی
+                </h3>
+                <div class="mt-2 grid grid-cols-2 gap-1.5">
+                    @forelse ($listing->attributeValues as $value)
+                        <div class="min-w-0 rounded-md bg-slate-50 px-2 py-1.5">
+                            <span class="block truncate text-[9px] leading-4 text-slate-500">{{ $value->attribute->name }}</span>
+                            @php
+                                $displayValue = filled($value->value_json)
+                                    ? collect($value->value_json)->filter(fn($item) => filled($item))->implode('، ')
+                                    : $value->value_string ??
+                                        ($value->value_integer ??
+                                            ($value->value_decimal ?? ($value->value_boolean ? 'بله' : 'خیر')));
+                                $displayValue = \App\Support\PersianNumber::digits($displayValue);
+                            @endphp
+                            <span class="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] font-bold leading-4 text-neutral">
+                                @if ($value->attribute->slug === 'color' && filled($displayValue))
+                                    <span class="h-3 w-3 shrink-0 rounded-full border border-slate-300"
+                                        style="background-color: {{ \App\Support\ColorPalette::hex((string) $displayValue) }}"></span>
+                                @endif
+                                <span class="truncate">{{ $displayValue ?: 'ثبت نشده' }}</span>
+                            </span>
+                        </div>
+                    @empty
+                        <p class="col-span-2 rounded-md bg-slate-50 p-2 text-[11px] text-slate-500">مشخصات تکمیلی ثبت نشده است.</p>
+                    @endforelse
+                </div>
+            </section>
+
             @if ($listing->description)
                 <div class="mt-5 border-t border-slate-100 pt-4">
                     <p class="mb-2 text-xs font-black text-neutral">توضیحات فروشنده</p>
@@ -290,41 +321,6 @@
                     @endif
                 </div>
             @endauth
-            <details class="group mt-5 border-t border-slate-100 pt-4">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-1 py-2 text-sm font-black text-neutral focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-                    <span class="inline-flex items-center gap-2">
-                        <x-heroicon-o-information-circle class="h-5 w-5 text-primary" />
-                        مشخصات فنی
-                    </span>
-                    <x-heroicon-o-chevron-down class="h-4 w-4 text-slate-500 transition-transform group-open:rotate-180" />
-                </summary>
-                <p class="mt-1 text-[11px] text-slate-400">اطلاعات ثبت‌شده برای این محصول</p>
-                <div class="mt-4 grid grid-cols-2 gap-2">
-                @forelse ($listing->attributeValues as $value)
-                    <div class="rounded-lg bg-slate-50 p-3">
-                        <span class="block text-[11px] text-slate-500">{{ $value->attribute->name }}</span>
-                        @php
-                            $displayValue = filled($value->value_json)
-                                ? collect($value->value_json)->filter(fn($item) => filled($item))->implode('، ')
-                                : $value->value_string ??
-                                    ($value->value_integer ??
-                                        ($value->value_decimal ?? ($value->value_boolean ? 'بله' : 'خیر')));
-                            $displayValue = \App\Support\PersianNumber::digits($displayValue);
-                        @endphp
-                        <span class="mt-1 flex items-center gap-2 text-sm font-bold text-neutral">
-                            @if ($value->attribute->slug === 'color' && filled($displayValue))
-                                <span class="h-4 w-4 rounded-full border border-slate-300"
-                                    style="background-color: {{ \App\Support\ColorPalette::hex((string) $displayValue) }}"></span>
-                            @endif
-                            <span>{{ $displayValue ?: 'ثبت نشده' }}</span>
-                        </span>
-                    </div>
-                @empty
-                    <p class="col-span-2 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">مشخصات تکمیلی ثبت نشده است.
-                    </p>
-                @endforelse
-                </div>
-            </details>
         </div>
 
         <div class="overflow-hidden rounded-lg bg-neutral p-5 text-white shadow-xl shadow-slate-900/10">

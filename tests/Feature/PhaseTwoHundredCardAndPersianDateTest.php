@@ -76,14 +76,18 @@ class PhaseTwoHundredCardAndPersianDateTest extends TestCase
         $this->assertStringContainsString('data-listing-views', $view);
     }
 
-    public function test_technical_specs_are_collapsible_inside_the_listing_details_card(): void
+    public function test_compact_technical_specs_precede_seller_description(): void
     {
         $view = file_get_contents(resource_path('views/listings/show.blade.php'));
+        $specsPosition = strpos($view, 'مشخصات فنی');
+        $descriptionPosition = strpos($view, 'توضیحات فروشنده');
 
-        $this->assertStringContainsString('<details class="group mt-5 border-t', $view);
-        $this->assertStringContainsString('مشخصات فنی', $view);
-        $this->assertStringContainsString('group-open:rotate-180', $view);
-        $this->assertStringNotContainsString('مشخصات دستگاه', $view);
+        $this->assertNotFalse($specsPosition);
+        $this->assertNotFalse($descriptionPosition);
+        $this->assertLessThan($descriptionPosition, $specsPosition);
+        $this->assertStringNotContainsString('<details', $view);
+        $this->assertStringContainsString('grid grid-cols-2 gap-1.5', $view);
+        $this->assertStringContainsString('text-[9px] leading-4', $view);
     }
 
     public function test_listing_card_overlay_controls_use_requested_size_and_transparency(): void
