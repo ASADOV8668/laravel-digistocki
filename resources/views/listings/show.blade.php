@@ -228,16 +228,6 @@
                         </a>
                     @endauth
                 </div>
-                <div class="min-w-0 w-full">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span
-                            class="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{{ $listing->brand->name }}</span>
-                        <span
-                            class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{{ $listing->phoneModel->name_fa ?: $listing->phoneModel->name }}</span>
-                    </div>
-                    <h2 class="mt-3 w-full break-words text-xl font-black leading-8 text-neutral sm:text-2xl"
-                        title="{{ $listing->title }}">{{ $listing->title }}</h2>
-                </div>
             </div>
 
             <div class="mt-6 flex items-end justify-between gap-3 rounded-lg bg-slate-50 p-4">

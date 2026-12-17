@@ -90,6 +90,15 @@ class PhaseTwoHundredCardAndPersianDateTest extends TestCase
         $this->assertStringContainsString('text-[9px] leading-4', $view);
     }
 
+    public function test_listing_detail_card_does_not_repeat_title_brand_or_model(): void
+    {
+        $view = file_get_contents(resource_path('views/listings/show.blade.php'));
+
+        $this->assertStringNotContainsString('phoneModel->name_fa', $view);
+        $this->assertStringNotContainsString('title="{{ $listing->title }}">{{ $listing->title }}</h2>', $view);
+        $this->assertStringNotContainsString('text-primary">{{ $listing->brand->name }}</span>', $view);
+    }
+
     public function test_listing_card_overlay_controls_use_requested_size_and_transparency(): void
     {
         $card = file_get_contents(resource_path('views/components/listing-card.blade.php'));
