@@ -7,7 +7,7 @@
                 class="rounded-full bg-white px-4 py-2 text-xs font-bold text-primary shadow-lg ring-1 ring-primary/10"
                 x-text="refreshing ? 'در حال تازه‌سازی...' : (pullDistance >= refreshThreshold ? 'برای تازه‌سازی رها کنید' : 'برای تازه‌سازی بیشتر بکشید')"></span></div>
 
-                <div data-search-wizard-enabled="{{ $searchWizardEnabled ? '1' : '0' }}" x-data="homeSearch(@js(url('/locations/provinces')), @js(route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()), true, 'catalog', true, @js($searchWizardEnabled))" @keydown.escape.window="closeSearchOverlay(); closeLocationPicker()" :class="{ 'search-shell-active': searchMode, 'z-[100]': locationModalOpen, 'z-30': !locationModalOpen }" class="home-search-shell !mt-0 relative sticky top-0 -mx-4 border-y border-slate-200 bg-slate-50/95 px-2 py-0 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:static lg:mx-0 lg:rounded-xl lg:border lg:bg-slate-50/95 lg:shadow-sm lg:dark:bg-slate-900/95">
+                <div data-search-wizard-enabled="{{ $searchWizardEnabled ? '1' : '0' }}" x-data="homeSearch(@js(url('/locations/provinces')), @js(route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()), true, 'catalog', true, @js($searchWizardEnabled))" @keydown.escape.window="closeSearchOverlay(); closeLocationPicker()" :class="{ 'search-shell-active': searchMode, 'z-[100]': locationModalOpen, 'z-30': !locationModalOpen }" class="home-search-shell !mt-0 relative sticky top-0 -mx-4 border-y border-slate-200 bg-slate-50/95 px-2 py-[2px] shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:static lg:mx-0 lg:rounded-xl lg:border lg:bg-slate-50/95 lg:shadow-sm lg:dark:bg-slate-900/95">
             <form method="GET" action="{{ route('listings.index') }}" class="min-h-0">
                 <input type="hidden" name="province_id" x-model="provinceId"><input type="hidden" name="city_id"
                     x-model="cityId"><input type="hidden" name="q" x-model="searchQuery">
@@ -94,7 +94,7 @@
                         </div>
                     </div>
                     <button x-show="!searchMode" x-cloak type="button" @click="openLocationPicker" aria-haspopup="dialog"
-                        class="relative flex h-[30px] w-fit min-w-0 max-w-full justify-self-center flex-row-reverse items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"><x-heroicon-o-map-pin
+                        class="relative flex h-[28px] w-fit min-w-0 max-w-full justify-self-center flex-row-reverse items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"><x-heroicon-o-map-pin
                             class="h-5 w-5 shrink-0 text-primary" /><span class="min-w-0 truncate"
                             x-text="locationLabel">همه ایران</span><x-heroicon-o-chevron-down class="h-4 w-4 shrink-0 text-slate-400" /></button>
                 </div>
@@ -161,21 +161,21 @@
             </template>
         </div>
 
-        <div>
+        <div class="!mt-2 [&+*]:!mt-2">
             <div data-drag-scroll class="flex cursor-grab select-none snap-x snap-mandatory gap-3 overflow-x-auto pb-2 scrollbar-thin">
                 @foreach ($popularBrands as $brand)
                     @if ($brand->is_active)
                         <a href="{{ route('listings.index', ['brand_id' => $brand->id]) }}"
-                            class="group w-28 shrink-0 snap-start rounded-lg border border-slate-200 bg-white p-3 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md">
-                            <div class="mx-auto mb-2 h-11 w-11 overflow-hidden rounded-xl bg-white transition group-hover:scale-105">
+                            class="group w-28 shrink-0 snap-start rounded-lg border border-slate-200 bg-white p-1 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                            <div class="mx-auto mb-1 h-11 w-11 overflow-hidden rounded-xl bg-white transition group-hover:scale-105">
                                 <img src="{{ $brand->featuredImageUrl() }}" alt="{{ $brand->name }}" loading="lazy"
                                     class="h-full w-full object-contain">
                             </div>
                             <span class="text-xs font-black text-neutral">{{ $brand->name }}</span>
                         </a>
                     @else
-                        <div aria-disabled="true" class="w-28 shrink-0 snap-start cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 p-3 text-center opacity-60 grayscale">
-                            <div class="mx-auto mb-2 h-11 w-11 overflow-hidden rounded-xl bg-white">
+                        <div aria-disabled="true" class="w-28 shrink-0 snap-start cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 p-1 text-center opacity-60 grayscale">
+                            <div class="mx-auto mb-1 h-11 w-11 overflow-hidden rounded-xl bg-white">
                                 <img src="{{ $brand->featuredImageUrl() }}" alt="{{ $brand->name }}" loading="lazy"
                                     class="h-full w-full object-contain">
                             </div>

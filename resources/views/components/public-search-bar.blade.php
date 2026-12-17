@@ -16,7 +16,7 @@
 
 <div data-search-wizard-enabled="{{ $searchWizardEnabled ? '1' : '0' }}" x-data="homeSearch(@js(url('/locations/provinces')), @js($suggestionsEndpoint ?: route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()), @js($catalogSearch), @js($suggestionMode), @js($smartSearch), @js($searchWizardEnabled))" @keydown.escape.window="closeSearchOverlay(); closeLocationPicker()" :class="{ 'search-shell-active': searchMode }" @class([
     'home-search-shell relative z-30 -mx-4 border-y border-slate-200 bg-slate-50/95 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:mx-0 lg:rounded-xl lg:border lg:bg-slate-50/95 lg:shadow-sm lg:dark:bg-slate-900/95',
-    'px-2 py-0' => $stackedLocation,
+    'px-2 py-[2px]' => $stackedLocation,
     'p-2' => !$stackedLocation,
     'sticky top-0 lg:static lg:z-auto' => $sticky,
 ])>
@@ -40,6 +40,8 @@
                 <div class="pointer-events-none absolute inset-y-0 right-14 flex items-center gap-1 text-right" x-show="!query" x-cloak>
                     @if ($catalogSearch)
                         <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500">جستجو در</span><span class="text-xs font-black text-primary">دیجی استوکی</span>
+                    @elseif ($suggestionMode === 'store')
+                        <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500">جستجو در</span><span class="text-xs font-black text-primary">فروشگاه‌ها</span>
                     @else
                         <span class="text-xs font-bold text-slate-400 dark:text-slate-500">{{ $searchPlaceholder }}</span>
                     @endif
@@ -99,7 +101,7 @@
                     </div>
                 @endif
             </div>
-            <button x-show="!searchMode" x-cloak type="button" @click="openLocationPicker" aria-haspopup="dialog" @class(['relative flex min-w-0 flex-row-reverse items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100', 'h-[30px] w-fit max-w-full justify-self-center' => $stackedLocation, 'h-10 w-[86px] sm:w-56' => !$stackedLocation])><x-heroicon-o-map-pin class="h-5 w-5 shrink-0 text-primary" /><span @class(['min-w-0 truncate', 'max-w-[2.75rem] sm:max-w-none sm:overflow-visible sm:text-clip' => !$stackedLocation]) x-text="locationLabel">همه ایران</span><x-heroicon-o-chevron-down class="h-4 w-4 shrink-0 text-slate-400" /></button>
+            <button x-show="!searchMode" x-cloak type="button" @click="openLocationPicker" aria-haspopup="dialog" @class(['relative flex min-w-0 flex-row-reverse items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100', 'h-[28px] w-fit max-w-full justify-self-center' => $stackedLocation, 'h-10 w-[86px] sm:w-56' => !$stackedLocation])><x-heroicon-o-map-pin class="h-5 w-5 shrink-0 text-primary" /><span @class(['min-w-0 truncate', 'max-w-[2.75rem] sm:max-w-none sm:overflow-visible sm:text-clip' => !$stackedLocation]) x-text="locationLabel">همه ایران</span><x-heroicon-o-chevron-down class="h-4 w-4 shrink-0 text-slate-400" /></button>
         </div>
     </form>
 
