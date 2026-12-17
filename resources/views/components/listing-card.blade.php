@@ -49,7 +49,7 @@
         <a href="{{ route('listings.show', ['listing' => $listing, 'search_id' => request()->attributes->get('search_analytics_id')]) }}" data-search-result-event data-search-id="{{ request()->attributes->get('search_analytics_id', '') }}" data-listing-id="{{ $listing->id }}" data-event-url="{{ route('search.analytics.events.store') }}" class="{{ $isList ? 'flex h-full w-full items-center justify-center overflow-hidden rounded-2xl' : 'block overflow-hidden' }}">
             <img src="{{ $imageUrl }}"
                 alt="{{ $image || $defaultImage ? $listing->title : 'تصویر پیش‌فرض آگهی موبایل' }}"
-                class="h-full {{ $isList ? 'w-[99%] rounded-2xl object-contain' : 'w-full object-cover transition duration-500 group-hover:scale-105' }}" loading="lazy"
+                class="h-full {{ $isList ? 'w-[99%] rounded-2xl object-cover' : 'w-full object-cover transition duration-500 group-hover:scale-105' }}" loading="lazy"
                 decoding="async">
         </a>
         <button type="button" @click.stop.prevent="toggle" :aria-pressed="favorited.toString()"

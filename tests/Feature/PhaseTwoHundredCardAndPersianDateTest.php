@@ -36,7 +36,7 @@ class PhaseTwoHundredCardAndPersianDateTest extends TestCase
         $this->assertStringContainsString('h-32', $view);
         $this->assertStringNotContainsString('flex h-40', $view);
         $this->assertStringContainsString('listing-card--list flex min-h-[152px]', $view);
-        $this->assertStringContainsString('rounded-2xl object-contain', $view);
+        $this->assertStringContainsString('rounded-2xl object-cover', $view);
         $this->assertStringContainsString('right-2 top-2 z-20', $view);
         $this->assertStringContainsString("collect(['color', 'registration_status'])", $view);
         $this->assertStringContainsString('ColorPalette::hex', $view);
