@@ -14,7 +14,7 @@
                 <template x-for="cityIdValue in cityIds" :key="'home-hidden-city-' + cityIdValue"><input type="hidden"
                         name="city_ids[]" :value="cityIdValue"></template>
                 <div x-show="searchMode" x-cloak class="search-mode-header flex items-center gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700"><button type="button" @click="closeSearchOverlay()" aria-label="بستن جستجو" class="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-800"><x-heroicon-o-arrow-right class="h-5 w-5" /></button><span class="text-sm font-black text-neutral dark:text-white">جستجو</span></div>
-                <div class="search-form-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-2 sm:gap-3">
+                <div class="search-form-row grid grid-cols-1 items-center gap-[4px] p-2">
                     <div class="search-input-container relative min-w-0" @click.outside="open = false">
                         <div class="search-input-control relative h-11 min-w-0 rounded-full border border-slate-200 bg-white shadow-sm transition focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/10 dark:border-slate-700 dark:bg-slate-900"><label for="home-search"
                             class="sr-only">جستجو</label>
@@ -94,7 +94,7 @@
                         </div>
                     </div>
                     <button x-show="!searchMode" x-cloak type="button" @click="openLocationPicker" aria-haspopup="dialog"
-                        class="relative flex h-10 w-[86px] min-w-0 flex-row-reverse items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 sm:w-56"><x-heroicon-o-map-pin
+                        class="relative flex h-8 w-[86px] min-w-0 justify-self-center flex-row-reverse items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 sm:w-56"><x-heroicon-o-map-pin
                             class="h-5 w-5 shrink-0 text-primary" /><span class="max-w-[2.75rem] truncate sm:max-w-none sm:overflow-visible sm:text-clip"
                             x-text="locationLabel">همه ایران</span><x-heroicon-o-chevron-down class="h-4 w-4 shrink-0 text-slate-400" /></button>
                 </div>

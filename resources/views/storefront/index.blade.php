@@ -3,7 +3,7 @@
         <x-public-search-bar action="{{ route('storefront.index') }}" search-input-id="storefront-search"
             :location-preference="$locationPreference" :provinces="$provinces" :popular-cities="$popularCities"
             :sticky="true" :catalog-search="false" :suggestions-endpoint="route('storefront.directory.suggestions')"
-            suggestion-mode="store" :smart-search="false" search-placeholder="جستجوی فروشگاه" />
+            suggestion-mode="store" :smart-search="false" :stacked-location="true" search-placeholder="جستجوی فروشگاه" />
 
         <form method="GET" action="{{ route('storefront.index') }}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             @foreach (request()->except('sort', 'page') as $key => $value)
