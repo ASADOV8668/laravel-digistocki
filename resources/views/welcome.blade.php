@@ -1,20 +1,20 @@
 <x-app-layout title="خانه">
     <section x-data="pullToRefresh()" @touchstart.passive="touchStart($event)" @touchmove.passive="touchMove($event)"
-        @touchend="touchEnd()" @touchcancel="resetGesture()" class="relative space-y-7 px-4 pb-6 pt-3">
+        @touchend="touchEnd()" @touchcancel="resetGesture()" class="relative space-y-7 px-4 pb-6 pt-0">
         <div x-cloak x-show="distance > 0 || refreshing"
             class="pointer-events-none fixed inset-x-0 top-2 z-40 mx-auto flex max-w-md justify-center"
             aria-live="polite"><span
                 class="rounded-full bg-white px-4 py-2 text-xs font-bold text-primary shadow-lg ring-1 ring-primary/10"
                 x-text="refreshing ? 'در حال تازه‌سازی...' : (pullDistance >= refreshThreshold ? 'برای تازه‌سازی رها کنید' : 'برای تازه‌سازی بیشتر بکشید')"></span></div>
 
-                <div data-search-wizard-enabled="{{ $searchWizardEnabled ? '1' : '0' }}" x-data="homeSearch(@js(url('/locations/provinces')), @js(route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()), true, 'catalog', true, @js($searchWizardEnabled))" @keydown.escape.window="closeSearchOverlay(); closeLocationPicker()" :class="{ 'search-shell-active': searchMode, 'z-[100]': locationModalOpen, 'z-30': !locationModalOpen }" class="home-search-shell relative sticky top-0 -mx-4 border-y border-slate-200 bg-slate-50/95 p-2 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:static lg:mx-0 lg:rounded-xl lg:border lg:bg-slate-50/95 lg:shadow-sm lg:dark:bg-slate-900/95">
+                <div data-search-wizard-enabled="{{ $searchWizardEnabled ? '1' : '0' }}" x-data="homeSearch(@js(url('/locations/provinces')), @js(route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()), true, 'catalog', true, @js($searchWizardEnabled))" @keydown.escape.window="closeSearchOverlay(); closeLocationPicker()" :class="{ 'search-shell-active': searchMode, 'z-[100]': locationModalOpen, 'z-30': !locationModalOpen }" class="home-search-shell !mt-0 relative sticky top-0 -mx-4 border-y border-slate-200 bg-slate-50/95 px-2 py-0 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-950/95 lg:static lg:mx-0 lg:rounded-xl lg:border lg:bg-slate-50/95 lg:shadow-sm lg:dark:bg-slate-900/95">
             <form method="GET" action="{{ route('listings.index') }}" class="min-h-0">
                 <input type="hidden" name="province_id" x-model="provinceId"><input type="hidden" name="city_id"
                     x-model="cityId"><input type="hidden" name="q" x-model="searchQuery">
                 <template x-for="cityIdValue in cityIds" :key="'home-hidden-city-' + cityIdValue"><input type="hidden"
                         name="city_ids[]" :value="cityIdValue"></template>
                 <div x-show="searchMode" x-cloak class="search-mode-header flex items-center gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700"><button type="button" @click="closeSearchOverlay()" aria-label="بستن جستجو" class="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-800"><x-heroicon-o-arrow-right class="h-5 w-5" /></button><span class="text-sm font-black text-neutral dark:text-white">جستجو</span></div>
-                <div class="search-form-row grid grid-cols-1 items-center gap-[4px] p-2">
+                <div class="search-form-row grid grid-cols-1 items-center gap-[4px] px-2 py-0">
                     <div class="search-input-container relative min-w-0" @click.outside="open = false">
                         <div class="search-input-control relative h-11 min-w-0 rounded-full border border-slate-200 bg-white shadow-sm transition focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/10 dark:border-slate-700 dark:bg-slate-900"><label for="home-search"
                             class="sr-only">جستجو</label>
@@ -94,8 +94,8 @@
                         </div>
                     </div>
                     <button x-show="!searchMode" x-cloak type="button" @click="openLocationPicker" aria-haspopup="dialog"
-                        class="relative flex h-8 w-[86px] min-w-0 justify-self-center flex-row-reverse items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 sm:w-56"><x-heroicon-o-map-pin
-                            class="h-5 w-5 shrink-0 text-primary" /><span class="max-w-[2.75rem] truncate sm:max-w-none sm:overflow-visible sm:text-clip"
+                        class="relative flex h-[30px] w-fit min-w-0 max-w-full justify-self-center flex-row-reverse items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"><x-heroicon-o-map-pin
+                            class="h-5 w-5 shrink-0 text-primary" /><span class="min-w-0 truncate"
                             x-text="locationLabel">همه ایران</span><x-heroicon-o-chevron-down class="h-4 w-4 shrink-0 text-slate-400" /></button>
                 </div>
                 <template x-for="attribute in quickAttributes()" :key="`home-hidden-attribute-${attribute.id}`">

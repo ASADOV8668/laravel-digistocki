@@ -1,5 +1,5 @@
 <x-app-layout title="فروشگاه‌ها">
-    <section class="space-y-5 px-4 py-6">
+    <section class="space-y-5 px-4 pt-0 pb-6">
         <x-public-search-bar action="{{ route('storefront.index') }}" search-input-id="storefront-search"
             :location-preference="$locationPreference" :provinces="$provinces" :popular-cities="$popularCities"
             :sticky="true" :catalog-search="false" :suggestions-endpoint="route('storefront.directory.suggestions')"
