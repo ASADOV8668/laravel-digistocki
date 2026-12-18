@@ -63,9 +63,6 @@
                         class="h-5 w-5" /> درخواست پنل فروشگاهی</a>
             @endif
         @endauth
-        <a href="{{ url('/profile') }}"
-            class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-user-circle
-                class="h-5 w-5" /> پروفایل</a>
         <a href="{{ route('support.index') }}"
             class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-chat-bubble-left-right
                 class="h-5 w-5" /> راهنما و پشتیبانی</a>
