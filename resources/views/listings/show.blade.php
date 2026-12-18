@@ -230,16 +230,16 @@
                 </div>
             </div>
 
-            <div class="mt-6 flex items-end justify-between gap-3 rounded-lg bg-slate-50 p-4">
+            <div class="mt-4 flex items-end justify-between gap-2 rounded-lg bg-slate-50 p-3">
                 <div>
                     <p class="text-[11px] font-bold text-slate-400">قیمت</p>
-                    <p class="mt-1 text-2xl font-black text-primary">
+                    <p class="mt-0.5 text-xl font-black text-primary">
                         {{ $listing->price_on_request ? 'تماس بگیرید' : \App\Support\PersianNumber::format($listing->price) . ' تومان' }}
                     </p>
                 </div>
                 @if ($listing->is_negotiable)
                     <span
-                        class="inline-flex items-center gap-1 rounded-full bg-secondary/10 px-3 py-1.5 text-xs font-bold text-secondary">
+                        class="inline-flex items-center gap-1 rounded-full bg-secondary/10 px-2.5 py-1 text-[11px] font-bold text-secondary">
                         <x-heroicon-o-arrow-path class="h-3.5 w-3.5" /> قابل مذاکره
                     </span>
                 @endif

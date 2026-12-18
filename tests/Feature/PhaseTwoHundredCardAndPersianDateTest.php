@@ -96,6 +96,8 @@ class PhaseTwoHundredCardAndPersianDateTest extends TestCase
 
         $this->assertStringContainsString('>قیمت</p>', $view);
         $this->assertStringNotContainsString('قیمت پیشنهادی', $view);
+        $this->assertStringContainsString('rounded-lg bg-slate-50 p-3', $view);
+        $this->assertStringContainsString('text-xl font-black text-primary', $view);
         $this->assertStringNotContainsString('phoneModel->name_fa', $view);
         $this->assertStringNotContainsString('title="{{ $listing->title }}">{{ $listing->title }}</h2>', $view);
         $this->assertStringNotContainsString('text-primary">{{ $listing->brand->name }}</span>', $view);
