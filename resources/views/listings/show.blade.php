@@ -342,10 +342,28 @@
                     @php
                         $sellerMobile = $listing->user->mobile;
                         $smsMessage = "دیجی استوکی ، بابت آگهی {$listing->title} نیاز به ارتباط با شما دارم.";
+                        $sellerStore = $listing->user->storefront;
+                        $sellerSocialLinks = collect(
+                            $sellerStore?->isPubliclyEnabled()
+                                ? [
+                                    ['label' => 'تلگرام', 'platform' => 'telegram', 'value' => $sellerStore->telegram_url],
+                                    ['label' => 'واتساپ', 'platform' => 'whatsapp', 'value' => $sellerStore->whatsapp_url],
+                                    ['label' => 'اینستاگرام', 'platform' => 'instagram', 'value' => $sellerStore->instagram_url],
+                                    ['label' => 'بله', 'platform' => 'bale', 'value' => $sellerStore->bale_url],
+                                ]
+                                : [],
+                        )
+                            ->filter(fn (array $social): bool => filled($social['value']))
+                            ->map(function (array $social): array {
+                                $social['url'] = \App\Support\SocialHandle::url($social['value'], $social['platform']);
+
+                                return $social;
+                            })
+                            ->filter(fn (array $social): bool => filled($social['url']));
                     @endphp
-                    <div class="flex items-center gap-2">
+                    <div class="flex min-w-0 items-center gap-1">
                         <a href="tel:{{ $sellerMobile }}" aria-label="تماس تلفنی با فروشنده" title="تماس تلفنی با فروشنده" data-search-contact-event data-search-id="{{ $searchId ?? '' }}" data-listing-id="{{ $listing->id }}" data-event-url="{{ route('search.analytics.events.store') }}"
-                            class="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-secondary p-0 text-white transition hover:bg-secondary/90 focus:outline-none focus:ring-4 focus:ring-secondary/30">
+                            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary p-0 text-white transition hover:bg-secondary/90 focus:outline-none focus:ring-4 focus:ring-secondary/30 sm:h-10 sm:w-10">
                             <x-heroicon-o-phone class="h-5 w-5" />
                         </a>
                         <a href="sms:{{ $sellerMobile }}?body={{ rawurlencode($smsMessage) }}" aria-hidden="true" tabindex="-1" hidden>
@@ -355,11 +373,18 @@
                             <form method="POST" action="{{ route('chats.from-listing', $listing) }}">
                                 @csrf
                                 <button type="submit" aria-label="چت با فروشنده" title="چت با فروشنده"
-                                    class="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-white/10 p-0 text-white transition hover:bg-white/20 focus:outline-none focus:ring-4 focus:ring-white/20">
+                                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 p-0 text-white transition hover:bg-white/20 focus:outline-none focus:ring-4 focus:ring-white/20 sm:h-10 sm:w-10">
                                     <x-heroicon-o-chat-bubble-left-right class="h-5 w-5" />
                                 </button>
                             </form>
                         @endif
+                        @foreach ($sellerSocialLinks as $social)
+                            <a href="{{ $social['url'] }}" target="_blank" rel="noopener noreferrer"
+                                aria-label="{{ $social['label'] }} فروشنده" title="{{ $social['label'] }} فروشنده"
+                                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 p-0 text-white transition hover:bg-white/20 focus:outline-none focus:ring-4 focus:ring-white/20 sm:h-10 sm:w-10">
+                                <x-social-icon :platform="$social['platform']" class="h-5 w-5" />
+                            </a>
+                        @endforeach
                     </div>
                 @elseif (auth()->check())
                     <p class="mb-3 text-xs leading-6 text-white/60">برای حفظ امنیت، شماره تماس بعد از تأیید شماره
