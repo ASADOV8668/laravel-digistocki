@@ -41,33 +41,33 @@
                 <a href="{{ url('/dashboard') }}"
                     @if (request()->routeIs('dashboard')) aria-current="page" @endif
                     class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-rectangle-stack
-                        class="h-5 w-5" /> آگهی‌های من</a>
+                        class="h-5 w-5" /> <span class="sidebar-label">آگهی‌های من</span></a>
             @endif
             @if (auth()->user()->canImportListings())
                 <a href="{{ route('listings.import.create') }}"
                     @if (request()->routeIs('listings.import.*')) aria-current="page" @endif
                     class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-arrow-down-tray
-                        class="h-5 w-5" /> ایمپورت آگهی</a>
+                        class="h-5 w-5" /> <span class="sidebar-label">ایمپورت آگهی</span></a>
             @endif
             <a href="{{ route('reports.index') }}"
                 @if (request()->routeIs('reports.index')) aria-current="page" @endif
                 class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-flag
-                    class="h-5 w-5" /> گزارش‌های من</a>
+                    class="h-5 w-5" /> <span class="sidebar-label">گزارش‌های من</span></a>
             @if (! auth()->user()->storefront?->isApproved())
                 <a href="{{ route('storefront.edit') }}"
                     @if (request()->routeIs('storefront.edit')) aria-current="page" @endif
                     class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-building-storefront
-                        class="h-5 w-5" /> درخواست پنل فروشگاهی</a>
+                        class="h-5 w-5" /> <span class="sidebar-label">درخواست پنل فروشگاهی</span></a>
             @endif
         @endauth
         <a href="{{ route('support.index') }}"
             @if (request()->routeIs('support.*')) aria-current="page" @endif
             class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-chat-bubble-left-right
-                class="h-5 w-5" /> راهنما و پشتیبانی</a>
+                class="h-5 w-5" /> <span class="sidebar-label">راهنما و پشتیبانی</span></a>
         @if (auth()->user()?->support_operator && !auth()->user()->isAdmin() && auth()->user()->can('workQueue', \App\Models\Support\Ticket::class))
             <a href="{{ route('admin.support.tickets.index') }}"
                 class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary dark:text-slate-100">
-                <x-heroicon-o-lifebuoy class="h-5 w-5" /> تیکت‌های واگذارشده
+                <x-heroicon-o-lifebuoy class="h-5 w-5" /> <span class="sidebar-label">تیکت‌های واگذارشده</span>
             </a>
         @endif
 
@@ -78,17 +78,17 @@
                     @if (request()->routeIs('admin.dashboard')) aria-current="page" @endif
                     data-sidebar-active-tone="admin"
                     class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-bold text-neutral hover:bg-accent/10 focus:outline-none focus:ring-4 focus:ring-accent/20 dark:text-slate-100"><x-heroicon-o-shield-check
-                        class="h-5 w-5" /> پنل مدیریت</a>
+                        class="h-5 w-5" /> <span class="sidebar-label">پنل مدیریت</span></a>
                 <a href="{{ route('admin.listings.index') }}"
                     @if (request()->routeIs('admin.listings.*')) aria-current="page" @endif
                     class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-accent/10 hover:text-accent focus:outline-none focus:ring-4 focus:ring-accent/20"><x-heroicon-o-rectangle-stack
-                        class="h-5 w-5" /> مدیریت آگهی‌ها</a>
+                        class="h-5 w-5" /> <span class="sidebar-label">مدیریت آگهی‌ها</span></a>
             @endif
             <form method="POST" action="{{ route('logout') }}" class="mt-2">
                 @csrf
                 <button
                     class="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-error hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-error/20"><x-heroicon-o-arrow-left-start-on-rectangle
-                        class="h-5 w-5" /> خروج</button>
+                        class="h-5 w-5" /> <span class="sidebar-label">خروج</span></button>
             </form>
         @endauth
     </nav>

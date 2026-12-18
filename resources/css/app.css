@@ -165,13 +165,29 @@
         color: #eb073f;
     }
     #public-sidebar nav > a[aria-current='page'] svg { color: #64748b; }
-    #public-sidebar nav > a[data-sidebar-active-tone='admin'][aria-current='page'] { color: #2563eb; }
+    #public-sidebar nav > a:hover > .sidebar-label,
+    #public-sidebar nav > a:focus-visible > .sidebar-label,
+    #public-sidebar nav > button:hover > .sidebar-label,
+    #public-sidebar nav > button:focus-visible > .sidebar-label,
+    #public-sidebar nav > form > button:hover > .sidebar-label,
+    #public-sidebar nav > form > button:focus-visible > .sidebar-label { color: #eb073f; }
+    #public-sidebar nav > a[data-sidebar-active-tone='admin']:hover > .sidebar-label,
+    #public-sidebar nav > a[data-sidebar-active-tone='admin']:focus-visible > .sidebar-label,
+    #public-sidebar nav > a[data-sidebar-active-tone='admin'][aria-current='page'] > .sidebar-label { color: #7c3aed; }
     html.dark #public-sidebar nav > a[aria-current='page'] {
         background: rgb(255 255 255 / 0.075);
         color: #ff6b88;
     }
     html.dark #public-sidebar nav > a[aria-current='page'] svg { color: #cbd5e1; }
-    html.dark #public-sidebar nav > a[data-sidebar-active-tone='admin'][aria-current='page'] { color: #60a5fa; }
+    html.dark #public-sidebar nav > a:hover > .sidebar-label,
+    html.dark #public-sidebar nav > a:focus-visible > .sidebar-label,
+    html.dark #public-sidebar nav > button:hover > .sidebar-label,
+    html.dark #public-sidebar nav > button:focus-visible > .sidebar-label,
+    html.dark #public-sidebar nav > form > button:hover > .sidebar-label,
+    html.dark #public-sidebar nav > form > button:focus-visible > .sidebar-label { color: #ff6b88; }
+    html.dark #public-sidebar nav > a[data-sidebar-active-tone='admin']:hover > .sidebar-label,
+    html.dark #public-sidebar nav > a[data-sidebar-active-tone='admin']:focus-visible > .sidebar-label,
+    html.dark #public-sidebar nav > a[data-sidebar-active-tone='admin'][aria-current='page'] > .sidebar-label { color: #c084fc; }
     .drawer-pending #public-sidebar { visibility: hidden !important; }
     .mobile-button { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-primary/20 focus:ring-offset-2; }
     .public-input { @apply block w-full rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-sm text-neutral shadow-sm transition placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800; }
