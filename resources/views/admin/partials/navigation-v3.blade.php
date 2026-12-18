@@ -29,7 +29,11 @@
             $navDev('قوانین انتشار و سهمیه فروشگاه‌ها'),
             $navLink('گزارش‌های تخلف', 'admin.reports.index', 'admin.reports.*'),
         ]],
-        ['key' => 'catalog', 'title' => 'کاتالوگ محصولات', 'items' => collect(\App\Models\PhoneModel::DEVICE_TYPES)->map(fn ($label, $type) => $catalogNavLink($label, $type))->push($navLink('ویژگی‌های محصول', 'admin.attributes.index', 'admin.attributes.*'))->values()->all()],
+        ['key' => 'catalog', 'title' => 'کاتالوگ محصولات', 'items' => collect(\App\Models\PhoneModel::DEVICE_TYPES)
+            ->map(fn ($label, $type) => $catalogNavLink($label, $type))
+            ->push($navLink('ویژگی‌های محصول', 'admin.attributes.index', 'admin.attributes.*'))
+            ->push(['label' => 'فرهنگ واژگان', 'children' => array_map($navDev, ['فهرست واژگان', 'دسته‌بندی واژگان', 'ترجمه‌ها و مترادف‌ها', 'پیشنهادهای خودکار'])])
+            ->values()->all()],
         ['key' => 'packages', 'title' => 'بسته‌های آگهی', 'items' => [$navLink('بسته‌ها و سهمیه آگهی', 'admin.listing-packages.index', 'admin.listing-packages.*'), $navDev('تمدید و انقضا')]],
         ['key' => 'finance', 'title' => 'مدیریت مالی', 'items' => [$navLink('داشبورد مالی', 'admin.finance.index', 'admin.finance.index'), $navLink('پیش‌نویس سفارش بسته', 'admin.finance.orders.index', 'admin.finance.orders.*'), $navDev('پرداخت‌ها'), $navDev('کیف پول و دفتر مالی'), $navDev('فاکتورها'), $navDev('بازپرداخت و مغایرت'), $navDev('گزارش‌های درآمد')]],
         ['key' => 'marketing', 'title' => 'تخفیف و تبلیغات', 'items' => [$navLink('داشبورد تخفیف و تبلیغات', 'admin.marketing.index', 'admin.marketing.*'), $navDev('کدهای تخفیف و کمپین‌ها'), $navDev('آگهی ویژه و نردبان'), $navDev('بنر و جایگاه نمایش'), $navDev('فروشگاه‌های منتخب'), $navDev('تعرفه‌ها و گزارش عملکرد')]],
@@ -86,7 +90,24 @@
         </button>
         <div id="admin-nav-{{ $group['key'] }}" x-show="open && !sidebarCollapsed" x-collapse x-cloak class="mr-5 mt-1 space-y-1 border-r border-gray-200 pr-3 dark:border-gray-700">
             @foreach ($group['items'] as $item)
-                @if ($item['dev'] ?? false)
+                @if (isset($item['children']))
+                    <div x-data="{ expanded: false }">
+                        <button type="button" @click="expanded = !expanded" :aria-expanded="expanded" class="menu-item menu-item-inactive w-full justify-between text-sm">
+                            <span>{{ $item['label'] }}</span>
+                            <span class="flex items-center gap-1">
+                                <span class="text-[9px] font-black text-amber-600 dark:text-amber-300">در حال توسعه</span>
+                                <x-heroicon-o-chevron-down class="h-4 w-4" x-bind:class="expanded ? 'rotate-180' : ''" />
+                            </span>
+                        </button>
+                        <div x-show="expanded" x-cloak class="mr-4 space-y-1 border-r border-gray-200 pr-2 dark:border-gray-700">
+                            @foreach ($item['children'] as $child)
+                                <span class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 dark:text-gray-500" aria-disabled="true">
+                                    <span>{{ $child['label'] }}</span><span class="shrink-0 text-[9px] text-amber-600 dark:text-amber-300">در حال توسعه</span>
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
+                @elseif ($item['dev'] ?? false)
                     <span class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-bold text-gray-400 dark:text-gray-500" aria-disabled="true">
                         <span>{{ $item['label'] }}</span><span class="shrink-0 text-[9px] font-black text-amber-600 dark:text-amber-300">در حال توسعه</span>
                     </span>
