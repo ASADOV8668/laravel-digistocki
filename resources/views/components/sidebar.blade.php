@@ -47,13 +47,6 @@
                     class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-arrow-down-tray
                         class="h-5 w-5" /> ایمپورت آگهی</a>
             @endif
-            <a href="{{ route('notifications.index') }}"
-                class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-bell
-                    class="h-5 w-5" /> اعلان‌ها @if ($unreadNotifications)
-                    <span data-unread-notifications-badge
-                        class="mr-auto rounded-full bg-primary px-2 py-0.5 text-[10px] font-black text-white">{{ $unreadNotifications }}</span>
-                @endif
-            </a>
             <a href="{{ route('reports.index') }}"
                 class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-flag
                     class="h-5 w-5" /> گزارش‌های من</a>
@@ -74,12 +67,6 @@
         @endif
 
         @auth
-            <button type="button" data-theme-toggle aria-pressed="false" aria-label="فعال‌کردن حالت شب"
-                class="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-right text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10">
-                <x-heroicon-o-moon data-theme-icon-light class="h-5 w-5" />
-                <x-heroicon-o-sun data-theme-icon-dark class="hidden h-5 w-5" />
-                <span data-theme-label>حالت شب</span>
-            </button>
             @if (auth()->user()->canAccessAdminArea('dashboard'))
                 <div class="my-3 border-t border-slate-100"></div>
                 <a href="{{ route('admin.dashboard') }}"
