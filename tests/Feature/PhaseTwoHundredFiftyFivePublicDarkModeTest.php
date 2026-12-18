@@ -25,5 +25,11 @@ class PhaseTwoHundredFiftyFivePublicDarkModeTest extends TestCase
         $this->assertStringContainsString('darkMode: \'class\'', file_get_contents(base_path('tailwind.config.js')));
         $this->assertStringContainsString('dark:bg-slate-950', $stylesheet);
         $this->assertStringContainsString('dark:bg-slate-900', $stylesheet);
+        $this->assertStringContainsString('.public-top-bar-button::before', $stylesheet);
+        $this->assertStringContainsString('.dark .public-top-bar-button', $stylesheet);
+        $this->assertStringContainsString('.dark .public-top-bar-button::before { display: none; }', $stylesheet);
+        $this->assertStringContainsString('.public-top-bar-button[aria-current=\'page\'] svg', $stylesheet);
+        $this->assertStringContainsString('.public-top-bar-button[aria-expanded=\'true\'] svg', $stylesheet);
+        $this->assertStringContainsString('.public-top-bar-button[aria-pressed=\'true\'] svg', $stylesheet);
     }
 }

@@ -39,6 +39,7 @@ class NotificationTopBarTest extends TestCase
         $response = $this->actingAs($user)->get(route('home'));
 
         $response->assertOk()
+            ->assertSee('public-top-bar-button', false)
             ->assertSee('اعلان‌ها', false)
             ->assertSee('data-notifications-button', false)
             ->assertSee('اعلان خوانده‌نشده', false)

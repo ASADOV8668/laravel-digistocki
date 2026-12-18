@@ -5,7 +5,7 @@
     <div class="flex h-16 items-center justify-between px-4">
         <button type="button" data-drawer-target="public-sidebar" data-drawer-show="public-sidebar"
             data-drawer-placement="right" aria-controls="public-sidebar" aria-label="باز کردن منو"
-                    class="rounded-lg p-2 text-neutral transition-all duration-300 hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10">
+            aria-expanded="false" class="public-top-bar-button">
             <x-heroicon-o-bars-3 class="h-6 w-6" />
         </button>
 
@@ -17,11 +17,13 @@
         <div class="flex items-center gap-1">
             @auth
                 <a href="{{ route('profile.edit') }}" aria-label="پروفایل"
-                    class="rounded-lg p-2 text-neutral transition-all duration-300 hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10">
+                    @if (request()->routeIs('profile.*')) aria-current="page" @endif
+                    class="public-top-bar-button">
                     <x-heroicon-o-user-circle class="h-5 w-5" />
                 </a>
                 <a href="{{ route('notifications.index') }}" aria-label="اعلان‌ها" data-notifications-button
-                    class="relative rounded-lg p-2 text-neutral transition-all duration-300 hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10">
+                    @if (request()->routeIs('notifications.*')) aria-current="page" @endif
+                    class="public-top-bar-button relative">
                     <x-heroicon-o-bell class="h-5 w-5" />
                     @if ($unreadNotifications)
                         <span data-unread-notifications-badge
@@ -31,13 +33,13 @@
                 </a>
             @endauth
             <button type="button" data-theme-toggle aria-pressed="false" aria-label="تغییر حالت روز و شب"
-                class="rounded-lg p-2 text-neutral transition-all duration-300 hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10">
+                class="public-top-bar-button">
                 <x-heroicon-o-moon data-theme-icon-light class="h-5 w-5" />
                 <x-heroicon-o-sun data-theme-icon-dark class="hidden h-5 w-5" />
             </button>
             @if ($showBack)
                 <button type="button" onclick="history.back()" aria-label="بازگشت"
-                    class="rounded-lg p-2 text-neutral transition-all duration-300 hover:bg-slate-100 focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-slate-800">
+                    class="public-top-bar-button">
                     <x-heroicon-o-arrow-left class="h-6 w-6" />
                 </button>
             @endif

@@ -11,12 +11,21 @@ class PhaseTwoHundredTwentyFourFlowbitePublicNavigationTest extends TestCase
         $sidebar = file_get_contents(resource_path('views/components/sidebar.blade.php'));
         $topBar = file_get_contents(resource_path('views/components/top-bar.blade.php'));
         $bottomNav = file_get_contents(resource_path('views/components/bottom-nav.blade.php'));
+        $stylesheet = file_get_contents(resource_path('css/app.css'));
+        $javascript = file_get_contents(resource_path('js/app.js'));
 
         $this->assertStringContainsString('data-drawer-placement="right"', $sidebar);
         $this->assertStringContainsString('role="dialog"', $sidebar);
         $this->assertStringContainsString('aria-modal="true"', $sidebar);
         $this->assertStringContainsString('data-drawer-placement="right"', $topBar);
+        $this->assertStringContainsString('aria-expanded="false"', $topBar);
+        $this->assertStringContainsString("routeIs('profile.*')", $topBar);
+        $this->assertStringContainsString("routeIs('notifications.*')", $topBar);
+        $this->assertStringContainsString('MutationObserver(syncPublicDrawerToggle)', $javascript);
         $this->assertStringContainsString('aria-current="page"', $bottomNav);
-        $this->assertStringContainsString('focus:ring-4 focus:ring-primary/20', $bottomNav);
+        $this->assertStringContainsString('h-16 w-[calc(100%-1.5rem)]', $bottomNav);
+        $this->assertStringContainsString('h-5 w-5 group-hover:text-primary', $bottomNav);
+        $this->assertStringContainsString('min-height: 44px', $stylesheet);
+        $this->assertStringContainsString(".public-bottom-navigation > div > a[aria-current='page']", $stylesheet);
     }
 }

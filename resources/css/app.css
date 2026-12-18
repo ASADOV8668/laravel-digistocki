@@ -125,6 +125,42 @@
     .mobile-shell :where(input[type='text'], input[type='search'], input[type='tel'], input[type='email'], input[type='password'], input[type='number'], textarea) { @apply block w-full rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-sm text-neutral shadow-sm transition placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800; }
     .public-select { @apply block w-full rounded-lg border border-slate-200 bg-slate-50 text-sm text-neutral shadow-sm transition focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:disabled:bg-slate-800; }
     .public-bottom-navigation::before { content: ''; position: absolute; inset: 1px 12% auto; height: 1px; border-radius: 9999px; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .9), transparent); pointer-events: none; }
+    .public-top-bar-button {
+        @apply relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/35 text-neutral shadow-[0_8px_24px_rgb(15_23_42/0.1),inset_0_1px_0_rgb(255_255_255/0.9)] backdrop-blur-md backdrop-saturate-150 transition-colors duration-200;
+    }
+    .public-top-bar-button::before {
+        content: '';
+        position: absolute;
+        inset: 1px 22% auto;
+        height: 1px;
+        border-radius: 9999px;
+        background: rgb(255 255 255 / .9);
+        pointer-events: none;
+    }
+    .public-top-bar-button svg { position: relative; z-index: 1; }
+    .public-top-bar-button:hover { background-color: rgb(255 255 255 / .35); }
+    .public-top-bar-button:focus,
+    .public-top-bar-button:focus-visible { outline: none; box-shadow: none; }
+    .public-top-bar-button:hover svg,
+    .public-top-bar-button:focus-visible svg,
+    .public-top-bar-button:active svg,
+    .public-top-bar-button[aria-current='page'] svg,
+    .public-top-bar-button[aria-expanded='true'] svg,
+    .public-top-bar-button[aria-pressed='true'] svg {
+        color: #eb073f;
+        filter: drop-shadow(0 0 5px rgb(235 7 63 / .25));
+    }
+    .dark .public-top-bar-button {
+        @apply border-white/15 bg-slate-950/25 text-slate-100 shadow-[0_8px_24px_rgb(0_0_0/0.2),inset_0_1px_0_rgb(255_255_255/0.16)];
+    }
+    .dark .public-top-bar-button::before { display: none; }
+    .dark .public-top-bar-button:hover { background-color: rgb(15 23 42 / .25); }
+    .dark .public-top-bar-button:hover svg,
+    .dark .public-top-bar-button:focus-visible svg,
+    .dark .public-top-bar-button:active svg,
+    .dark .public-top-bar-button[aria-current='page'] svg,
+    .dark .public-top-bar-button[aria-expanded='true'] svg,
+    .dark .public-top-bar-button[aria-pressed='true'] svg { color: #ff7f9e; }
     .public-bottom-navigation a { -webkit-tap-highlight-color: transparent; }
     .public-bottom-navigation a:focus,
     .public-bottom-navigation a:focus-visible { outline: none !important; box-shadow: none !important; }

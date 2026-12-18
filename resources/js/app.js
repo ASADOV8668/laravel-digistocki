@@ -15,6 +15,16 @@ document.documentElement.classList.remove('drawer-pending');
 
 const publicDrawer = document.getElementById('public-sidebar');
 if (publicDrawer) {
+    const publicDrawerToggle = document.querySelector('[data-drawer-show="public-sidebar"]');
+    const syncPublicDrawerToggle = () => {
+        publicDrawerToggle?.setAttribute('aria-expanded', String(!publicDrawer.classList.contains('translate-x-full')));
+    };
+    syncPublicDrawerToggle();
+    new MutationObserver(syncPublicDrawerToggle).observe(publicDrawer, {
+        attributes: true,
+        attributeFilter: ['class'],
+    });
+
     document.addEventListener('click', (event) => {
         if (event.target.closest('[data-drawer-show="public-sidebar"]')) {
             publicDrawer.style.visibility = 'visible';
