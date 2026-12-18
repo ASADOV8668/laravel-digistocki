@@ -66,10 +66,9 @@
                         :class="sidebarCollapsed ? 'justify-center' : ''">
                         <div
                             class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-black text-white">
-                            {{ mb_substr(auth()->user()->name, 0, 1) }}</div>
+                            {{ mb_substr(auth()->user()->personalDisplayName(), 0, 1) }}</div>
                         <div x-show="!sidebarCollapsed" class="min-w-0">
-                            <p class="truncate text-sm font-bold text-gray-800 dark:text-white">
-                                {{ auth()->user()->name }}</p>
+                            <x-user-name :user="auth()->user()" class="text-xs font-bold text-gray-800 dark:text-white" />
                             <p class="truncate text-xs text-gray-400">{{ auth()->user()->administrationRoleLabel() }}</p>
                         </div>
                         <form x-show="!sidebarCollapsed" method="POST" action="{{ route('logout') }}"
@@ -100,7 +99,7 @@
                             class="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:hover:bg-white/5 dark:hover:text-white lg:hidden"
                             aria-label="باز کردن منو"><x-heroicon-o-bars-3 class="h-5 w-5" /></button>
                         <div class="hidden min-w-0 md:block">
-                            <p class="text-xs font-medium text-gray-400">خوش آمدید، {{ auth()->user()->name }}</p>
+                            <p class="text-xs font-medium text-gray-400">خوش آمدید، {{ auth()->user()->personalDisplayName() }}</p>
                             <h1 class="mt-1 truncate text-lg font-black text-gray-900 dark:text-white">
                                 {{ $title ?? 'پنل مدیریت' }}</h1>
                         </div>
@@ -129,14 +128,13 @@
                                 class="flex items-center gap-2 rounded-lg p-1.5 transition hover:bg-gray-50 dark:hover:bg-white/5"
                                 aria-label="منوی کاربر">
                                 <span
-                                    class="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-black text-white">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
+                                    class="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-black text-white">{{ mb_substr(auth()->user()->personalDisplayName(), 0, 1) }}</span>
                                 <x-heroicon-o-chevron-down class="hidden h-4 w-4 text-gray-400 sm:block" />
                             </button>
                             <div x-cloak x-show="open" x-transition @click.outside="open = false"
                                 class="absolute left-0 top-12 z-50 w-56 rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800">
                                 <div class="border-b border-gray-100 px-3 py-2 dark:border-gray-700">
-                                    <p class="truncate text-sm font-bold text-gray-800 dark:text-white">
-                                        {{ auth()->user()->name }}</p>
+                                    <x-user-name :user="auth()->user()" class="text-sm font-bold text-gray-800 dark:text-white" />
                                     <p class="truncate text-xs text-gray-400">{{ auth()->user()->mobile }}</p>
                                 </div>
                                 <a href="{{ route('home') }}"

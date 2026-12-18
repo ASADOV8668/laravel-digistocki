@@ -22,9 +22,8 @@ class UserController extends Controller
     {
         abort_if($user->isSeniorAdmin(), 403);
         $importParsers = ListingImportParser::query()->where('is_active', true)->orderBy('title')->get();
-        $nameParts = preg_split('/\s+/u', trim($user->name), 2) ?: [];
-        $firstName = $nameParts[0] ?? '';
-        $lastName = $nameParts[1] ?? '';
+        $firstName = $user->first_name ?? '';
+        $lastName = $user->last_name ?? ($user->first_name === null ? $user->name : '');
 
         return view('admin.users.edit', compact('user', 'importParsers', 'firstName', 'lastName'));
     }
@@ -44,7 +43,8 @@ class UserController extends Controller
 
         $validated = $request->validated();
         abort_unless($validated['role'] === $user->administrationRole() || $request->user()->isSeniorAdmin(), 403);
-        $data = collect($validated)->except(['first_name', 'last_name', 'password', 'role', 'is_active', 'can_post_listings', 'can_delete_attributes', 'listing_import_parser_id'])->all();
+        $data = collect($validated)->except(['first_name', 'last_name', 'name', 'password', 'role', 'is_active', 'can_post_listings', 'can_delete_attributes', 'listing_import_parser_id'])->all();
+        $data += User::personalNameAttributes($validated['first_name'] ?? null, $validated['last_name'] ?? null, $validated['name'] ?? null);
         if (! empty($validated['password'])) {
             $data['password'] = $validated['password'];
             $data['password_set_at'] = now();
@@ -98,7 +98,7 @@ class UserController extends Controller
         $validated = $request->validated();
         abort_if($validated['role'] !== 'user' && ! $request->user()->isSeniorAdmin(), 403);
         $user = User::create([
-            'name' => $validated['name'],
+            ...User::personalNameAttributes($validated['first_name'] ?? null, $validated['last_name'] ?? null, $validated['name'] ?? null),
             'mobile' => $validated['mobile'],
             'national_id' => $validated['national_id'] ?? null,
             'email' => $validated['email'] ?? null,

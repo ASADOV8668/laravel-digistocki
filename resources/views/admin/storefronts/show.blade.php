@@ -49,7 +49,9 @@
                     </div>
                 </div>
                 <dl class="divide-y divide-slate-100 text-sm">
-                    <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">نام و نام خانوادگی</dt><dd class="font-bold text-slate-800">{{ trim($store->first_name.' '.$store->last_name) ?: $user->name }}</dd></div>
+                    @php($ownerNames = $user->personalNameParts())
+                    <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">نام</dt><dd class="font-bold text-slate-800">{{ $ownerNames['first_name'] ?: '—' }}</dd></div>
+                    <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">نام خانوادگی</dt><dd class="font-bold text-slate-800">{{ $ownerNames['last_name'] ?: '—' }}</dd></div>
                     <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">شماره موبایل</dt><dd class="font-bold text-slate-800" dir="ltr">{{ $user->mobile }}</dd></div>
                     <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">ایمیل</dt><dd class="font-bold text-slate-800" dir="ltr">{{ $user->email ?: 'ثبت نشده' }}</dd></div>
                     <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">کد ملی</dt><dd class="font-bold text-slate-800" dir="ltr">{{ $store->national_id ?: ($user->national_id ?: 'ثبت نشده') }}</dd></div>
@@ -60,6 +62,8 @@
             <article class="admin-card space-y-5 p-6">
                 <h3 class="text-base font-black text-slate-900">اطلاعات درخواست فروشگاه</h3>
                 <div class="grid gap-4 sm:grid-cols-2">
+                    <div><p class="text-xs text-slate-400">نام متقاضی</p><p class="mt-1 font-bold text-slate-800">{{ $store->first_name ?: 'ثبت نشده' }}</p></div>
+                    <div><p class="text-xs text-slate-400">نام خانوادگی متقاضی</p><p class="mt-1 font-bold text-slate-800">{{ $store->last_name ?: 'ثبت نشده' }}</p></div>
                     <div><p class="text-xs text-slate-400">استان</p><p class="mt-1 font-bold text-slate-800">{{ $store->province?->name ?: 'ثبت نشده' }}</p></div>
                     <div><p class="text-xs text-slate-400">شهر</p><p class="mt-1 font-bold text-slate-800">{{ $store->city?->name ?: 'ثبت نشده' }}</p></div>
                     <div><p class="text-xs text-slate-400">شماره صنفی</p><p class="mt-1 font-bold text-slate-800" dir="ltr">{{ $store->business_license_number ?: 'ثبت نشده' }}</p></div>

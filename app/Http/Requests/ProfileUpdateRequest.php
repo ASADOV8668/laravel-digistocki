@@ -19,6 +19,8 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'first_name' => ['nullable', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:255'],
             'email' => [
                 'nullable',
                 'string',
@@ -41,5 +43,16 @@ class ProfileUpdateRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge(['mobile' => MobileNumber::normalize($this->input('mobile'))]);
+        foreach (['name', 'first_name', 'last_name'] as $field) {
+            if ($this->input($field) !== null && ! is_string($this->input($field))) {
+                return;
+            }
+        }
+
+        $names = $this->hasAny(['first_name', 'last_name'])
+            ? User::personalNameAttributes($this->input('first_name'), $this->input('last_name'))
+            : User::personalNameAttributes(null, null, $this->input('name'));
+
+        $this->merge($names);
     }
 }

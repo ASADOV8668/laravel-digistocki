@@ -22,6 +22,7 @@ use App\Services\ImageService;
 use App\Services\ListingAttributeOptionRegistrar;
 use App\Services\ListingFilterOptionService;
 use App\Services\ListingMediaService;
+use App\Services\ListingProximitySort;
 use App\Services\ListingRules;
 use App\Services\LocationResolver;
 use App\Services\NaturalListingSearch;
@@ -777,15 +778,25 @@ class ListingController extends Controller
             });
         }
 
-        $sort = in_array($request->input('sort'), ['newest', 'price_asc', 'price_desc', 'views'], true)
+        $sort = in_array($request->input('sort'), ['newest', 'price_asc', 'price_desc', 'views', 'nearest'], true)
             ? $request->input('sort')
             : 'newest';
+        $nearCityId = $request->integer('near_city_id');
+        if ($nearCityId && ! City::query()->whereKey($nearCityId)->exists()) {
+            $nearCityId = 0;
+        }
+        $nearCityId = $nearCityId ?: ($location['city_ids'][0] ?? 0);
+        if ($sort === 'nearest' && ! $nearCityId) {
+            $sort = 'newest';
+        }
+        $nearCityName = $sort === 'nearest' ? City::query()->whereKey($nearCityId)->value('name') : null;
 
         $query->orderByRaw('CASE WHEN is_user_disabled = 0 THEN 0 ELSE 1 END');
         match ($sort) {
-            'price_asc' => $query->orderByRaw('price IS NULL')->orderBy('price')->latest('published_at'),
-            'price_desc' => $query->orderByRaw('price IS NULL')->orderByDesc('price')->latest('published_at'),
+            'price_asc' => $query->orderByRaw('CASE WHEN price IS NULL OR price_on_request = 1 THEN 1 ELSE 0 END')->orderBy('price')->latest('published_at'),
+            'price_desc' => $query->orderByRaw('CASE WHEN price IS NULL OR price_on_request = 1 THEN 1 ELSE 0 END')->orderByDesc('price')->latest('published_at'),
             'views' => $query->orderByDesc('views_count')->latest('published_at'),
+            'nearest' => app(ListingProximitySort::class)->apply($query, [$nearCityId]),
             default => $query->latest('published_at'),
         };
 
@@ -803,7 +814,7 @@ class ListingController extends Controller
             $activeFilters[] = ['label' => 'برند: '.$selectedBrand->name, 'url' => $without(['brand_id'])];
         }
         if ($selectedModel) {
-            $activeFilters[] = ['label' => 'مدل: '.($selectedModel->name_fa ?: $selectedModel->name), 'url' => $without(['phone_model_id', 'filters'])];
+            $activeFilters[] = ['label' => 'مدل: '.($selectedModel->name_fa ?: $selectedModel->name), 'url' => $without(['phone_model_id'])];
         }
         if ($selectedProvince) {
             $activeFilters[] = ['label' => 'استان: '.$selectedProvince->name, 'url' => $without(['province_id', 'city_id'])];
@@ -820,17 +831,41 @@ class ListingController extends Controller
         if ($request->filled('max_price')) {
             $activeFilters[] = ['label' => 'حداکثر: '.number_format((int) $request->input('max_price')), 'url' => $without(['max_price'])];
         }
-        if ($request->filled('filters')) {
-            $filterCount = collect((array) $request->input('filters'))
-                ->filter(fn ($value) => collect((array) $value)->contains(fn ($item) => $item !== null && $item !== ''))
-                ->count();
-            if ($filterCount > 0) {
-                $activeFilters[] = ['label' => 'ویژگی‌ها: '.$filterCount.' مورد', 'url' => $without(['filters'])];
+        foreach ((array) $request->input('filters', []) as $attributeId => $rawValue) {
+            $attribute = $filterAttributesById->get((int) $attributeId);
+            if (! $attribute) {
+                continue;
+            }
+
+            $values = array_values(array_filter((array) $rawValue, fn ($value) => $value !== null && $value !== ''));
+            foreach ($values as $index => $value) {
+                $chipQuery = $request->query();
+                $remaining = $values;
+                unset($remaining[$index]);
+                if ($remaining === []) {
+                    unset($chipQuery['filters'][$attributeId]);
+                } else {
+                    $chipQuery['filters'][$attributeId] = array_values($remaining);
+                }
+                if (empty($chipQuery['filters'])) {
+                    unset($chipQuery['filters']);
+                }
+
+                $labelValue = $attribute->type === AttributeType::Boolean
+                    ? (filter_var($value, FILTER_VALIDATE_BOOLEAN) ? 'بله' : 'خیر')
+                    : (string) $value;
+                $activeFilters[] = [
+                    'label' => $attribute->name.': '.$labelValue,
+                    'url' => route('listings.index', $chipQuery),
+                ];
             }
         }
         if ($sort !== 'newest') {
-            $sortLabels = ['price_asc' => 'ارزان‌ترین', 'price_desc' => 'گران‌ترین', 'views' => 'پربازدیدترین'];
-            $activeFilters[] = ['label' => 'مرتب‌سازی: '.$sortLabels[$sort], 'url' => $without(['sort'])];
+            $sortLabels = ['price_asc' => 'ارزان‌ترین', 'price_desc' => 'گران‌ترین', 'views' => 'پربازدیدترین', 'nearest' => 'نزدیک‌ترین'];
+            $sortLabel = $sort === 'nearest'
+                ? 'نزدیک‌ترین به '.City::query()->whereKey($nearCityId)->value('name')
+                : $sortLabels[$sort];
+            $activeFilters[] = ['label' => 'مرتب‌سازی: '.$sortLabel, 'url' => $without(['sort', 'near_city_id'])];
         }
 
         $filterAttributesPayload = app(ListingFilterOptionService::class)->payload(
@@ -886,6 +921,9 @@ class ListingController extends Controller
                 )->render(),
                 'next_page_url' => $listings->nextPageUrl(),
                 'has_more' => $listings->hasMorePages(),
+                'sort' => $sort,
+                'near_city_id' => $nearCityId,
+                'near_city_name' => $nearCityName,
             ]);
         }
 
@@ -900,6 +938,8 @@ class ListingController extends Controller
             'locationPreference' => LocationPreference::viewPayload($request),
             'searchWizardEnabled' => $options->searchWizardEnabled(),
             'sort' => $sort,
+            'nearCityId' => $nearCityId,
+            'nearCityName' => $nearCityName,
             'activeFilters' => $activeFilters,
             'naturalSearchCriteria' => $criteria,
             'hasPriceRange' => $hasPriceRange,

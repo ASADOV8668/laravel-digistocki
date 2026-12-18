@@ -3,7 +3,7 @@
     aria-label="ناوبری پایین">
 @php($canPostListings = auth()->check() && app(\App\Services\ListingRules::class)->canCreate(auth()->user()))
 @php($unreadChatLabel = \App\Support\PersianNumber::digits($unreadChats > 99 ? '+99' : $unreadChats))
-    <div class="mx-auto grid h-full min-w-0 max-w-lg grid-cols-5 font-medium">
+    <div @class(['mx-auto grid h-full min-w-0 max-w-lg font-medium', 'grid-cols-5' => $canPostListings, 'grid-cols-4' => ! $canPostListings])>
         <a href="{{ route('home') }}" @class([
             'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-[11px] leading-tight transition',
             'text-primary' => request()->routeIs('home'),
@@ -47,14 +47,5 @@
             </span>
             <span class="public-bottom-navigation-label">چت</span>
         </a>
-        @if (! $canPostListings)
-            <a href="{{ auth()->check() ? route('profile.edit') : route('login') }}" @class([
-                'group inline-flex flex-col items-center justify-center rounded-lg px-2 text-[11px] leading-tight transition',
-                'text-primary' => request()->routeIs('profile.*'),
-                    'text-neutral hover:text-primary dark:text-slate-100' => !request()->routeIs('profile.*'),
-            ])
-                @if (request()->routeIs('profile.*')) aria-current="page" @endif><x-heroicon-o-user
-                    class="mb-0.5 h-5 w-5 group-hover:text-primary" /><span class="public-bottom-navigation-label">پروفایل</span></a>
-        @endif
     </div>
 </nav>

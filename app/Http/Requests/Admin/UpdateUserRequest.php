@@ -20,7 +20,7 @@ class UpdateUserRequest extends FormRequest
         $lastName = trim((string) $this->input('last_name', ''));
 
         $this->merge([
-            'name' => $firstName !== '' && $lastName !== '' ? $firstName.' '.$lastName : $this->input('name'),
+            'name' => $firstName !== '' || $lastName !== '' ? trim($firstName.' '.$lastName) : $this->input('name'),
             'mobile' => MobileNumber::normalize($this->input('mobile')),
             'national_id' => PersianDigits::toEnglish($this->input('national_id')),
             'is_active' => $this->boolean('is_active'),
@@ -34,9 +34,9 @@ class UpdateUserRequest extends FormRequest
         $user = $this->route('user');
 
         return [
-            'name' => ['required_without_all:first_name,last_name', 'string', 'min:2', 'max:120'],
-            'first_name' => ['required_without:name', 'string', 'min:1', 'max:60'],
-            'last_name' => ['required_without:name', 'string', 'min:1', 'max:60'],
+            'name' => ['required_without_all:first_name,last_name', 'string', 'min:2', 'max:255'],
+            'first_name' => ['nullable', 'string', 'max:255'],
+            'last_name' => ['required_without:name', 'string', 'min:1', 'max:255'],
             'mobile' => ['required', 'regex:/^09\d{9}$/', Rule::unique('users', 'mobile')->ignore($user)],
             'national_id' => ['nullable', 'digits:10', Rule::unique('users', 'national_id')->ignore($user)],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user)],

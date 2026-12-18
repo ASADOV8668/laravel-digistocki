@@ -42,14 +42,14 @@
                         @csrf
                         @method('PATCH')
                         <div class="min-w-0 text-sm text-slate-900 dark:text-white">
-                            <strong>{{ $account->name }}</strong>
+                            <x-user-name :user="$account" class="font-bold" />
                             <span class="mr-2 text-slate-500" dir="ltr">{{ $account->mobile }}</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <a href="{{ route('admin.users.edit', $account) }}"
                                 class="rounded-lg border border-primary px-3 py-2 text-sm font-bold text-primary transition hover:bg-primary/10"
-                                aria-label="ویرایش کاربر {{ $account->name }}">ویرایش کاربر</a>
-                            <select name="role" aria-label="نقش {{ $account->name }}" class="rounded-lg border-slate-300 text-sm dark:bg-slate-800">
+                                aria-label="ویرایش کاربر {{ $account->personalDisplayName() }}">ویرایش کاربر</a>
+                            <select name="role" aria-label="نقش {{ $account->personalDisplayName() }}" class="rounded-lg border-slate-300 text-sm dark:bg-slate-800">
                                 @foreach (\App\Models\User::ADMINISTRABLE_ROLES as $key => $label)
                                     <option value="{{ $key }}" @selected($account->administrationRole() === $key)>{{ $label }}</option>
                                 @endforeach

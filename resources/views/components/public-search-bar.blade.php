@@ -12,6 +12,10 @@
     'smartSearch' => true,
     'searchWizardEnabled' => true,
     'stackedLocation' => false,
+    'showListingSort' => false,
+    'listingSort' => 'newest',
+    'listingNearCityId' => 0,
+    'listingNearCityName' => null,
 ])
 
 <div data-search-wizard-enabled="{{ $searchWizardEnabled ? '1' : '0' }}" x-data="homeSearch(@js(url('/locations/provinces')), @js($suggestionsEndpoint ?: route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()), @js($catalogSearch), @js($suggestionMode), @js($smartSearch), @js($searchWizardEnabled))" @keydown.escape.window="closeSearchOverlay(); closeLocationPicker()" :class="{ 'search-shell-active': searchMode }" @class([
@@ -19,8 +23,17 @@
     'px-2 py-[2px]' => $stackedLocation,
     'p-2' => !$stackedLocation,
     'sticky top-0 lg:static lg:z-auto' => $sticky,
-])>
+]) @if ($showListingSort)
+    x-init="listingSortValue = @js($listingSort); listingNearCityValue = @js($listingNearCityId); listingNearCityLabel = @js($listingNearCityName ?: '')"
+    :style="sortMenuOpen ? { zIndex: 60, position: 'sticky' } : {}"
+    @listing-sort-sync.window="listingSortValue = $event.detail.sort; listingNearCityValue = $event.detail.nearCityId; listingNearCityLabel = $event.detail.nearCityName"
+@endif>
     <form method="GET" action="{{ $action }}" class="min-h-0">
+        @if ($showListingSort)
+            <input type="hidden" name="sort" value="{{ $listingSort }}" :value="listingSortValue">
+            <input type="hidden" name="near_city_id" :value="listingNearCityValue"
+                :disabled="listingSortValue !== 'nearest' || !listingNearCityValue">
+        @endif
         <input type="hidden" name="province_id" x-model="provinceId">
         <input type="hidden" name="city_id" x-model="cityId">
         <input type="hidden" name="q" x-model="searchQuery">
@@ -101,7 +114,36 @@
                     </div>
                 @endif
             </div>
+            @if ($stackedLocation)
+                <div dir="rtl" x-show="!searchMode" x-cloak class="relative flex min-w-0 items-center justify-center">
+            @endif
+            @if ($showListingSort && $stackedLocation)
+                <div x-show="!searchMode" x-cloak @click.outside="sortMenuOpen = false"
+                    @keydown.escape.stop="sortMenuOpen = false" class="absolute left-0 top-1/2 z-10 -translate-y-1/2">
+                    <button type="button" @click="sortMenuOpen = !sortMenuOpen" :aria-expanded="sortMenuOpen.toString()"
+                        aria-label="مرتب‌سازی آگهی‌ها" aria-haspopup="true" title="مرتب‌سازی"
+                        :class="listingSortValue !== 'newest' ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 bg-white text-primary dark:border-slate-700 dark:bg-slate-900'"
+                        class="flex h-[28px] w-[42px] items-center justify-center rounded-full border shadow-sm focus-visible:ring-2 focus-visible:ring-primary">
+                        <x-heroicon-o-adjustments-horizontal class="h-5 w-5" />
+                    </button>
+                    <div x-show="sortMenuOpen" x-cloak class="absolute left-0 top-full z-50 mt-1 min-w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                        @foreach (['newest' => 'جدیدترین', 'price_asc' => 'ارزان‌ترین', 'price_desc' => 'گران‌ترین', 'nearest' => 'نزدیک‌ترین'] as $value => $label)
+                            <a href="{{ route('listings.index', [...request()->except(['sort', 'page', 'near_city_id']), 'sort' => $value, ...($value === 'nearest' && $listingNearCityId ? ['near_city_id' => $listingNearCityId] : [])]) }}"
+                                @click.prevent="sortMenuOpen = false; chooseListingSort('{{ $value }}')"
+                                :aria-current="listingSortValue === '{{ $value }}' ? 'true' : null"
+                                :class="listingSortValue === '{{ $value }}' ? 'bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-100'"
+                                class="block rounded-lg px-3 py-2 text-sm font-bold hover:bg-primary/10">{{ $label }}</a>
+                        @endforeach
+                        <button x-show="listingSortValue === 'nearest' && listingNearCityLabel" x-cloak type="button"
+                            @click="sortMenuOpen = false; pendingListingSort = 'nearest'; openLocationPicker()"
+                            class="block w-full rounded-lg px-3 py-2 text-right text-xs font-bold text-primary">تغییر شهر مبنا · <span x-text="listingNearCityLabel"></span></button>
+                    </div>
+                </div>
+            @endif
             <button x-show="!searchMode" x-cloak type="button" @click="openLocationPicker" aria-haspopup="dialog" @class(['relative flex min-w-0 flex-row-reverse items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100', 'h-[28px] w-fit max-w-full justify-self-center' => $stackedLocation, 'h-10 w-[86px] sm:w-56' => !$stackedLocation])><x-heroicon-o-map-pin class="h-5 w-5 shrink-0 text-primary" /><span @class(['min-w-0 truncate', 'max-w-[2.75rem] sm:max-w-none sm:overflow-visible sm:text-clip' => !$stackedLocation]) x-text="locationLabel">همه ایران</span><x-heroicon-o-chevron-down class="h-4 w-4 shrink-0 text-slate-400" /></button>
+            @if ($stackedLocation)
+                </div>
+            @endif
         </div>
     </form>
 
@@ -118,11 +160,11 @@
                             class="rounded-xl p-2 text-slate-500 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-primary"><x-heroicon-o-x-mark class="h-5 w-5" /></button>
                         <button x-show="locationStep === 'cities'" x-cloak type="button" @click="goBackToProvinces()" aria-label="بازگشت به استان‌ها"
                             class="rounded-xl p-2 text-slate-500 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-primary"><x-heroicon-o-arrow-right class="h-5 w-5" /></button>
-                        <h3 id="{{ $searchInputId }}-location-title" class="text-base font-black text-neutral dark:text-white">انتخاب موقعیت<span class="sr-only">کجا جستجو کنیم؟</span></h3>
+                        <h3 id="{{ $searchInputId }}-location-title" class="text-base font-black text-neutral dark:text-white"><span x-text="pendingListingSort === 'nearest' ? 'انتخاب شهر مبنا' : 'انتخاب موقعیت'">انتخاب موقعیت</span><span class="sr-only" x-show="!pendingListingSort">کجا جستجو کنیم؟</span></h3>
                         <span class="sr-only">محدوده جستجو</span>
                         <span class="w-9"></span>
                     </div>
-                    <button type="button" @click="useLocation" aria-label="استفاده از موقعیت فعلی" title="استفاده از موقعیت فعلی" class="absolute right-14 top-3 z-10 rounded-xl p-2 text-primary hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary"><x-heroicon-o-map-pin class="h-5 w-5" /></button>
+                    <button type="button" x-show="!pendingListingSort" @click="useLocation" aria-label="استفاده از موقعیت فعلی" title="استفاده از موقعیت فعلی" class="absolute right-14 top-3 z-10 rounded-xl p-2 text-primary hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary"><x-heroicon-o-map-pin class="h-5 w-5" /></button>
                     <div x-ref="locationScroll" class="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-4 pb-4" style="scrollbar-gutter: stable;">
                         <div class="relative mt-4">
                             <x-heroicon-o-magnifying-glass class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
@@ -157,7 +199,7 @@
                             <p x-show="citiesLoading" class="mt-2 text-center text-[11px] text-slate-400">در حال دریافت شهرها...</p>
                         </div>
                     </div>
-                    <div class="border-t border-slate-100 bg-white px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 dark:border-slate-700 dark:bg-slate-900"><button type="button" @click="confirmLocation" class="w-full rounded-xl bg-primary px-4 py-3 text-sm font-black text-white shadow-sm transition hover:bg-primary-600 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">اعمال موقعیت</button></div>
+                    <div class="border-t border-slate-100 bg-white px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 dark:border-slate-700 dark:bg-slate-900"><button type="button" @click="confirmLocation" class="w-full rounded-xl bg-primary px-4 py-3 text-sm font-black text-white shadow-sm transition hover:bg-primary-600 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" x-text="pendingListingSort === 'nearest' ? 'اعمال شهر مبنا' : 'اعمال موقعیت'">اعمال موقعیت</button></div>
                 </div>
             </div>
             </template>

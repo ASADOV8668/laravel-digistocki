@@ -2,16 +2,9 @@
     <section x-data="listingSearch(@js(route('listings.search.suggestions')), @js(url("/listings/models")), @js(url("/listings/models")), @js(url('/locations/provinces')), @js($selectedModel?->id), @js($filterAttributesPayload), @js(request()->input('filters', [])), @js($locationPreference['province_id']), @js($locationPreference['city_ids'][0] ?? ''), @js(request('q')), @js(request('brand_id')), @js(request('min_price')), @js(request('max_price')), @js($sort), @js($priceCeiling), @js($locationPreference['city_ids']), @js(0), @js($activeOnly))" class="space-y-6 px-4 pt-0 pb-6">
         <x-public-search-bar action="{{ route('listings.index') }}" search-input-id="listings-search"
             :location-preference="$locationPreference" :provinces="$provinces" :popular-cities="$popularCities"
-            :search-wizard-enabled="$searchWizardEnabled" :stacked-location="true" :sticky="true" />
-        <button type="button" data-drawer-target="listing-filters" data-drawer-show="listing-filters"
-            data-drawer-placement="left" @click="filtersOpen = true" :aria-expanded="filtersOpen.toString()"
-            aria-controls="listing-filters" aria-label="باز کردن فیلترها"
-            class="listing-filters-toggle fixed bottom-24 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-xl shadow-primary/30 transition hover:bg-primary-600 focus:outline-none focus:ring-4 focus:ring-primary/30 md:bottom-8">
-            <x-heroicon-o-adjustments-horizontal class="h-6 w-6" /><span x-show="activeFilterCount()" x-cloak
-                class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-neutral px-1 text-[10px] font-black text-white"
-                x-text="activeFilterCount()"></span>
-        </button>
-
+            :search-wizard-enabled="$searchWizardEnabled" :stacked-location="true" :sticky="true"
+            :show-listing-sort="true" :listing-sort="$sort" :listing-near-city-id="$nearCityId"
+            :listing-near-city-name="$nearCityName" />
         <div>
             <div x-show="filtersOpen" x-cloak @click="filtersOpen = false" class="fixed inset-0 z-40 bg-slate-950/40">
             </div>
@@ -209,8 +202,11 @@
                                 <option value="newest">جدیدترین</option>
                                 <option value="price_asc">ارزان‌ترین</option>
                                 <option value="price_desc">گران‌ترین</option>
-                                <option value="views">پربازدیدترین</option>
+                                <option value="nearest" :disabled="!cityIds.length && !{{ $nearCityId ? 'true' : 'false' }}">نزدیک‌ترین</option>
                             </select>
+                            @if ($nearCityId)
+                                <input type="hidden" name="near_city_id" value="{{ $nearCityId }}" :disabled="sort !== 'nearest'">
+                            @endif
                         </div>
 
                         <div class="border-t border-slate-100 pt-4">

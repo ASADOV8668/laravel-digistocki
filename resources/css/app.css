@@ -106,7 +106,6 @@
     .public-viewport { @apply min-h-screen bg-slate-200 dark:bg-slate-800; }
     .public-shell,
     .mobile-shell { @apply mx-auto min-h-screen w-full max-w-md bg-slate-50 shadow-xl dark:bg-slate-950; }
-    .listing-filters-toggle,
     .storefront-filters-toggle { left: max(1rem, calc(50% - min(50vw, 14rem) + 1rem)); }
     #public-sidebar {
         --public-sidebar-edge-offset: max(0px, calc(50vw - 14rem));

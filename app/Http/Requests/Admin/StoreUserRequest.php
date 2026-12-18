@@ -20,7 +20,7 @@ class StoreUserRequest extends FormRequest
         $lastName = trim((string) $this->input('last_name', ''));
 
         $this->merge([
-            'name' => $firstName !== '' && $lastName !== '' ? $firstName.' '.$lastName : $this->input('name'),
+            'name' => $firstName !== '' || $lastName !== '' ? trim($firstName.' '.$lastName) : $this->input('name'),
             'mobile' => MobileNumber::normalize($this->input('mobile')),
             'national_id' => PersianDigits::toEnglish($this->input('national_id')),
             'is_active' => $this->boolean('is_active'),

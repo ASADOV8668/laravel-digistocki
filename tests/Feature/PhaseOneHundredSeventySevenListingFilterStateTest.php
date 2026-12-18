@@ -25,12 +25,14 @@ class PhaseOneHundredSeventySevenListingFilterStateTest extends TestCase
 
         $query = ['q' => 'آگهی', 'brand_id' => $brand->id, 'phone_model_id' => $model->id, 'min_price' => 100, 'sort' => 'price_asc'];
         $response = $this->get(route('listings.index', $query))->assertOk();
-        $response->assertSee('فیلترهای فعال')->assertSee('برند: '.$brand->name)->assertSee('مرتب‌سازی: ارزان‌ترین');
+        $response->assertSee('فیلترها')->assertSee('برند: '.$brand->name)->assertSee('مرتب‌سازی: ارزان‌ترین')
+            ->assertSee('data-drag-scroll', false)->assertDontSee('listing-filter-chip mr-auto', false);
         $this->assertStringContainsString(e(route('listings.index', ['q' => 'آگهی', 'phone_model_id' => $model->id, 'min_price' => 100, 'sort' => 'price_asc'])), $response->getContent());
 
         $this->getJson(route('listings.index', $query))
             ->assertOk()
-            ->assertJsonPath('html', fn (string $html) => str_contains($html, 'فیلترهای فعال') && str_contains($html, 'پاک کردن همه'));
+            ->assertJsonPath('html', fn (string $html) => str_contains($html, 'فیلترها')
+                && str_contains($html, 'data-drag-scroll') && ! str_contains($html, 'پاک کردن همه'));
     }
 
     public function test_filter_state_uses_push_state_and_browser_back_reload(): void

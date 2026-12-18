@@ -342,6 +342,11 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '/listings/models', initialLocation = {}, initialProvinces = [], popularCities = [], catalogSearch = true, suggestionMode = 'catalog', smartSearch = false, searchWizardEnabled = true) => ({
+    pendingListingSort: '',
+    sortMenuOpen: false,
+    listingSortValue: 'newest',
+    listingNearCityValue: 0,
+    listingNearCityLabel: '',
     citiesEndpoint,
     suggestionsEndpoint,
     attributesEndpoint,
@@ -889,6 +894,7 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
     },
 
     closeLocationPicker(restore = true) {
+        if (restore) this.pendingListingSort = '';
         if (restore && this.locationSnapshot) {
             this.provinceId = this.locationSnapshot.provinceId;
             this.cityId = this.locationSnapshot.cityId;
@@ -901,10 +907,40 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         this.locationSnapshot = null;
     },
 
+    chooseListingSort(sort) {
+        if (sort === 'nearest' && !this.listingNearCityValue) {
+            this.pendingListingSort = 'nearest';
+            this.openLocationPicker();
+            return;
+        }
+        const url = new URL(window.location.href);
+        url.searchParams.delete('page');
+        url.searchParams.delete('near_city_id');
+        url.searchParams.set('sort', sort);
+        if (sort === 'nearest') url.searchParams.set('near_city_id', this.listingNearCityValue);
+        window.location.assign(url.toString());
+    },
+
     confirmLocation() {
+        if (this.pendingListingSort === 'nearest' && this.cityIds.length !== 1) {
+            this.locationError = 'برای مرتب‌سازی نزدیک‌ترین، دقیقاً یک شهر مبنا انتخاب کنید.';
+            return;
+        }
+        if (this.pendingListingSort === 'nearest') {
+            const referenceCity = this.cityIds[0];
+            this.closeLocationPicker();
+            const url = new URL(window.location.href);
+            url.searchParams.delete('page');
+            url.searchParams.set('sort', 'nearest');
+            url.searchParams.set('near_city_id', referenceCity);
+            window.location.assign(url.toString());
+            return;
+        }
         this.persistLocation();
         this.closeLocationPicker(false);
         const url = new URL(window.location.href);
+        url.searchParams.delete('page');
+        if (url.searchParams.get('sort') === 'nearest' && !url.searchParams.get('near_city_id') && !this.cityIds.length) url.searchParams.delete('sort');
         url.searchParams.delete('province_id');
         url.searchParams.delete('city_id');
         url.searchParams.delete('city_ids[]');
@@ -2245,9 +2281,13 @@ window.listingSearch = (suggestionsEndpoint, modelsEndpoint, attributesEndpoint,
                 container.innerHTML = data.html;
                 window.refreshFlowbiteTooltips?.();
                 window.initInfiniteListingFeeds?.(container);
+                window.initHorizontalDragScroll?.(container);
             }
             if (historyMode === 'push') window.history.pushState({}, '', url);
             if (historyMode === 'replace') window.history.replaceState({}, '', url);
+            window.dispatchEvent(new CustomEvent('listing-sort-sync', {
+                detail: { sort: data.sort || 'newest', nearCityId: data.near_city_id || 0, nearCityName: data.near_city_name || '' },
+            }));
             if (syncState) await this.syncFormFromUrl(new URL(url, window.location.href));
             if (historyMode === 'none') {
                 document.getElementById('listing-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3344,12 +3384,12 @@ window.initHorizontalDragScroll = (root = document) => {
 
             dragging = true;
             dragged = false;
+            delete scroller.dataset.dragged;
             pointerId = event.pointerId;
             startX = event.clientX;
             startScrollLeft = scroller.scrollLeft;
             scroller.classList.remove('cursor-grab');
             scroller.classList.add('cursor-grabbing');
-            scroller.setPointerCapture?.(pointerId);
         });
 
         scroller.addEventListener('pointermove', (event) => {
@@ -3358,6 +3398,7 @@ window.initHorizontalDragScroll = (root = document) => {
             const distance = event.clientX - startX;
             if (Math.abs(distance) < 4) return;
 
+            if (!dragged) scroller.setPointerCapture?.(pointerId);
             dragged = true;
             scroller.scrollLeft = startScrollLeft - distance;
             event.preventDefault();
@@ -3370,7 +3411,7 @@ window.initHorizontalDragScroll = (root = document) => {
             scroller.classList.remove('cursor-grabbing');
             scroller.classList.add('cursor-grab');
             if (dragged) scroller.dataset.dragged = 'true';
-            scroller.releasePointerCapture?.(pointerId);
+            if (scroller.hasPointerCapture?.(pointerId)) scroller.releasePointerCapture(pointerId);
             pointerId = null;
         };
 

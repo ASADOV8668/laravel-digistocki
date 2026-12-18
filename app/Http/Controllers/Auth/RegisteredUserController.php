@@ -115,9 +115,8 @@ class RegisteredUserController extends Controller
         $pending = $request->session()->pull('registration_pending_profile', []);
         $username = $validated['username'] ?? ($pending['username'] ?? 'user_'.$mobile);
         $password = $validated['password'] ?? (isset($pending['password']) ? Crypt::decryptString($pending['password']) : Str::random(40));
-        $name = trim(($validated['name'] ?? ($pending['name'] ?? 'کاربر')).' '.($validated['last_name'] ?? ($pending['last_name'] ?? '')));
         $user = User::create([
-            'name' => $name,
+            ...User::personalNameAttributes($validated['name'] ?? ($pending['name'] ?? 'کاربر'), $validated['last_name'] ?? ($pending['last_name'] ?? null)),
             'username' => $username,
             'email' => $validated['email'] ?? null,
             'mobile' => $mobile,
@@ -169,7 +168,7 @@ class RegisteredUserController extends Controller
         abort_unless(isset($pending['name'], $pending['last_name'], $pending['password']), 422, 'اطلاعات ثبت‌نام پیدا نشد.');
 
         $user = User::create([
-            'name' => trim($pending['name'].' '.$pending['last_name']),
+            ...User::personalNameAttributes($pending['name'], $pending['last_name']),
             'username' => $pending['username'] ?? 'user_'.$mobile,
             'email' => $pending['email'] ?? null,
             'national_id' => $pending['national_id'] ?? null,

@@ -71,6 +71,25 @@ class PhaseNinetyListingAttributeFilterTest extends TestCase
         $this->assertSame(['آگهی ۲۵۶ گیگ'], $titles);
     }
 
+    public function test_each_selected_attribute_value_has_its_own_removal_link(): void
+    {
+        [$model, $attribute] = $this->multiSelectAttribute();
+        $listing = $this->listing('آگهی رنگی', $model);
+        ListingAttributeValue::create(['listing_id' => $listing->id, 'attribute_id' => $attribute->id, 'value_json' => ['قرمز', 'آبی']]);
+
+        $response = $this->get(route('listings.index', [
+            'brand_id' => $model->brand_id,
+            'phone_model_id' => $model->id,
+            'filters' => [$attribute->id => ['قرمز', 'آبی']],
+        ]))->assertOk()->assertSee('رنگ‌های تست: قرمز')->assertSee('رنگ‌های تست: آبی');
+
+        $red = collect($response->viewData('activeFilters'))->firstWhere('label', 'رنگ‌های تست: قرمز');
+        parse_str(parse_url($red['url'], PHP_URL_QUERY), $query);
+        $this->assertSame(['آبی'], $query['filters'][$attribute->id]);
+        $this->assertSame((string) $model->id, $query['phone_model_id']);
+        $this->assertSame((string) $model->brand_id, $query['brand_id']);
+    }
+
     private function multiSelectAttribute(): array
     {
         $brand = Brand::firstOrFail();

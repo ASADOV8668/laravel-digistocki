@@ -6,7 +6,7 @@
                 <h1 class="mt-1 text-xl font-black text-neutral">داشبورد من</h1>
             </div>
             <span
-                class="max-w-[140px] truncate rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{{ auth()->user()->name }}</span>
+                class="max-w-[140px] truncate rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{{ auth()->user()->personalDisplayName() }}</span>
         </div>
     </x-slot>
 

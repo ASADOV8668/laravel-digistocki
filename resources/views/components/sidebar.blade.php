@@ -21,9 +21,9 @@
         <div class="mb-4 rounded-lg bg-neutral p-3 text-white dark:bg-slate-800">
             <div class="mb-1 flex items-center gap-2">
                 <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-base font-black">
-                    {{ mb_substr(auth()->user()->name, 0, 1) }}</div>
+                    {{ mb_substr(auth()->user()->personalDisplayName(), 0, 1) }}</div>
                 <div class="min-w-0">
-                    <p class="truncate font-bold">{{ auth()->user()->name }}</p>
+                    <x-user-name :user="auth()->user()" class="text-sm font-bold" />
                     <p class="truncate text-xs text-white/60">{{ auth()->user()->mobile ?? auth()->user()->email }}</p>
                 </div>
             </div>
@@ -37,6 +37,10 @@
 
     <nav class="space-y-1" aria-label="ناوبری اصلی">
         @auth
+            <a href="{{ route('profile.edit') }}"
+                @if (request()->routeIs('profile.*')) aria-current="page" @endif
+                class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-user-circle
+                    class="h-5 w-5" /> <span class="sidebar-label">پروفایل</span></a>
             @if (auth()->user()->storefront?->isPubliclyEnabled())
                 <a href="{{ url('/dashboard') }}"
                     @if (request()->routeIs('dashboard')) aria-current="page" @endif

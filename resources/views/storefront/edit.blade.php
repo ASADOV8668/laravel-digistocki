@@ -4,7 +4,7 @@
         : '';
     $defaultWhatsapp = $store?->whatsapp_url
         ?: \App\Support\SocialHandle::fromMobile($store?->contact_phone ?? auth()->user()->mobile);
-    $nameParts = preg_split('/\s+/', trim((string) auth()->user()->name), 2);
+    $nameParts = auth()->user()->personalNameParts();
 @endphp
 <x-app-layout title="ثبت فروشگاه">
     <x-slot name="header">
@@ -62,11 +62,11 @@
             <div class="grid gap-4 sm:grid-cols-2">
                 <div><label for="store-first-name" class="mb-2 block text-sm font-bold text-neutral">نام <span
                             class="text-error">*</span></label><input id="store-first-name" name="first_name"
-                        value="{{ old('first_name', $store?->first_name ?? ($nameParts[0] ?? '')) }}" required
+                        value="{{ old('first_name', $store?->first_name ?? ($nameParts['first_name'] ?? '')) }}" required
                         class="public-input focus:ring-2 focus:ring-primary/30"></div>
                 <div><label for="store-last-name" class="mb-2 block text-sm font-bold text-neutral">نام خانوادگی <span
                             class="text-error">*</span></label><input id="store-last-name" name="last_name"
-                        value="{{ old('last_name', $store?->last_name ?? ($nameParts[1] ?? '')) }}" required
+                        value="{{ old('last_name', $store?->last_name ?? ($nameParts['last_name'] ?? '')) }}" required
                         class="public-input"></div>
             </div>
             <div class="grid gap-4 sm:grid-cols-2">

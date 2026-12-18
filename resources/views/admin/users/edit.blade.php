@@ -6,7 +6,8 @@
                         class="h-5 w-5" /></a>
                 <div>
                     <p class="text-xs font-bold text-info">مدیریت کاربران</p>
-                    <h1 class="mt-1 text-xl font-black text-slate-900">ویرایش {{ $user->name }}</h1>
+                    <h1 class="mt-1 text-xl font-black text-slate-900">ویرایش کاربر</h1>
+                    <x-user-name :user="$user" class="mt-1 text-xs text-slate-600" />
                 </div>
             </div><a href="{{ route('admin.storefronts.edit', $user) }}"
                 class="inline-flex items-center gap-2 rounded-xl bg-primary/10 px-4 py-2.5 text-sm font-bold text-primary transition hover:bg-primary/20"><x-heroicon-o-building-storefront
@@ -32,7 +33,7 @@
             </div>
             <div class="grid gap-4 md:grid-cols-2">
                 <div><label for="admin-user-first-name" class="mb-2 block text-sm font-bold text-slate-700">نام</label><input
-                        id="admin-user-first-name" name="first_name" value="{{ old('first_name', $firstName) }}" autocomplete="given-name" required
+                        id="admin-user-first-name" name="first_name" value="{{ old('first_name', $firstName) }}" autocomplete="given-name"
                         class="w-full rounded-xl border-slate-200 text-sm focus:border-info focus:ring-info"></div>
                 <div><label for="admin-user-last-name" class="mb-2 block text-sm font-bold text-slate-700">نام خانوادگی</label><input
                         id="admin-user-last-name" name="last_name" value="{{ old('last_name', $lastName) }}" autocomplete="family-name" required

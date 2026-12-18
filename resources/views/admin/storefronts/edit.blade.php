@@ -5,7 +5,7 @@
     $defaultWhatsapp = $store?->whatsapp_url
         ?: \App\Support\SocialHandle::fromMobile($store?->contact_phone ?? $user->mobile);
 @endphp
-<x-admin-layout :title="'فروشگاه ' . $user->name">
+<x-admin-layout :title="'فروشگاه ' . $user->personalDisplayName()">
     <x-slot name="header">
         <div class="flex items-center gap-3">
             <a href="{{ route('admin.storefronts.index') }}"
@@ -13,7 +13,7 @@
                 aria-label="بازگشت"><x-heroicon-o-arrow-right class="h-5 w-5" /></a>
             <div>
                 <p class="text-xs font-bold text-primary">مدیریت فروشگاه</p>
-                <h2 class="mt-1 text-xl font-black text-slate-900">{{ $user->name }}</h2>
+                <x-user-name :user="$user" class="mt-1 text-sm font-black text-slate-900" />
                 <p class="mt-1 text-xs text-slate-400">{{ $user->mobile }}</p>
             </div>
         </div>
@@ -57,12 +57,12 @@
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div><label for="admin-first-name" class="mb-2 block text-sm font-bold text-slate-700">نام</label><input
-                        id="admin-first-name" name="first_name" value="{{ old('first_name', $store?->first_name) }}"
+                        id="admin-first-name" name="first_name" value="{{ old('first_name', $store?->first_name ?? $user->personalNameParts()['first_name']) }}"
                         class="w-full rounded-xl border-slate-200 text-sm focus:border-primary focus:ring-primary">
                 </div>
                 <div><label for="admin-last-name" class="mb-2 block text-sm font-bold text-slate-700">نام
                         خانوادگی</label><input id="admin-last-name" name="last_name"
-                        value="{{ old('last_name', $store?->last_name) }}"
+                        value="{{ old('last_name', $store?->last_name ?? $user->personalNameParts()['last_name']) }}"
                         class="w-full rounded-xl border-slate-200 text-sm focus:border-primary focus:ring-primary">
                 </div>
                 <div><label for="admin-national-id" class="mb-2 block text-sm font-bold text-slate-700">کد

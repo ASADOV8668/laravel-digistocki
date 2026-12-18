@@ -271,8 +271,8 @@ class StorefrontController extends Controller
         $payload = [
             'user_id' => $user->id,
             'name' => $validated['name'],
-            'first_name' => $validated['first_name'] ?? $store?->first_name ?? $user->name,
-            'last_name' => $validated['last_name'] ?? $store?->last_name,
+            'first_name' => $validated['first_name'] ?? $store?->first_name ?? $user->personalNameParts()['first_name'],
+            'last_name' => $validated['last_name'] ?? $store?->last_name ?? $user->personalNameParts()['last_name'],
             'national_id' => $validated['national_id'] ?? $store?->national_id ?? $user->national_id,
             'slug' => $validated['slug'],
             'is_enabled' => (bool) ($validated['store_enabled'] ?? false),

@@ -11,9 +11,9 @@
     </x-slot>
     <section class="space-y-5 px-4 py-6">
         <div class="flex items-center gap-3 rounded-lg bg-slate-900 p-5 text-white"><span
-                class="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-xl font-black">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
+                class="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-xl font-black">{{ mb_substr($user->personalDisplayName(), 0, 1) }}</span>
             <div>
-                <p class="font-black">{{ auth()->user()->name }}</p>
+                <x-user-name :user="$user" class="font-black" />
                 <p class="mt-1 text-xs text-white/60">
                     {{ auth()->user()->mobile ?: $user->email ?: 'اطلاعات تماس ثبت نشده' }}</p>
             </div>

@@ -32,6 +32,8 @@ class User extends Authenticatable implements HasMedia
      */
     protected $fillable = [
         'name',
+        'first_name',
+        'last_name',
         'username',
         'mobile',
         'national_id',
@@ -42,6 +44,37 @@ class User extends Authenticatable implements HasMedia
         'can_delete_attributes',
         'listing_import_parser_id',
     ];
+
+    public static function personalNameAttributes(?string $firstName, ?string $lastName, ?string $legacyName = null): array
+    {
+        $firstName = trim($firstName ?? '');
+        $lastName = trim($lastName ?? '');
+        if ($firstName === '' && $lastName === '') {
+            $lastName = trim($legacyName ?? '');
+        }
+
+        return [
+            'first_name' => $firstName !== '' ? $firstName : null,
+            'last_name' => $lastName !== '' ? $lastName : null,
+            'name' => trim($firstName.' '.$lastName),
+        ];
+    }
+
+    public function personalNameParts(): array
+    {
+        if ($this->first_name === null && $this->last_name === null) {
+            return ['first_name' => null, 'last_name' => $this->name];
+        }
+
+        return ['first_name' => $this->first_name, 'last_name' => $this->last_name];
+    }
+
+    public function personalDisplayName(): string
+    {
+        $parts = $this->personalNameParts();
+
+        return trim(($parts['first_name'] ?? '').' '.($parts['last_name'] ?? ''));
+    }
 
     public const ADMINISTRABLE_ROLES = [
         'user' => 'کاربر عادی',

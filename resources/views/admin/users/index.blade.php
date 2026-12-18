@@ -124,13 +124,13 @@
                             <tr class="transition hover:bg-slate-50">
                                 <td class="px-5 py-4">
                                     <div class="flex items-center gap-3"><span
-                                            class="flex h-11 w-11 items-center justify-center rounded-full bg-info/10 font-black text-info">{{ mb_substr($user->name, 0, 1) }}</span>
+                                            class="flex h-11 w-11 items-center justify-center rounded-full bg-info/10 font-black text-info">{{ mb_substr($user->personalDisplayName(), 0, 1) }}</span>
                                         <div>
                                             <p class="font-black text-slate-800">
                                                 @if ($user->isSeniorAdmin())
-                                                    {{ $user->name }}
+                                                    <x-user-name :user="$user" />
                                                 @else
-                                                    <a href="{{ route('admin.users.edit', $user) }}" class="transition hover:text-info">{{ $user->name }}</a>
+                                                    <a href="{{ route('admin.users.edit', $user) }}" class="transition hover:text-info"><x-user-name :user="$user" /></a>
                                                 @endif
                                             </p>
                                             <p class="mt-1 text-xs text-slate-400">
@@ -175,7 +175,7 @@
                                                 <form method="POST" action="{{ route('admin.users.role.update', $user) }}">
                                                     @csrf
                                                     @method('PATCH')
-                                                    <select name="role" aria-label="نقش {{ $user->name }}" class="rounded-lg border-slate-200 py-2 text-xs">
+                                                    <select name="role" aria-label="نقش {{ $user->personalDisplayName() }}" class="rounded-lg border-slate-200 py-2 text-xs">
                                                         @foreach (\App\Models\User::ADMINISTRABLE_ROLES as $value => $label)
                                                             <option value="{{ $value }}" @selected($user->administrationRole() === $value)>{{ $label }}</option>
                                                         @endforeach

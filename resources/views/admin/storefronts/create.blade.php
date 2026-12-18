@@ -40,7 +40,7 @@
                     class="w-full rounded-xl border-slate-200 py-3 text-sm focus:border-primary focus:ring-primary">
                     <option value="">انتخاب کاربر</option>
                     @foreach ($users as $user)
-                        <option value="{{ $user->id }}">{{ $user->name }} — {{ $user->mobile ?: $user->email }}</option>
+                        <option value="{{ $user->id }}">{{ $user->personalDisplayName() }} — {{ $user->mobile ?: $user->email }}</option>
                     @endforeach
                 </select>
                 @if ($users->isEmpty())
