@@ -18,7 +18,8 @@ class UserPersonalNamesTest extends TestCase
 
         $this->actingAs($user)->get(route('profile.edit'))
             ->assertOk()->assertSee('name="first_name"', false)
-            ->assertSee('name="last_name"', false)->assertSee('نام خانوادگی: امیر محمد اسدالهی');
+            ->assertSee('name="last_name"', false)->assertSee('امیر محمد اسدالهی')
+            ->assertDontSee('نام خانوادگی:');
 
         $this->patch(route('profile.update'), [
             'first_name' => 'امیر محمد', 'last_name' => 'اسدالهی',
@@ -30,7 +31,7 @@ class UserPersonalNamesTest extends TestCase
             'first_name' => 'امیر محمد', 'last_name' => 'اسدالهی',
         ]);
         $this->get(route('profile.edit'))->assertOk()
-            ->assertSee('نام: امیر محمد')->assertSee('نام خانوادگی: اسدالهی');
+            ->assertSee('امیر محمد اسدالهی')->assertDontSee('نام: امیر محمد');
     }
 
     public function test_admin_edits_the_stored_parts_without_splitting_the_legacy_name(): void
@@ -48,7 +49,7 @@ class UserPersonalNamesTest extends TestCase
 
         $this->assertDatabaseHas('users', ['id' => $user->id, 'name' => 'نام چند بخشی', 'first_name' => 'نام چند', 'last_name' => 'بخشی']);
         $this->get(route('admin.users.index'))->assertOk()
-            ->assertSee('نام: نام چند')->assertSee('نام خانوادگی: بخشی');
+            ->assertSee('نام چند بخشی')->assertDontSee('نام خانوادگی: بخشی');
     }
 
     public function test_registration_saves_both_name_parts(): void
