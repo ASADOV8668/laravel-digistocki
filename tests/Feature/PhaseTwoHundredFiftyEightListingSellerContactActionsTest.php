@@ -21,22 +21,20 @@ class PhaseTwoHundredFiftyEightListingSellerContactActionsTest extends TestCase
         $this->seed(CatalogSeeder::class);
     }
 
-    public function test_authenticated_viewer_sees_phone_sms_and_chat_actions(): void
+    public function test_authenticated_viewer_sees_icon_phone_and_chat_actions_without_sms(): void
     {
         $seller = User::factory()->create(['mobile' => '09120000000']);
         $viewer = User::factory()->create(['mobile' => '09121111111']);
         $listing = $this->listing($seller, 'آگهی تست ارتباط با فروشنده');
-        $message = "دیجی استوکی ، بابت آگهی {$listing->title} نیاز به ارتباط با شما دارم.";
-
         $this->actingAs($viewer)
             ->get(route('listings.show', $listing))
             ->assertOk()
-            ->assertSee('تماس تلفنی')
-            ->assertSee('پیامک')
-            ->assertSee('چت با فروشنده')
-            ->assertSee('09120000000')
+            ->assertSee('aria-label="تماس تلفنی با فروشنده"', false)
+            ->assertSee('title="چت با فروشنده"', false)
             ->assertSee('tel:09120000000', false)
-            ->assertSee('sms:09120000000?body=' . rawurlencode($message), false)
+            ->assertSee('href="sms:09120000000?body=', false)
+            ->assertSee('aria-hidden="true" tabindex="-1" hidden', false)
+            ->assertDontSee('class="text-xs font-bold text-white/80">09120000000</span>', false)
             ->assertDontSee('به‌زودی')
             ->assertSee('action="'.route('chats.from-listing', $listing).'"', false);
 

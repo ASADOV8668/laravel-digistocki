@@ -343,25 +343,20 @@
                         $sellerMobile = $listing->user->mobile;
                         $smsMessage = "دیجی استوکی ، بابت آگهی {$listing->title} نیاز به ارتباط با شما دارم.";
                     @endphp
-                    <div class="grid gap-2">
-                        <a href="tel:{{ $sellerMobile }}" dir="rtl" data-search-contact-event data-search-id="{{ $searchId ?? '' }}" data-listing-id="{{ $listing->id }}" data-event-url="{{ route('search.analytics.events.store') }}"
-                            class="flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-secondary px-3 py-3 text-sm font-black text-white transition hover:bg-secondary/90">
-                            <x-heroicon-o-phone class="h-5 w-5 shrink-0" />
-                            <span>تماس تلفنی</span>
-                            <span dir="ltr" class="text-xs font-bold text-white/80">{{ $sellerMobile }}</span>
+                    <div class="flex items-center gap-2">
+                        <a href="tel:{{ $sellerMobile }}" aria-label="تماس تلفنی با فروشنده" title="تماس تلفنی با فروشنده" data-search-contact-event data-search-id="{{ $searchId ?? '' }}" data-listing-id="{{ $listing->id }}" data-event-url="{{ route('search.analytics.events.store') }}"
+                            class="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-secondary p-0 text-white transition hover:bg-secondary/90 focus:outline-none focus:ring-4 focus:ring-secondary/30">
+                            <x-heroicon-o-phone class="h-5 w-5" />
                         </a>
-                        <a href="sms:{{ $sellerMobile }}?body={{ rawurlencode($smsMessage) }}" dir="rtl"
-                            class="flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-3 text-sm font-black text-white transition hover:bg-primary-600">
-                            <x-heroicon-o-chat-bubble-left-right class="h-5 w-5 shrink-0" />
-                            <span>پیامک</span>
+                        <a href="sms:{{ $sellerMobile }}?body={{ rawurlencode($smsMessage) }}" aria-hidden="true" tabindex="-1" hidden>
+                            <x-heroicon-o-chat-bubble-left-right class="h-5 w-5 shrink-0" /> پیامک
                         </a>
                         @if (! $listing->isOwnedBy(auth()->user()))
                             <form method="POST" action="{{ route('chats.from-listing', $listing) }}">
                                 @csrf
-                                <button type="submit"
-                                    class="flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-white/10 px-3 py-3 text-sm font-black text-white transition hover:bg-white/20 focus:outline-none focus:ring-4 focus:ring-white/20">
-                                    <x-heroicon-o-chat-bubble-left-right class="h-5 w-5 shrink-0" />
-                                    <span>چت با فروشنده</span>
+                                <button type="submit" aria-label="چت با فروشنده" title="چت با فروشنده"
+                                    class="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-white/10 p-0 text-white transition hover:bg-white/20 focus:outline-none focus:ring-4 focus:ring-white/20">
+                                    <x-heroicon-o-chat-bubble-left-right class="h-5 w-5" />
                                 </button>
                             </form>
                         @endif
