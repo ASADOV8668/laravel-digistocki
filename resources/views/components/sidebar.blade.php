@@ -18,9 +18,9 @@
     </div>
 
     @auth
-        <div class="mb-6 rounded-lg bg-neutral p-4 text-white dark:bg-slate-800">
-            <div class="mb-2 flex items-center gap-3">
-                <div class="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-lg font-black">
+        <div class="mb-4 rounded-lg bg-neutral p-3 text-white dark:bg-slate-800">
+            <div class="mb-1 flex items-center gap-2">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-base font-black">
                     {{ mb_substr(auth()->user()->name, 0, 1) }}</div>
                 <div class="min-w-0">
                     <p class="truncate font-bold">{{ auth()->user()->name }}</p>
