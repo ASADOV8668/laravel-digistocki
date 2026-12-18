@@ -203,10 +203,10 @@
         <div class="rounded-lg bg-white p-5 shadow-sm border border-slate-200">
             <div x-data="shareLink(@js(url()->current()))" class="space-y-4">
                 <div class="flex items-center justify-end gap-2">
-                    <button type="button" @click="share()"
-                        class="inline-flex h-11 items-center gap-2 rounded-lg bg-slate-100 px-3 text-xs font-bold text-slate-700 transition hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20">
+                    <button type="button" @click="share()" aria-label="اشتراک‌گذاری آگهی" title="اشتراک‌گذاری آگهی"
+                        class="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-slate-100 p-0 text-slate-700 transition hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20">
                         <x-heroicon-o-share class="h-5 w-5" />
-                        <span x-text="copied ? 'لینک کپی شد' : 'اشتراک‌گذاری'">اشتراک‌گذاری</span>
+                        <span class="sr-only" aria-live="polite" x-text="copied ? 'لینک کپی شد' : ''"></span>
                     </button>
                     @auth
                         <form method="POST" action="{{ route('listings.favorite.toggle', $listing) }}">

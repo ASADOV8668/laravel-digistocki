@@ -14,5 +14,8 @@ class PhaseTwoHundredThirtyFiveListingShareButtonTest extends TestCase
         $this->assertStringContainsString('@click="share()"', $view);
         $this->assertStringContainsString('<x-heroicon-o-share', $view);
         $this->assertStringContainsString("'لینک کپی شد'", $view);
+        $this->assertStringContainsString('aria-label="اشتراک‌گذاری آگهی"', $view);
+        $this->assertStringContainsString('class="sr-only" aria-live="polite"', $view);
+        $this->assertStringNotContainsString('>اشتراک‌گذاری</span>', $view);
     }
 }
