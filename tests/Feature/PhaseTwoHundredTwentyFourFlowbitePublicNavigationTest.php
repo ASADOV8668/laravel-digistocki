@@ -27,5 +27,15 @@ class PhaseTwoHundredTwentyFourFlowbitePublicNavigationTest extends TestCase
         $this->assertStringContainsString('h-5 w-5 group-hover:text-primary', $bottomNav);
         $this->assertStringContainsString('min-height: 44px', $stylesheet);
         $this->assertStringContainsString(".public-bottom-navigation > div > a[aria-current='page']", $stylesheet);
+        $this->assertStringContainsString('#public-sidebar nav > a', $stylesheet);
+        $this->assertStringContainsString('#public-sidebar {', $stylesheet);
+        $this->assertStringContainsString('background: rgb(255 255 255 / 0.12)', $stylesheet);
+        $this->assertStringContainsString('html.dark #public-sidebar', $stylesheet);
+        $this->assertStringContainsString('background: rgb(2 6 23 / 0.28)', $stylesheet);
+        $this->assertStringContainsString('0 0 12px rgb(235 7 63 / 0.075)', $stylesheet);
+        $this->assertStringContainsString('0 0 14px rgb(255 127 158 / 0.16)', $stylesheet);
+        $this->assertStringContainsString("#public-sidebar nav > a[aria-current='page']", $stylesheet);
+        $this->assertStringContainsString("data-sidebar-active-tone=\"admin\"", $sidebar);
+        $this->assertStringContainsString("#public-sidebar nav > a[data-sidebar-active-tone='admin'][aria-current='page'] { color: #2563eb; }", $stylesheet);
     }
 }

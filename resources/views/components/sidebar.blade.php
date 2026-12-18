@@ -39,24 +39,29 @@
         @auth
             @if (auth()->user()->storefront?->isPubliclyEnabled())
                 <a href="{{ url('/dashboard') }}"
+                    @if (request()->routeIs('dashboard')) aria-current="page" @endif
                     class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-rectangle-stack
                         class="h-5 w-5" /> آگهی‌های من</a>
             @endif
             @if (auth()->user()->canImportListings())
                 <a href="{{ route('listings.import.create') }}"
+                    @if (request()->routeIs('listings.import.*')) aria-current="page" @endif
                     class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-arrow-down-tray
                         class="h-5 w-5" /> ایمپورت آگهی</a>
             @endif
             <a href="{{ route('reports.index') }}"
+                @if (request()->routeIs('reports.index')) aria-current="page" @endif
                 class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-flag
                     class="h-5 w-5" /> گزارش‌های من</a>
             @if (! auth()->user()->storefront?->isApproved())
                 <a href="{{ route('storefront.edit') }}"
+                    @if (request()->routeIs('storefront.edit')) aria-current="page" @endif
                     class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-building-storefront
                         class="h-5 w-5" /> درخواست پنل فروشگاهی</a>
             @endif
         @endauth
         <a href="{{ route('support.index') }}"
+            @if (request()->routeIs('support.*')) aria-current="page" @endif
             class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-chat-bubble-left-right
                 class="h-5 w-5" /> راهنما و پشتیبانی</a>
         @if (auth()->user()?->support_operator && !auth()->user()->isAdmin() && auth()->user()->can('workQueue', \App\Models\Support\Ticket::class))
@@ -70,9 +75,12 @@
             @if (auth()->user()->canAccessAdminArea('dashboard'))
                 <div class="my-3 border-t border-slate-100"></div>
                 <a href="{{ route('admin.dashboard') }}"
-                    class="flex items-center gap-3 rounded-lg bg-accent/10 px-3 py-3 text-sm font-bold text-accent focus:outline-none focus:ring-4 focus:ring-accent/20"><x-heroicon-o-shield-check
+                    @if (request()->routeIs('admin.dashboard')) aria-current="page" @endif
+                    data-sidebar-active-tone="admin"
+                    class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-bold text-neutral hover:bg-accent/10 focus:outline-none focus:ring-4 focus:ring-accent/20 dark:text-slate-100"><x-heroicon-o-shield-check
                         class="h-5 w-5" /> پنل مدیریت</a>
                 <a href="{{ route('admin.listings.index') }}"
+                    @if (request()->routeIs('admin.listings.*')) aria-current="page" @endif
                     class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-accent/10 hover:text-accent focus:outline-none focus:ring-4 focus:ring-accent/20"><x-heroicon-o-rectangle-stack
                         class="h-5 w-5" /> مدیریت آگهی‌ها</a>
             @endif
