@@ -109,7 +109,8 @@
     .listing-filters-toggle,
     .storefront-filters-toggle { left: max(1rem, calc(50% - min(50vw, 14rem) + 1rem)); }
     #public-sidebar {
-        right: max(0px, calc(50% - min(50vw, 14rem)));
+        --public-sidebar-edge-offset: max(0px, calc(50vw - 14rem));
+        right: var(--public-sidebar-edge-offset);
         height: 100dvh;
         max-height: 100dvh;
         border: 1px solid rgb(255 255 255 / 0.62);
@@ -123,6 +124,9 @@
         -webkit-overflow-scrolling: touch;
         touch-action: pan-y;
         padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    }
+    #public-sidebar.translate-x-full {
+        transform: translateX(calc(100% + var(--public-sidebar-edge-offset)));
     }
     #public-sidebar nav > a,
     #public-sidebar nav > button,

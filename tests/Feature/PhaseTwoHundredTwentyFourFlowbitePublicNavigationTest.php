@@ -29,6 +29,9 @@ class PhaseTwoHundredTwentyFourFlowbitePublicNavigationTest extends TestCase
         $this->assertStringContainsString(".public-bottom-navigation > div > a[aria-current='page']", $stylesheet);
         $this->assertStringContainsString('#public-sidebar nav > a', $stylesheet);
         $this->assertStringContainsString('#public-sidebar {', $stylesheet);
+        $this->assertStringContainsString('--public-sidebar-edge-offset: max(0px, calc(50vw - 14rem))', $stylesheet);
+        $this->assertStringContainsString('#public-sidebar.translate-x-full', $stylesheet);
+        $this->assertStringContainsString('transform: translateX(calc(100% + var(--public-sidebar-edge-offset)))', $stylesheet);
         $this->assertStringContainsString('background: rgb(255 255 255 / 0.12)', $stylesheet);
         $this->assertStringContainsString('html.dark #public-sidebar', $stylesheet);
         $this->assertStringContainsString('background: rgb(2 6 23 / 0.28)', $stylesheet);
