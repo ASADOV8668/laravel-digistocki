@@ -22,7 +22,9 @@ class PhaseTwoHundredEighteenFlowbiteAlertsAccordionTest extends TestCase
         $this->assertStringContainsString('data-accordion-target="#listing-report-panel"', $listing);
         $this->assertStringContainsString('aria-label="گزارش مشکل در این آگهی"', $listing);
         $this->assertStringContainsString('<x-heroicon-o-flag', $listing);
-        $this->assertStringContainsString('absolute right-0 top-full', $listing);
+        $this->assertStringContainsString('relative flex items-center justify-end gap-2', $listing);
+        $this->assertStringContainsString('absolute left-0 right-auto top-full', $listing);
+        $this->assertStringContainsString('w-[min(22rem,100%)] max-w-full', $listing);
         $this->assertStringNotContainsString('> گزارش مشکل در این آگهی</span>', $listing);
         $this->assertStringContainsString("show-notification', { title: 'ورود لازم است'", $listing);
         $this->assertStringContainsString('برای ثبت گزارش آگهی ابتدا وارد سیستم شوید.', $listing);

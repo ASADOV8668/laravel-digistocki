@@ -202,14 +202,14 @@
 
         <div class="rounded-lg bg-white p-5 shadow-sm border border-slate-200">
             <div x-data="shareLink(@js(url()->current()))" class="space-y-4">
-                <div class="flex items-center justify-end gap-2">
+                <div class="relative flex items-center justify-end gap-2">
                     <button type="button" @click="share()" aria-label="اشتراک‌گذاری آگهی" title="اشتراک‌گذاری آگهی"
                         class="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-slate-100 p-0 text-slate-700 transition hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20">
                         <x-heroicon-o-share class="h-5 w-5" />
                         <span class="sr-only" aria-live="polite" x-text="copied ? 'لینک کپی شد' : ''"></span>
                     </button>
                     @if (!auth()->check() || ! $listing->isOwnedBy(auth()->user()))
-                        <div id="listing-report-accordion" data-accordion="collapse" class="relative">
+                        <div id="listing-report-accordion" data-accordion="collapse" class="static">
                             <h2 id="listing-report-heading">
                                 <button type="button" data-accordion-target="#listing-report-panel" aria-expanded="false"
                                     aria-controls="listing-report-panel" aria-label="گزارش مشکل در این آگهی"
@@ -219,7 +219,7 @@
                                 </button>
                             </h2>
                             <div id="listing-report-panel"
-                                class="absolute right-0 top-full z-40 mt-2 hidden w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white text-right text-neutral shadow-xl dark:border-slate-700 dark:bg-slate-900"
+                                class="absolute left-0 right-auto top-full z-40 mt-2 hidden w-[min(22rem,100%)] max-w-full rounded-lg border border-slate-200 bg-white text-right text-neutral shadow-xl dark:border-slate-700 dark:bg-slate-900"
                                 aria-labelledby="listing-report-heading">
                                 @auth
                                     <form method="POST" action="{{ route('listings.report', $listing) }}"
