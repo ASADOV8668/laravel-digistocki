@@ -46,5 +46,24 @@
             </summary>
             <div class="border-t border-slate-100 p-5">@include('profile.partials.update-password-form')</div>
         </details>
+        <details class="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <span class="min-w-0">
+                    <span class="flex items-center gap-2 font-black text-neutral"><x-heroicon-o-chat-bubble-left-right class="h-5 w-5 shrink-0 text-primary" />راهنما و پشتیبانی</span>
+                    <span class="mt-1 block text-xs text-slate-500">ثبت و پیگیری درخواست‌های پشتیبانی.</span>
+                </span>
+                <x-heroicon-o-chevron-down class="h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" />
+            </summary>
+            <nav aria-label="راهنما و پشتیبانی" class="space-y-2 border-t border-slate-100 p-3">
+                <a href="{{ route('support.tickets.create') }}" class="flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-3 text-sm font-semibold text-neutral transition hover:bg-primary/10 hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <x-heroicon-o-pencil-square class="h-5 w-5 shrink-0 text-primary" />
+                    <span>ثبت تیکت پشتیبانی</span>
+                </a>
+                <a href="{{ route('support.tickets.index') }}" class="flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-3 text-sm font-semibold text-neutral transition hover:bg-primary/10 hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <x-heroicon-o-clipboard-document-list class="h-5 w-5 shrink-0 text-primary" />
+                    <span>درخواست‌های پشتیبانی من</span>
+                </a>
+            </nav>
+        </details>
     </section>
 </x-app-layout>

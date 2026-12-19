@@ -24,8 +24,14 @@ class ProfileTest extends TestCase
             ->assertSee('فروشگاه من')
             ->assertSee('اطلاعات شخصی')
             ->assertSee('امنیت حساب')
+            ->assertSee('راهنما و پشتیبانی')
+            ->assertSee('ثبت تیکت پشتیبانی')
+            ->assertSee('درخواست‌های پشتیبانی من')
+            ->assertSee(route('support.tickets.create'), false)
+            ->assertSee(route('support.tickets.index'), false)
+            ->assertDontSee('href="'.route('support.index').'"', false)
             ->assertDontSee('حذف حساب کاربری');
-        $this->assertSame(2, substr_count($response->getContent(), '<details class="group'));
+        $this->assertSame(3, substr_count($response->getContent(), '<details class="group'));
     }
 
     public function test_profile_information_can_be_updated(): void
