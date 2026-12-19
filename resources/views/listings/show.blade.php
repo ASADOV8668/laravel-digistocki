@@ -208,6 +208,49 @@
                         <x-heroicon-o-share class="h-5 w-5" />
                         <span class="sr-only" aria-live="polite" x-text="copied ? 'لینک کپی شد' : ''"></span>
                     </button>
+                    @if (!auth()->check() || ! $listing->isOwnedBy(auth()->user()))
+                        <div id="listing-report-accordion" data-accordion="collapse" class="relative">
+                            <h2 id="listing-report-heading">
+                                <button type="button" data-accordion-target="#listing-report-panel" aria-expanded="false"
+                                    aria-controls="listing-report-panel" aria-label="گزارش مشکل در این آگهی"
+                                    title="گزارش مشکل در این آگهی"
+                                    class="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-error/10 p-0 text-error transition hover:bg-error/15 focus:outline-none focus:ring-4 focus:ring-error/20">
+                                    <x-heroicon-o-flag class="h-5 w-5" />
+                                </button>
+                            </h2>
+                            <div id="listing-report-panel"
+                                class="absolute right-0 top-full z-40 mt-2 hidden w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-slate-200 bg-white text-right text-neutral shadow-xl dark:border-slate-700 dark:bg-slate-900"
+                                aria-labelledby="listing-report-heading">
+                                @auth
+                                    <form method="POST" action="{{ route('listings.report', $listing) }}"
+                                        class="space-y-3 p-4">@csrf
+                                        <label for="listing-report-reason" class="sr-only">دلیل گزارش</label><select
+                                            id="listing-report-reason" name="reason" required class="public-select">
+                                            <option value="">دلیل گزارش را انتخاب کنید</option>
+                                            <option value="اطلاعات نادرست">اطلاعات نادرست</option>
+                                            <option value="آگهی تکراری">آگهی تکراری</option>
+                                            <option value="محتوای نامناسب">محتوای نامناسب</option>
+                                            <option value="فروشنده مشکوک">فروشنده مشکوک</option>
+                                        </select>
+                                        <label for="listing-report-description" class="sr-only">توضیح تکمیلی گزارش</label>
+                                        <textarea id="listing-report-description" name="description" rows="3"
+                                            placeholder="توضیح تکمیلی (اختیاری)"
+                                            class="block w-full rounded-lg border border-slate-200 bg-slate-50 text-sm text-neutral shadow-sm transition focus:border-primary focus:ring-2 focus:ring-primary/30 dark:border-slate-700 dark:bg-slate-800"></textarea>
+                                        <button class="w-full rounded-lg bg-error px-4 py-3 text-sm font-bold text-white">ثبت گزارش</button>
+                                    </form>
+                                @else
+                                    <div class="p-4">
+                                        <p class="text-sm leading-7 text-slate-500">برای ثبت گزارش این آگهی ابتدا وارد سیستم شوید.</p>
+                                        <button type="button"
+                                            @click="$dispatch('show-notification', { title: 'ورود لازم است', message: 'برای ثبت گزارش آگهی ابتدا وارد سیستم شوید.', tone: 'error' })"
+                                            class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-error px-4 py-3 text-sm font-bold text-white transition hover:bg-error/90">
+                                            <x-heroicon-o-lock-closed class="h-5 w-5" /> ورود برای ثبت گزارش
+                                        </button>
+                                    </div>
+                                @endauth
+                            </div>
+                        </div>
+                    @endif
                     @auth
                         <form method="POST" action="{{ route('listings.favorite.toggle', $listing) }}">
                             @csrf
@@ -403,50 +446,6 @@
                 @endif
             </div>
         </div>
-
-        @if (!auth()->check() || ! $listing->isOwnedBy(auth()->user()))
-            <div id="listing-report-accordion" data-accordion="collapse"
-                class="rounded-lg border border-slate-200 bg-white shadow-sm">
-                <h2 id="listing-report-heading">
-                    <button type="button" data-accordion-target="#listing-report-panel" aria-expanded="false"
-                        aria-controls="listing-report-panel"
-                        class="flex w-full items-center justify-between gap-3 p-5 text-right text-sm font-black text-neutral hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-primary/10">
-                        <span class="flex items-center gap-2"><x-heroicon-o-flag class="h-5 w-5 text-error" /> گزارش
-                            مشکل در این آگهی</span>
-                        <x-heroicon-o-chevron-down class="h-5 w-5 shrink-0 text-slate-400" />
-                    </button>
-                </h2>
-                <div id="listing-report-panel" class="hidden" aria-labelledby="listing-report-heading">
-                    @auth
-                        <form method="POST" action="{{ route('listings.report', $listing) }}"
-                            class="space-y-3 border-t border-slate-100 p-5">@csrf
-                            <label for="listing-report-reason" class="sr-only">دلیل گزارش</label><select
-                                id="listing-report-reason" name="reason" required class="public-select">
-                                <option value="">دلیل گزارش را انتخاب کنید</option>
-                                <option value="اطلاعات نادرست">اطلاعات نادرست</option>
-                                <option value="آگهی تکراری">آگهی تکراری</option>
-                                <option value="محتوای نامناسب">محتوای نامناسب</option>
-                                <option value="فروشنده مشکوک">فروشنده مشکوک</option>
-                            </select>
-                            <label for="listing-report-description" class="sr-only">توضیح تکمیلی گزارش</label>
-                            <textarea id="listing-report-description" name="description" rows="3" placeholder="توضیح تکمیلی (اختیاری)"
-                                class="block w-full rounded-lg border border-slate-200 bg-slate-50 text-sm text-neutral shadow-sm transition focus:border-primary focus:ring-2 focus:ring-primary/30"></textarea>
-                            <button class="w-full rounded-lg bg-error px-4 py-3 text-sm font-bold text-white">ثبت
-                                گزارش</button>
-                        </form>
-                    @else
-                        <div class="border-t border-slate-100 p-5">
-                            <p class="text-sm leading-7 text-slate-500">برای ثبت گزارش این آگهی ابتدا وارد سیستم شوید.</p>
-                            <button type="button"
-                                @click="$dispatch('show-notification', { title: 'ورود لازم است', message: 'برای ثبت گزارش آگهی ابتدا وارد سیستم شوید.', tone: 'error' })"
-                                class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-error px-4 py-3 text-sm font-bold text-white transition hover:bg-error/90">
-                                <x-heroicon-o-lock-closed class="h-5 w-5" /> ورود برای ثبت گزارش
-                            </button>
-                        </div>
-                    @endauth
-                </div>
-            </div>
-        @endif
 
         @if ($relatedListings->isNotEmpty())
             @php

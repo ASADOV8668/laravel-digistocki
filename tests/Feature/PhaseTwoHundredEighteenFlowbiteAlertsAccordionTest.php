@@ -20,6 +20,10 @@ class PhaseTwoHundredEighteenFlowbiteAlertsAccordionTest extends TestCase
         $this->assertStringContainsString('aria-live="polite"', $alert);
         $this->assertStringContainsString('data-accordion="collapse"', $listing);
         $this->assertStringContainsString('data-accordion-target="#listing-report-panel"', $listing);
+        $this->assertStringContainsString('aria-label="گزارش مشکل در این آگهی"', $listing);
+        $this->assertStringContainsString('<x-heroicon-o-flag', $listing);
+        $this->assertStringContainsString('absolute right-0 top-full', $listing);
+        $this->assertStringNotContainsString('> گزارش مشکل در این آگهی</span>', $listing);
         $this->assertStringContainsString("show-notification', { title: 'ورود لازم است'", $listing);
         $this->assertStringContainsString('برای ثبت گزارش آگهی ابتدا وارد سیستم شوید.', $listing);
         $this->assertStringContainsString('route(\'listings.show\', $report->listing)', $reports);
