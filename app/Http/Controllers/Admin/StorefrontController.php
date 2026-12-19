@@ -189,6 +189,9 @@ class StorefrontController extends Controller
         if (! $sellerStore->user_id) {
             return $this->deleteFailureResponse($request, 'فروشگاه بدون حساب مالک قابل تأیید نیست.');
         }
+        if (! $sellerStore->slug) {
+            return $this->deleteFailureResponse($request, 'ابتدا شناسه اینترنتی آزاد را در ویرایش فروشگاه ثبت کنید.');
+        }
         $sellerStore->update([
             'approval_status' => 'approved',
             'is_enabled' => true,
@@ -217,6 +220,9 @@ class StorefrontController extends Controller
         $sellerStore->update([
             'approval_status' => 'rejected',
             'is_enabled' => false,
+            'requested_slug' => $sellerStore->slug ?? $sellerStore->requested_slug,
+            'slug' => null,
+            'legacy_slug' => null,
             'rejection_reason' => $validated['rejection_reason'],
         ]);
 
@@ -283,7 +289,8 @@ class StorefrontController extends Controller
             'first_name' => $validated['first_name'] ?? $store?->first_name ?? $user->personalNameParts()['first_name'],
             'last_name' => $validated['last_name'] ?? $store?->last_name ?? $user->personalNameParts()['last_name'],
             'national_id' => $validated['national_id'] ?? $store?->national_id ?? $user->national_id,
-            'slug' => $validated['slug'],
+            'slug' => $validated['approval_status'] === 'rejected' ? null : $validated['slug'],
+            'requested_slug' => $validated['approval_status'] === 'rejected' ? $validated['slug'] : null,
             'is_enabled' => (bool) ($validated['store_enabled'] ?? false),
             'is_admin_disabled' => (bool) ($validated['admin_disabled'] ?? false),
             'approval_status' => $validated['approval_status'],

@@ -112,7 +112,7 @@
                         class="text-error">*</span></label>
                 <div class="flex items-center gap-2" dir="ltr"><span
                         class="shrink-0 rounded-lg bg-slate-100 px-3 py-3 text-xs text-slate-500">/store/</span><input
-                        id="store-slug" name="slug" value="{{ old('slug', $store?->slug) }}"
+                        id="store-slug" name="slug" value="{{ old('slug', $store?->slug ?? $store?->requested_slug) }}"
                         @disabled($store && ! $store->isRejected()) dir="ltr" required
                         class="public-input min-w-0 flex-1 disabled:bg-slate-100 disabled:text-slate-500"
                         placeholder="mobile_rezaei.shop"></div>

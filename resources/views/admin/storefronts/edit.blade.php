@@ -105,7 +105,7 @@
                         فروشگاه</label>
                     <div class="flex items-center gap-2" dir="ltr"><span
                             class="rounded-xl bg-slate-100 px-3 py-3 text-xs text-slate-500">/store/</span><input
-                            id="admin-store-slug" name="slug" value="{{ old('slug', $store?->slug) }}"
+                            id="admin-store-slug" name="slug" value="{{ old('slug', $store?->slug ?? $store?->requested_slug) }}"
                             dir="ltr" required
                             class="min-w-0 flex-1 rounded-xl border-slate-200 text-sm focus:border-primary focus:ring-primary"
                             placeholder="mobile_shop.ir"></div>

@@ -83,7 +83,7 @@
                                     <x-heroicon-o-user-circle class="h-4 w-4" />{{ $store->user?->name ?? 'حساب مالک حذف شده' }}
                                 </a>
                                 <p class="mt-1 truncate text-xs text-slate-400" dir="ltr">
-                                    /store/{{ $store->slug }} · {{ $store->user?->mobile }}</p>
+                                    /store/{{ $store->slug ?? $store->requested_slug }} · {{ $store->user?->mobile }}</p>
                                 <p class="mt-1 text-xs text-slate-500">
                                     {{ collect([$store->province?->name, $store->city?->name])->filter()->implode('، ') ?:'موقعیت ثبت نشده' }}
                                 </p>

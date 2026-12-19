@@ -44,7 +44,7 @@
                     @endif
                     <div class="min-w-0">
                         <h3 class="text-lg font-black text-slate-900">{{ $store->name }}</h3>
-                        <p class="mt-1 text-sm text-slate-400" dir="ltr">/store/{{ $store->slug }}</p>
+                        <p class="mt-1 text-sm text-slate-400" dir="ltr">/store/{{ $store->slug ?? $store->requested_slug }}</p>
                         <span class="mt-3 inline-flex rounded-full px-3 py-1.5 text-xs font-black {{ $status[1] }}">{{ $status[0] }}</span>
                     </div>
                 </div>

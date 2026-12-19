@@ -223,11 +223,11 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::put('/users/roles/{department}', [\App\Http\Controllers\Admin\AdminRoleController::class, 'update'])->name('admin.roles.update');
     Route::get('/storefronts', [AdminStorefrontController::class, 'index'])->name('admin.storefronts.index');
     Route::get('/storefronts/create', [AdminStorefrontController::class, 'create'])->name('admin.storefronts.create');
-    Route::get('/storefronts/{sellerStore}', [AdminStorefrontController::class, 'show'])->name('admin.storefronts.show');
-    Route::delete('/storefronts/{sellerStore}', [AdminStorefrontController::class, 'destroy'])->name('admin.storefronts.destroy');
-    Route::patch('/storefronts/{sellerStore}/toggle', [AdminStorefrontController::class, 'toggle'])->name('admin.storefronts.toggle');
-    Route::patch('/storefronts/{sellerStore}/approve', [AdminStorefrontController::class, 'approve'])->name('admin.storefronts.approve');
-    Route::patch('/storefronts/{sellerStore}/reject', [AdminStorefrontController::class, 'reject'])->name('admin.storefronts.reject');
+    Route::get('/storefronts/{sellerStore:id}', [AdminStorefrontController::class, 'show'])->name('admin.storefronts.show');
+    Route::delete('/storefronts/{sellerStore:id}', [AdminStorefrontController::class, 'destroy'])->name('admin.storefronts.destroy');
+    Route::patch('/storefronts/{sellerStore:id}/toggle', [AdminStorefrontController::class, 'toggle'])->name('admin.storefronts.toggle');
+    Route::patch('/storefronts/{sellerStore:id}/approve', [AdminStorefrontController::class, 'approve'])->name('admin.storefronts.approve');
+    Route::patch('/storefronts/{sellerStore:id}/reject', [AdminStorefrontController::class, 'reject'])->name('admin.storefronts.reject');
     Route::get('/users/{user}/storefront', [AdminStorefrontController::class, 'edit'])->name('admin.storefronts.edit');
     Route::put('/users/{user}/storefront', [AdminStorefrontController::class, 'update'])->name('admin.storefronts.update');
     Route::get('/users/create', [AdminUserController::class, 'create'])->name('admin.users.create');

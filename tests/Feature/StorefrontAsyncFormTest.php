@@ -24,19 +24,30 @@ class StorefrontAsyncFormTest extends TestCase
         $city = City::create(['name' => 'شهر آزمایش', 'province_id' => $province->id, 'county_id' => $county->id]);
         $store = SellerStore::create([
             'user_id' => $user->id, 'slug' => 'old-store', 'name' => 'فروشگاه آزمایشی',
-            'approval_status' => 'rejected', 'logo_path' => 'stores/logo.jpg',
+            'approval_status' => 'pending', 'logo_path' => 'stores/logo.jpg',
             'business_license_path' => 'business-licenses/license.jpg',
         ]);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->patch(route('admin.storefronts.reject', $store), ['rejection_reason' => 'نیاز به اصلاح'])
+            ->assertRedirect();
+        $this->assertNull($store->refresh()->slug);
+        $this->assertSame('old-store', $store->requested_slug);
+        SellerStore::create(['user_id' => User::factory()->create()->id, 'slug' => 'old-store', 'name' => 'فروشگاه دیگر']);
+        $this->actingAs($admin)->get(route('admin.storefronts.show', $store))->assertOk();
         $this->actingAs($user)->get(route('storefront.edit'))->assertOk()
-            ->assertDontSee('name="slug" value="old-store" disabled', false);
+            ->assertSee('name="slug" value="old-store"', false);
 
-        $this->actingAs($user)->put(route('storefront.update'), [
+        $submission = [
             'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'first_name' => 'کاربر', 'last_name' => 'آزمایش', 'national_id' => '0067123457',
             'name' => 'فروشگاه آزمایشی', 'slug' => 'new_store', 'business_license_number' => 'LIC-TEST',
             'business_license_expires_at' => \App\Support\PersianDate::format(now()->addYear()),
             'province_id' => $province->id, 'city_id' => $city->id, 'address' => 'نشانی آزمایشی',
-        ])->assertSessionHasNoErrors();
+        ];
+        $this->actingAs($user)->put(route('storefront.update'), [...$submission, 'slug' => 'old-store'])
+            ->assertSessionHasErrors('slug');
+        $this->assertNull($store->refresh()->slug);
+        $this->actingAs($user)->put(route('storefront.update'), $submission)->assertSessionHasNoErrors();
         $this->assertSame('new_store', $store->refresh()->slug);
         $this->assertSame('pending', $store->approval_status);
     }

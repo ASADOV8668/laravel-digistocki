@@ -68,7 +68,10 @@ class UpdateStorefrontRequest extends FormRequest
             'last_name' => ['nullable', 'string', 'max:100'],
             'national_id' => ['nullable', 'string', 'regex:/^\d{10}$/'],
             'name' => ['required', 'string', 'max:120'],
-            'slug' => ['required', 'string', 'min:3', 'max:80', 'regex:/^[a-z0-9]+(?:[_.][a-z0-9]+)*\z/', Rule::unique('seller_stores', 'slug')->ignore($store?->id)],
+            'slug' => [
+                'required', 'string', 'min:3', 'max:80', 'regex:/^[a-z0-9]+(?:[_.][a-z0-9]+)*\z/',
+                ...($this->input('approval_status') === 'rejected' ? [] : [Rule::unique('seller_stores', 'slug')->ignore($store?->id)]),
+            ],
             'business_license_number' => ['nullable', 'string', 'max:80'],
             'business_license_expires_at' => ['nullable', 'string', 'max:10'],
             'business_license_expires_at_year' => ['nullable', 'integer', 'between:'.$currentYear.','.($currentYear + 10)],
