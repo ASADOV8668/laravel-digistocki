@@ -21,7 +21,7 @@ class ProfileTest extends TestCase
             ->get('/profile');
 
         $response->assertOk()
-            ->assertSee('فروشگاه من')
+            ->assertSee('ثبت فروشگاه')
             ->assertSee('اطلاعات شخصی')
             ->assertSee('امنیت حساب')
             ->assertSee('راهنما و پشتیبانی')
@@ -30,8 +30,24 @@ class ProfileTest extends TestCase
             ->assertSee(route('support.tickets.create'), false)
             ->assertSee(route('support.tickets.index'), false)
             ->assertDontSee('href="'.route('support.index').'"', false)
+            ->assertDontSee('name="mobile"', false)
             ->assertDontSee('حذف حساب کاربری');
         $this->assertSame(5, substr_count($response->getContent(), 'profile-glass-surface'));
+    }
+
+    public function test_profile_shows_my_store_for_users_with_a_storefront(): void
+    {
+        $user = User::factory()->create();
+        SellerStore::create([
+            'user_id' => $user->id,
+            'slug' => 'profile-store',
+            'name' => 'فروشگاه پروفایل',
+        ]);
+
+        $this->actingAs($user)->get('/profile')
+            ->assertOk()
+            ->assertSee('فروشگاه من')
+            ->assertDontSee('ثبت فروشگاه');
     }
 
     public function test_profile_information_can_be_updated(): void
@@ -54,6 +70,20 @@ class ProfileTest extends TestCase
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
+    }
+
+    public function test_profile_update_does_not_allow_changing_mobile_number(): void
+    {
+        $user = User::factory()->create(['mobile' => '09121112233']);
+
+        $this->actingAs($user)->patch('/profile', [
+            'name' => 'Test User',
+            'last_name' => 'Updated',
+            'email' => null,
+            'mobile' => '09129998877',
+        ])->assertSessionHasNoErrors()->assertRedirect('/profile');
+
+        $this->assertSame('09121112233', $user->fresh()->mobile);
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void

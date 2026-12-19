@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Models\User;
-use App\Support\MobileNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,14 +26,6 @@ class ProfileUpdateRequest extends FormRequest
                 'lowercase',
                 'email',
                 'max:255',
-                'required_without:mobile',
-                Rule::unique(User::class)->ignore($this->user()->id),
-            ],
-            'mobile' => [
-                'nullable',
-                'string',
-                'regex:/^09\d{9}$/',
-                'required_without:email',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
         ];
@@ -42,7 +33,6 @@ class ProfileUpdateRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['mobile' => MobileNumber::normalize($this->input('mobile'))]);
         foreach (['name', 'first_name', 'last_name'] as $field) {
             if ($this->input($field) !== null && ! is_string($this->input($field))) {
                 return;

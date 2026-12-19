@@ -13,7 +13,7 @@
             <a href="{{ route('storefront.edit') }}"
                 class="profile-glass-action flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                 <x-heroicon-o-building-storefront class="h-5 w-5" />
-                <span>فروشگاه من</span>
+                <span>{{ $user->storefront ? 'فروشگاه من' : 'ثبت فروشگاه' }}</span>
             </a>
         </div>
     </x-slot>
@@ -30,7 +30,7 @@
             <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <span class="min-w-0">
                     <span class="flex items-center gap-2 font-black text-neutral"><x-heroicon-o-identification class="h-5 w-5 shrink-0 text-primary" />اطلاعات شخصی</span>
-                    <span class="profile-glass-muted mt-1 block text-xs">نام، شماره موبایل و ایمیل خود را مدیریت کنید.</span>
+                    <span class="profile-glass-muted mt-1 block text-xs">نام و ایمیل خود را مدیریت کنید.</span>
                 </span>
                 <x-heroicon-o-chevron-down class="h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" />
             </summary>
