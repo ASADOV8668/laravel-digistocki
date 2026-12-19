@@ -325,7 +325,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         $storefrontResponse->assertOk()
             ->assertSee('grid min-w-0 grid-cols-1 gap-2 min-[400px]:grid-cols-2', false)
             ->assertSee('mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2', false)
-            ->assertSee('border-t border-slate-100 pt-5 pb-3 sm:pb-0', false)
+            ->assertSee('border-t border-slate-100 pt-5', false)
             ->assertSee('w-full min-w-0 max-w-full space-y-5', false)
             ->assertSee('value="09120008888"', false)
             ->assertSee('readonly aria-readonly="true"', false)
@@ -336,6 +336,29 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
             ->assertSee('id="store-name"', false)
             ->assertDontSee('value="989120008888"', false);
         $this->assertMatchesRegularExpression('/<input id="store-name" name="name"\s+value=""/', $storefrontResponse->getContent());
+
+        $storefrontDocument = new \DOMDocument;
+        @$storefrontDocument->loadHTML($storefrontResponse->getContent());
+        $storefrontXPath = new \DOMXPath($storefrontDocument);
+        $storefrontForm = $storefrontXPath->query('//form[contains(@action, "/my-store")]')->item(0);
+        $socialSection = $storefrontXPath->query('.//div[contains(concat(" ", normalize-space(@class), " "), " border-t ")]', $storefrontForm)->item(0);
+        $saveButton = $storefrontXPath->query('.//button[contains(concat(" ", normalize-space(@class), " "), " mobile-button ")]', $storefrontForm)->item(0);
+
+        $this->assertNotNull($storefrontForm);
+        $this->assertNotNull($socialSection);
+        $this->assertNotNull($saveButton);
+        $this->assertSame($storefrontForm->getNodePath(), $socialSection->parentNode?->getNodePath());
+        $this->assertSame($storefrontForm->getNodePath(), $saveButton->parentNode?->getNodePath());
+
+        $storefrontDocument = new \DOMDocument;
+        @$storefrontDocument->loadHTML($storefrontResponse->getContent());
+        $storefrontXPath = new \DOMXPath($storefrontDocument);
+        $storefrontForm = $storefrontXPath->query('//form[contains(@action, "/my-store")]')->item(0);
+        $socialSection = $storefrontXPath->query('.//div[contains(concat(" ", normalize-space(@class), " "), " border-t ")]', $storefrontForm)->item(0);
+        $saveButton = $storefrontXPath->query('.//button[contains(concat(" ", normalize-space(@class), " "), " mobile-button ")]', $storefrontForm)->item(0);
+
+        $this->assertSame($storefrontForm, $socialSection?->parentNode);
+        $this->assertSame($storefrontForm, $saveButton?->parentNode);
 
         $this->actingAs($admin)->get(route('admin.storefronts.edit', $owner))
             ->assertOk()
