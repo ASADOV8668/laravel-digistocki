@@ -62,10 +62,14 @@
                 </div>
                 <p class="mt-2 text-xs leading-6 text-slate-600">نام و نام خانوادگی، کد ملی و شماره تماس درخواست‌کننده باید با مدارک جواز کسب مطابقت داشته باشند.</p>
             </div>
-            <form method="POST" action="{{ route('storefront.update') }}" enctype="multipart/form-data"
+            <form method="POST" action="{{ route('storefront.update') }}" enctype="multipart/form-data" data-storefront-async
                 x-data="{ removeLogo: false, removeBusinessLicense: false, removeExteriorImage: false }"
                 class="w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5 {{ ! $store ? 'store-registration-form space-y-2' : 'store-registration-form space-y-5' }}">
             @csrf @method('PUT')
+                <div data-storefront-errors hidden tabindex="-1" role="alert" class="rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error">
+                    <p class="font-bold">لطفاً موارد زیر را بررسی کنید.</p>
+                    <ul data-storefront-error-list class="mt-1 list-inside list-disc space-y-1"></ul>
+                </div>
             <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="min-w-0"><label for="store-first-name" class="mb-2 block text-sm font-bold text-neutral">نام <span
                             class="text-error">*</span></label><input id="store-first-name" name="first_name"

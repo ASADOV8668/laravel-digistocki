@@ -514,7 +514,7 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function update(UpdateStorefrontRequest $request, ImageService $imageService): RedirectResponse
+    public function update(UpdateStorefrontRequest $request, ImageService $imageService): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         $store = $user->storefront;
@@ -618,6 +618,12 @@ class StorefrontController extends Controller
             );
         }
 
-        return back()->with('status', $store->isApproved() ? 'اطلاعات فروشگاه شما ذخیره شد.' : 'درخواست فروشگاه شما ثبت شد و پس از بررسی مدیریت اعلام نتیجه خواهد شد.');
+        $status = $store->isApproved() ? 'اطلاعات فروشگاه شما ذخیره شد.' : 'درخواست فروشگاه شما ثبت شد و پس از بررسی مدیریت اعلام نتیجه خواهد شد.';
+        if ($request->expectsJson()) {
+            $request->session()->flash('status', $status);
+            return response()->json(['redirect' => route('storefront.edit')]);
+        }
+
+        return back()->with('status', $status);
     }
 }

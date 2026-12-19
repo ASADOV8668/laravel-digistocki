@@ -1,0 +1,62 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\SellerStore;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Sadegh19b\LaravelIranCities\Models\City;
+use Sadegh19b\LaravelIranCities\Models\County;
+use Sadegh19b\LaravelIranCities\Models\Province;
+use Tests\TestCase;
+
+class StorefrontAsyncFormTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_invalid_submission_returns_field_errors_without_redirect_or_saving_files(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+        $this->actingAs($user)->get(route('storefront.edit'))->assertOk()
+            ->assertSee('data-storefront-async', false);
+
+        $this->actingAs($user)->post(route('storefront.update'), [
+            '_method' => 'PUT',
+            'national_id' => '123',
+            'instagram_url' => 'نام فارسی',
+            'logo' => UploadedFile::fake()->create('logo.jpg', 10, 'image/jpeg'),
+        ], ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['national_id', 'instagram_url']);
+        $this->assertDatabaseCount('seller_stores', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_valid_async_submission_returns_a_local_redirect_and_flashes_status(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create(['mobile' => '09120003333']);
+        $province = Province::create(['name' => 'استان آزمایش', 'tel_prefix' => '98']);
+        $county = County::create(['name' => 'شهرستان آزمایش', 'province_id' => $province->id]);
+        $city = City::create(['name' => 'شهر آزمایش', 'province_id' => $province->id, 'county_id' => $county->id]);
+        $this->actingAs($user)->post(route('storefront.update'), [
+            '_method' => 'PUT',
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
+            'first_name' => 'کاربر', 'last_name' => 'آزمایش', 'national_id' => '0067123457',
+            'name' => 'فروشگاه آزمایشی', 'slug' => 'async_store',
+            'business_license_number' => 'LIC-TEST',
+            'business_license_expires_at' => \App\Support\PersianDate::format(now()->addYear()),
+            'province_id' => $province->id, 'city_id' => $city->id, 'address' => 'نشانی آزمایشی',
+            'logo' => UploadedFile::fake()->create('logo.jpg', 10, 'image/jpeg'),
+            'business_license' => UploadedFile::fake()->create('license.jpg', 10, 'image/jpeg'),
+        ], ['Accept' => 'application/json'])
+            ->assertOk()->assertJson(['redirect' => route('storefront.edit')])
+            ->assertSessionHas('status');
+        $store = SellerStore::query()->where('user_id', $user->id)->firstOrFail();
+        Storage::disk('public')->assertExists($store->logo_path);
+        Storage::disk('public')->assertExists($store->business_license_path);
+    }
+}
