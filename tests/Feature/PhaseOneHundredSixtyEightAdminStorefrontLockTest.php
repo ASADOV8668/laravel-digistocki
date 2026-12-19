@@ -29,6 +29,7 @@ class PhaseOneHundredSixtyEightAdminStorefrontLockTest extends TestCase
             ->assertSee('ویرایش اطلاعات فروشگاه');
 
         $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'store_enabled' => 1,
             'name' => 'غرفه قفل‌شده',
         ])->assertRedirect();
@@ -47,7 +48,7 @@ class PhaseOneHundredSixtyEightAdminStorefrontLockTest extends TestCase
         $user = User::factory()->create();
         $store = SellerStore::create([
             'user_id' => $user->id,
-            'slug' => 'unlock-owner-shop',
+            'slug' => 'unlock_owner_shop',
             'name' => 'غرفه بازشدنی',
             'is_enabled' => true,
             'is_admin_disabled' => true,
@@ -59,8 +60,8 @@ class PhaseOneHundredSixtyEightAdminStorefrontLockTest extends TestCase
             'admin_disabled' => 0,
             'name' => $store->name,
             'slug' => $store->slug,
-            'logo' => UploadedFile::fake()->create('logo-unlock.jpg', 10, 'image/jpeg'),
-            'business_license' => UploadedFile::fake()->create('license-unlock.jpg', 10, 'image/jpeg'),
+            'logo' => UploadedFile::fake()->createWithContent('logo-unlock.png', file_get_contents(public_path('images/logo-192.png'))),
+            'business_license' => UploadedFile::fake()->createWithContent('license-unlock.png', file_get_contents(public_path('images/brand-default.png'))),
         ])->assertRedirect();
 
         $this->assertTrue($store->refresh()->is_enabled);

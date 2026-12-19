@@ -16,7 +16,8 @@
     $adminGroups = [
         ['key' => 'users', 'title' => 'مدیریت کاربران', 'items' => [$navLink('همه کاربران', 'admin.users.index', 'admin.users.*')]],
         ['key' => 'stores', 'title' => 'مدیریت فروشگاه‌ها', 'items' => [
-            $navLink('همه فروشگاه‌ها', 'admin.storefronts.index', 'admin.storefronts.*'),
+            $navLink('همه فروشگاه‌ها', 'admin.storefronts.index', ['admin.storefronts.index', 'admin.storefronts.edit', 'admin.storefronts.show']),
+            $navLink('شرایط و قوانین فروشگاه‌ها', 'admin.storefronts.terms.index', 'admin.storefronts.terms.*'),
             $navDev('پرونده و احراز هویت'), $navDev('شعب و کارکنان'),
         ]],
         ['key' => 'listings', 'title' => 'مدیریت آگهی‌ها', 'items' => [

@@ -46,6 +46,8 @@ class UpdateStorefrontRequest extends FormRequest
     public function rules(): array
     {
         $store = $this->user()?->storefront;
+        $needsTerms = ! $store || $store->isRejected();
+        $terms = $needsTerms ? \App\Models\StoreTermsVersion::current() : null;
         $currentYear = (int) PersianDate::format(now(), 'Y');
         $slugRules = ['string', 'min:3', 'max:80', 'regex:/^[a-z0-9]+(?:[_.][a-z0-9]+)*\z/'];
 
@@ -58,6 +60,8 @@ class UpdateStorefrontRequest extends FormRequest
         }
 
         return [
+            'accept_terms' => $needsTerms ? ['required', 'accepted'] : ['nullable'],
+            'terms_version_id' => $needsTerms ? ['required', 'integer', Rule::in($terms ? [$terms->id] : [])] : ['nullable'],
             'store_enabled' => ['nullable', 'boolean'],
             'first_name' => ['required', 'string', 'max:80'],
             'last_name' => ['required', 'string', 'max:100'],
@@ -126,6 +130,9 @@ class UpdateStorefrontRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'accept_terms.accepted' => 'پذیرش شرایط و قوانین فروشگاه الزامی است.',
+            'accept_terms.required' => 'پذیرش شرایط و قوانین فروشگاه الزامی است.',
+            'terms_version_id.in' => 'نسخه قوانین تغییر کرده است. صفحه را تازه‌سازی و قوانین را دوباره بررسی کنید.',
             'slug.regex' => 'شناسه اینترنتی فروشگاه فقط می‌تواند شامل حروف انگلیسی کوچک، عدد، زیرخط (_) و نقطه (.) باشد؛ آدرس دقیق فروشگاه می‌تواند فارسی باشد.',
             'contact_phone.regex' => 'شماره تماس باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود.',
             'national_id.regex' => 'کد ملی باید دقیقاً ۱۰ رقم باشد.',

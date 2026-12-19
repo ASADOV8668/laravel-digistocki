@@ -36,11 +36,12 @@ class PhaseTwoHundredFiftyFourNotificationCenterTest extends TestCase
         [$province, $city] = $this->location('استان اعلان فروشگاه', 'شهر اعلان فروشگاه');
 
         $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'first_name' => 'کاربر',
             'last_name' => 'فروشگاه',
             'national_id' => '0067123457',
             'name' => 'فروشگاه اعلان',
-            'slug' => 'notification-store',
+            'slug' => 'notification_store',
             'contact_phone' => $user->mobile,
             'business_license_number' => 'LIC-NOTIFICATION',
             'business_license_expires_at_year' => '1405',

@@ -26,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: [LocationPreference::COOKIE]);
         $middleware->web(
             prepend: [NormalizePersianDigits::class, ApplySystemSessionLifetime::class],
-            append: [SecurityHeaders::class, RememberListingView::class],
+            append: [SecurityHeaders::class, RememberListingView::class, \App\Http\Middleware\EnsureStoreTermsAccepted::class],
         );
     })
     ->withExceptions(function (Exceptions $exceptions) {

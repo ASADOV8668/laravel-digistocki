@@ -28,6 +28,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         $user = User::factory()->create(['mobile' => '09120001111']);
 
         $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'name' => 'فروشگاه تست',
             'slug' => 'test-store',
             'contact_phone' => '09120001111',
@@ -46,6 +47,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         [$province, $city] = $this->location('استان کد ملی', 'شهر کد ملی');
 
         $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'first_name' => 'کاربر',
             'last_name' => 'تکراری',
             'national_id' => '0067123457',
@@ -87,6 +89,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         [$pastYear, $pastMonth, $pastDay] = array_map('intval', explode('/', PersianDate::format(now()->subDay())));
 
         $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             ...$validPayload,
             'business_license_expires_at_year' => $pastYear,
             'business_license_expires_at_month' => $pastMonth,
@@ -188,6 +191,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         $city = City::create(['name' => 'شهر تاریخ', 'province_id' => $province->id, 'county_id' => $county->id]);
 
         $response = $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'first_name' => 'کاربر',
             'last_name' => 'تاریخ',
             'national_id' => '0067123457',
@@ -230,6 +234,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         $user = User::factory()->create(['mobile' => '09120005555']);
 
         $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'first_name' => 'کاربر',
             'last_name' => 'سال',
             'national_id' => '0067123457',
@@ -253,6 +258,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         $city = City::create(['name' => 'شهر شبکه', 'province_id' => $province->id, 'county_id' => $county->id]);
 
         $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'first_name' => 'کاربر',
             'last_name' => 'شبکه',
             'national_id' => '0067123457',
@@ -305,13 +311,13 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
             'name' => 'فروشگاه مدیریت',
             'slug' => 'admin_persian_address',
             'address' => 'مازندران، بابلسر، خیابان اصلی، پلاک ۱۲',
-            'logo' => UploadedFile::fake()->create('admin-logo.jpg', 10, 'image/jpeg'),
-            'business_license' => UploadedFile::fake()->create('admin-license.jpg', 10, 'image/jpeg'),
+            'logo' => UploadedFile::fake()->createWithContent('admin-logo.png', file_get_contents(public_path('images/logo-192.png'))),
+            'business_license' => UploadedFile::fake()->createWithContent('admin-license.png', file_get_contents(public_path('images/brand-default.png'))),
         ])->assertRedirect();
 
         $this->assertDatabaseHas('seller_stores', [
             'user_id' => $owner->id,
-            'address' => 'مازندران، بابلسر، خیابان اصلی، پلاک ۱۲',
+            'address' => 'مازندران، بابلسر، خیابان اصلی، پلاک 12',
         ]);
     }
 
@@ -405,6 +411,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         [$province, $city] = $this->location('استان سردر', 'شهر سردر');
 
         $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'first_name' => 'کاربر',
             'last_name' => 'سردر',
             'national_id' => '0067123457',
@@ -470,8 +477,8 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
             'listing_approval_mode' => 'manual',
             'store_enabled' => 1,
             'contact_phone' => $owner->mobile,
-            'logo' => UploadedFile::fake()->create('admin-logo.jpg', 10, 'image/jpeg'),
-            'exterior_image' => UploadedFile::fake()->create('admin-exterior.jpg', 10, 'image/jpeg'),
+            'logo' => UploadedFile::fake()->createWithContent('admin-logo.png', file_get_contents(public_path('images/logo-192.png'))),
+            'exterior_image' => UploadedFile::fake()->createWithContent('admin-exterior.png', file_get_contents(public_path('images/brand-default.png'))),
         ])->assertRedirect(route('admin.storefronts.index'));
 
         $store = SellerStore::where('user_id', $owner->id)->firstOrFail();
@@ -555,6 +562,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         ]);
 
         $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'first_name' => 'کاربر',
             'last_name' => 'تصویر',
             'national_id' => '0067123457',

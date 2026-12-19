@@ -71,6 +71,8 @@ Route::get('/listings/{listing}', [ListingController::class, 'show'])->name('lis
 Route::get('/dashboard', [UserDashboardController::class, 'index'])->middleware(['auth', 'active', 'verified'])->name('dashboard');
 
 Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/store-terms', [\App\Http\Controllers\User\StoreTermsController::class, 'show'])->name('store-terms.show');
+    Route::post('/store-terms', [\App\Http\Controllers\User\StoreTermsController::class, 'accept'])->name('store-terms.accept');
     Route::get('/dashboard/saved-searches', [SavedListingSearchController::class, 'index'])->name('listings.searches.index');
     Route::post('/dashboard/saved-searches', [SavedListingSearchController::class, 'store'])->name('listings.searches.store');
     Route::delete('/dashboard/saved-searches/{search}', [SavedListingSearchController::class, 'destroy'])->whereNumber('search')->name('listings.searches.destroy');
@@ -112,6 +114,9 @@ Route::middleware(['auth', 'active'])->group(function () {
 });
 
 Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function () {
+    Route::get('/storefronts/terms', [\App\Http\Controllers\Admin\StoreTermsController::class, 'index'])->name('admin.storefronts.terms.index');
+    Route::put('/storefronts/terms/draft', [\App\Http\Controllers\Admin\StoreTermsController::class, 'saveDraft'])->name('admin.storefronts.terms.draft');
+    Route::post('/storefronts/terms/publish', [\App\Http\Controllers\Admin\StoreTermsController::class, 'publish'])->name('admin.storefronts.terms.publish');
     Route::get('/', DashboardController::class)->name('admin.dashboard');
     Route::get('/locations', [\App\Http\Controllers\Admin\LocationController::class, 'index'])->name('admin.locations.index');
     Route::post('/locations/provinces', [\App\Http\Controllers\Admin\LocationController::class, 'storeProvince'])->name('admin.locations.provinces.store');

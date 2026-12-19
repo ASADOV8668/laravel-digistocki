@@ -510,6 +510,7 @@ class StorefrontController extends Controller
             'store' => $request->user()->storefront,
             'provinces' => Province::query()->orderBy('name')->get(['id', 'name']),
             'maxImageUploadMb' => $options->maxImageUploadMb(),
+            'storeTerms' => \App\Models\StoreTermsVersion::current(),
         ]);
     }
 
@@ -587,15 +588,24 @@ class StorefrontController extends Controller
             'rejection_reason' => $approvalStatus === 'pending' ? null : $store?->rejection_reason,
         ];
 
-        if (! $store) {
-            $payload['slug'] = $validated['slug'];
-            $store = $user->storefront()->create($payload);
-        } else {
-            if ($store->isRejected()) {
-                $payload['application_submitted_at'] = now();
+        DB::transaction(function () use ($user, &$store, $payload, $validated): void {
+            $needsAcceptance = ! $store || $store->isRejected();
+            if (! $store) {
+                $payload['slug'] = $validated['slug'];
+                $store = $user->storefront()->create($payload);
+            } else {
+                if ($store->isRejected()) {
+                    $payload['application_submitted_at'] = now();
+                }
+                $store->update($payload);
             }
-            $store->update($payload);
-        }
+            if ($needsAcceptance) {
+                \App\Models\StoreTermsAcceptance::firstOrCreate(
+                    ['user_id' => $user->id, 'store_terms_version_id' => $validated['terms_version_id']],
+                    ['accepted_at' => now()],
+                );
+            }
+        });
 
         $user->forceFill([
             'name' => trim($validated['first_name'].' '.$validated['last_name']),

@@ -267,9 +267,10 @@
     .public-input { @apply block w-full rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-sm text-neutral shadow-sm transition placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800; }
     .mobile-shell :where(input[type='text'], input[type='search'], input[type='tel'], input[type='email'], input[type='password'], input[type='number'], textarea) { @apply block w-full rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-sm text-neutral shadow-sm transition placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800; }
     .public-select { @apply block w-full rounded-lg border border-slate-200 bg-slate-50 text-sm text-neutral shadow-sm transition focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:disabled:bg-slate-800; }
-    .store-registration-form > :is(div, button) { width: 100%; max-width: 250px; margin-inline: auto; }
+    .store-registration-form > :is(div, button) { width: 100%; max-width: 300px; margin-inline: auto; }
     .store-registration-form .grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-    .store-registration-form label[for^='store-']:not([for$='-camera']) { @apply mb-[5px] block text-sm font-medium text-neutral; }
+    .store-registration-form label[for^='store-']:not([for$='-camera']) { @apply mb-[2px] block text-sm font-medium text-neutral; }
+    .store-registration-form .grid > div > p:first-child { margin-bottom: 2px; }
     .store-registration-form :is(input:not([type]), input[type='text'], input[type='url'], input[type='tel'], input[type='number'], input[type='file'], select) { height: 38px; min-width: 0; }
     .store-registration-form :is(input:not([type]), input[type='text'], input[type='url'], input[type='tel'], input[type='number'], select) { @apply py-0 text-sm; }
     .store-registration-form #store-phone { @apply text-[18px] leading-5; }

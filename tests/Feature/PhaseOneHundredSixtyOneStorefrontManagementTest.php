@@ -27,12 +27,13 @@ class PhaseOneHundredSixtyOneStorefrontManagementTest extends TestCase
             ->assertSee('ثبت فروشگاه');
 
         $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'store_enabled' => 1,
             'first_name' => 'کاربر',
             'last_name' => 'تست',
             'national_id' => '۰۰۶۷۱۲۳۴۵۷',
             'name' => 'فروشگاه رضایی',
-            'slug' => 'Reza-Mobile',
+            'slug' => 'Reza_Mobile',
             'contact_phone' => '۰۹۱۲۰۰۰۱۱۱۱',
             'business_license_number' => 'LIC-۰۰۱',
             'business_license_expires_at' => '۱۴۰۵/۱۲/۲۹',
@@ -45,7 +46,7 @@ class PhaseOneHundredSixtyOneStorefrontManagementTest extends TestCase
 
         $store = SellerStore::where('user_id', $user->id)->firstOrFail();
         $this->assertFalse($store->is_enabled);
-        $this->assertSame('reza-mobile', $store->slug);
+        $this->assertSame('reza_mobile', $store->slug);
         $this->assertSame('09120001111', $store->contact_phone);
         $this->assertSame('LIC-001', $store->business_license_number);
         $this->assertSame('0067123457', $store->national_id);
@@ -58,6 +59,7 @@ class PhaseOneHundredSixtyOneStorefrontManagementTest extends TestCase
         SellerStore::create(['user_id' => $user->id, 'slug' => 'locked-store', 'name' => 'غرفه قفل‌شده']);
 
         $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'store_enabled' => 1,
             'name' => 'غرفه جدید',
             'slug' => 'new-store',
@@ -71,6 +73,7 @@ class PhaseOneHundredSixtyOneStorefrontManagementTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'store_enabled' => 1,
             'name' => 'غرفه نامعتبر',
             'slug' => 'غرفه فارسی',

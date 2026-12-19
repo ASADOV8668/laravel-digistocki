@@ -64,7 +64,7 @@
             </div>
             <form method="POST" action="{{ route('storefront.update') }}" enctype="multipart/form-data"
                 x-data="{ removeLogo: false, removeBusinessLicense: false, removeExteriorImage: false }"
-                class="w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5 {{ ! $store ? 'store-registration-form space-y-2' : 'space-y-5' }}">
+                class="w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5 {{ ! $store ? 'store-registration-form space-y-2' : 'store-registration-form space-y-5' }}">
             @csrf @method('PUT')
             <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="min-w-0"><label for="store-first-name" class="mb-2 block text-sm font-bold text-neutral">نام <span
@@ -77,18 +77,18 @@
                         class="public-input min-w-0 max-w-full"></div>
             </div>
             <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+                <div class="min-w-0"><label for="store-phone" class="mb-2 block text-sm font-bold text-neutral">شماره تماس <span
+                            class="text-error">*</span></label><input id="store-phone" name="contact_phone"
+                        value="{{ auth()->user()->mobile }}" inputmode="numeric" dir="ltr" readonly aria-readonly="true"
+                        class="public-input min-w-0 max-w-full cursor-not-allowed bg-slate-100 text-slate-500" placeholder="شماره تماس ثبت‌شده">
+                    <p class="mt-1 text-[11px] text-slate-400">شماره تماس از حساب کاربری دریافت شده و قابل ویرایش نیست.</p>
+                </div>
                 <div class="min-w-0"><label for="store-national-id" class="mb-2 block text-sm font-bold text-neutral">کد ملی <span
                             class="text-error">*</span></label><input id="store-national-id" name="national_id"
                         value="{{ old('national_id', $store?->national_id ?? auth()->user()->national_id) }}"
                         inputmode="numeric" maxlength="10" dir="ltr" required class="public-input min-w-0 max-w-full"
                         placeholder="۰۰۱۲۳۴۵۶۷۸">
                     <p class="mt-1 text-[11px] text-slate-400">کد ملی ۱۰ رقمی ایرانی وارد کنید.</p>
-                </div>
-                <div class="min-w-0"><label for="store-phone" class="mb-2 block text-sm font-bold text-neutral">شماره تماس <span
-                            class="text-error">*</span></label><input id="store-phone" name="contact_phone"
-                        value="{{ auth()->user()->mobile }}" inputmode="numeric" dir="ltr" readonly aria-readonly="true"
-                        class="public-input min-w-0 max-w-full cursor-not-allowed bg-slate-100 text-slate-500" placeholder="شماره تماس ثبت‌شده">
-                    <p class="mt-1 text-[11px] text-slate-400">شماره تماس از حساب کاربری دریافت شده و قابل ویرایش نیست.</p>
                 </div>
             </div>
             <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
@@ -118,7 +118,7 @@
                         @disabled($store) dir="ltr" required
                         class="public-input min-w-0 flex-1 disabled:bg-slate-100 disabled:text-slate-500"
                         placeholder="mobile_rezaei.shop"></div>
-                <p class="mt-1 text-[11px] text-slate-400">این بخش فقط برای URL است و باید با حروف انگلیسی کوچک، عدد، زیرخط (_) و نقطه (.) وارد شود. پس از ایجاد قابل تغییر نیست.</p>
+                <p class="mt-1 text-[11px] text-slate-400">حروف انگلیسی کوچک، عدد، زیرخط (_) و نقطه (.) وارد شود.</p>
                 @error('slug')
                     <p class="mt-1 text-xs font-bold text-error" role="alert">{{ $message }}</p>
                 @enderror
@@ -220,8 +220,8 @@
                         <div class="min-w-0">
                             <label for="{{ $channel['id'] }}" class="mb-2 block text-sm font-bold text-neutral">{{ $channel['label'] }}</label>
                             <div class="flex min-w-0 items-center gap-2" dir="ltr">
-                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/5 text-primary" aria-hidden="true">
-                                    <x-social-icon :platform="$channel['platform']" class="h-5 w-5" />
+                                <span class="flex h-[35px] w-[35px] shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/5 text-primary" aria-hidden="true">
+                                    <x-social-icon :platform="$channel['platform']" class="h-4 w-4" />
                                 </span>
                                 <div class="flex min-w-0 flex-1 items-stretch overflow-hidden rounded-xl border border-slate-200 bg-white" dir="ltr">
                                     <span class="inline-flex shrink-0 items-center border-r border-slate-200 bg-slate-50 px-2 text-[10px] text-slate-500">{{ $channel['prefix'] }}</span>
@@ -235,8 +235,8 @@
                     <div>
                         <label for="store-website" class="mb-2 block text-sm font-bold text-neutral">وب‌سایت فروشگاه</label>
                         <div class="flex min-w-0 items-center gap-2" dir="ltr">
-                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/5 text-primary" aria-hidden="true">
-                                <x-social-icon platform="website" class="h-5 w-5" />
+                            <span class="flex h-[35px] w-[35px] shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/5 text-primary" aria-hidden="true">
+                                <x-social-icon platform="website" class="h-4 w-4" />
                             </span>
                             <div class="flex min-w-0 flex-1 items-stretch overflow-hidden rounded-xl border border-slate-200 bg-white" dir="ltr">
                                 <span class="inline-flex shrink-0 items-center border-r border-slate-200 bg-slate-50 px-2 text-xs text-slate-500">https://</span>
@@ -248,7 +248,30 @@
                 </div>
             </div>
             </div>
-            <button class="mobile-button w-full bg-primary text-white hover:bg-primary-600"><x-heroicon-o-check
+            @if (! $store || $store->isRejected())
+                <div class="space-y-2" x-data>
+                    @if ($storeTerms)
+                        <input type="hidden" name="terms_version_id" value="{{ $storeTerms->id }}">
+                        <button type="button" class="text-sm font-bold text-primary underline" x-on:click="$refs.termsDialog.showModal()">{{ $storeTerms->title }}</button>
+                        <dialog x-ref="termsDialog" class="m-auto max-h-[85vh] w-[min(90vw,36rem)] overflow-auto rounded-xl bg-white p-5 text-neutral dark:bg-slate-900">
+                            <h2 class="text-lg font-black">{{ $storeTerms->title }}</h2>
+                            <p class="mt-1 text-xs text-slate-500">نسخه {{ $storeTerms->version }}</p>
+                            <div class="my-4 whitespace-pre-line text-sm leading-7">{{ $storeTerms->body }}</div>
+                            <button type="button" class="mobile-button bg-primary text-white" x-on:click="$refs.termsDialog.close()">بستن</button>
+                        </dialog>
+                        <label class="flex items-start gap-2 text-sm">
+                            <input type="checkbox" name="accept_terms" value="1" required @checked(old('accept_terms')) class="public-check mt-1 shrink-0">
+                            <span>شرایط و قوانین ثبت فروشگاه را خوانده‌ام و می‌پذیرم.</span>
+                        </label>
+                    @else
+                        <p class="text-sm text-slate-500">شرایط و قوانین فروشگاه هنوز منتشر نشده است.</p>
+                    @endif
+                    @foreach (['accept_terms', 'terms_version_id'] as $field)
+                        @error($field)<p class="text-xs text-error" role="alert">{{ $message }}</p>@enderror
+                    @endforeach
+                </div>
+            @endif
+            <button @disabled((! $store || $store->isRejected()) && ! $storeTerms) class="mobile-button w-full bg-primary text-white hover:bg-primary-600 disabled:opacity-50"><x-heroicon-o-check
                     class="h-5 w-5" />{{ $store ? 'ذخیره اطلاعات فروشگاه' : 'ثبت درخواست فروشگاه' }}</button>
             </form>
         @else
