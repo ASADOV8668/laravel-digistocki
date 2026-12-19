@@ -325,6 +325,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         $storefrontResponse->assertOk()
             ->assertSee('grid min-w-0 grid-cols-1 gap-2 min-[400px]:grid-cols-2', false)
             ->assertSee('mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2', false)
+            ->assertSee('border-t border-slate-100 pt-5 pb-3 sm:pb-0', false)
             ->assertSee('w-full min-w-0 max-w-full space-y-5', false)
             ->assertSee('value="09120008888"', false)
             ->assertSee('readonly aria-readonly="true"', false)

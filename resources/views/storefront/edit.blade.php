@@ -230,7 +230,7 @@
                             باشد.</small></span><input type="checkbox" name="store_enabled" value="1"
                         @checked(old('store_enabled', $store->is_enabled)) class="public-check h-5 w-5"></label>
             @endif
-            <div class="border-t border-slate-100 pt-5">
+            <div class="border-t border-slate-100 pt-5 pb-3 sm:pb-0">
                 <h2 class="text-base font-black text-neutral">کانال‌های ارتباطی (اختیاری)</h2>
                 <p class="mt-1 text-xs text-slate-400">نام کاربری کافی است و نیازی به واردکردن آدرس کامل سایت نیست.</p>
                 <div class="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
