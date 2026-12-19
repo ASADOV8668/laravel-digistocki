@@ -28,7 +28,7 @@ class UpdateStorefrontRequest extends FormRequest
         $this->merge([
             'slug' => $this->normalizeSlug($this->input('slug')),
             'national_id' => $this->englishDigits($this->input('national_id')),
-            'contact_phone' => $this->englishDigits($this->input('contact_phone')),
+            'contact_phone' => $this->englishDigits($this->user()?->mobile),
             'business_license_expires_at' => $expiry,
             'store_enabled' => $this->boolean('store_enabled'),
             'instagram_url' => SocialHandle::normalize($this->input('instagram_url')),
@@ -36,6 +36,7 @@ class UpdateStorefrontRequest extends FormRequest
             'whatsapp_url' => SocialHandle::normalize($this->input('whatsapp_url')),
             'bale_url' => SocialHandle::normalize($this->input('bale_url')),
             'rubika_url' => SocialHandle::normalize($this->input('rubika_url')),
+            'website_url' => $this->normalizeWebsiteUrl($this->input('website_url')),
             'remove_logo' => $this->boolean('remove_logo'),
             'remove_business_license' => $this->boolean('remove_business_license'),
             'remove_exterior_image' => $this->boolean('remove_exterior_image'),
@@ -86,6 +87,7 @@ class UpdateStorefrontRequest extends FormRequest
             'whatsapp_url' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9._+\-]+$/'],
             'bale_url' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9._+\-]+$/'],
             'rubika_url' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9._+\-]+$/'],
+            'website_url' => ['nullable', 'url:http,https', 'max:255'],
         ];
     }
 
@@ -154,6 +156,16 @@ class UpdateStorefrontRequest extends FormRequest
     private function normalizeSlug(mixed $value): ?string
     {
         return $value === null ? null : strtolower(trim((string) $value));
+    }
+
+    private function normalizeWebsiteUrl(mixed $value): ?string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+
+        return preg_match('#^https?://#i', $value) === 1 ? $value : 'https://'.$value;
     }
 
     private function isValidNationalId(string $value): bool

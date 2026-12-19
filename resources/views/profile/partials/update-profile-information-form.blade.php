@@ -8,6 +8,9 @@
                 type="text" class="mt-2 block w-full profile-glass-field" :value="old('last_name', $user->last_name ?? ($user->first_name === null ? $user->name : ''))"
                 required autocomplete="family-name" /><x-input-error class="mt-2" :messages="$errors->get('last_name')" /></div>
         <x-input-error class="mt-2" :messages="$errors->get('name')" />
+        <div><x-input-label for="profile-mobile" value="شماره تماس" /><x-text-input id="profile-mobile"
+                type="tel" class="mt-2 block w-full profile-glass-field cursor-not-allowed opacity-75" :value="$user->mobile"
+                readonly disabled aria-readonly="true" autocomplete="tel" dir="ltr" /></div>
         <div><x-input-label for="email" value="ایمیل (اختیاری)" /><x-text-input id="email" name="email"
                 type="email" class="mt-2 block w-full profile-glass-field" :value="old('email', $user->email)" autocomplete="username" /><x-input-error
                 class="mt-2" :messages="$errors->get('email')" /></div>

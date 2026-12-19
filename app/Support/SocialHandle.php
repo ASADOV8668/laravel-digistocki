@@ -44,6 +44,23 @@ final class SocialHandle
 
     public static function url(?string $value, string $platform): ?string
     {
+        if ($platform === 'website') {
+            $website = trim((string) $value);
+            if ($website === '') {
+                return null;
+            }
+            if (preg_match('#^https?://#i', $website) !== 1) {
+                $website = 'https://'.$website;
+            }
+
+            $parts = parse_url($website);
+
+            return in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
+                && filled($parts['host'] ?? null)
+                ? $website
+                : null;
+        }
+
         $handle = self::normalize($value);
 
         if ($handle === null) {

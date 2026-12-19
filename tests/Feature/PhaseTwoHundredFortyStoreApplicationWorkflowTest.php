@@ -192,7 +192,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
             'last_name' => 'تاریخ',
             'national_id' => '0067123457',
             'name' => 'فروشگاه تاریخ',
-            'slug' => 'date-store',
+            'slug' => 'date_store',
             'contact_phone' => '09120003333',
             'business_license_number' => 'LIC-DATE',
             'business_license_expires_at_year' => '1405',
@@ -257,8 +257,8 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
             'last_name' => 'شبکه',
             'national_id' => '0067123457',
             'name' => 'فروشگاه شبکه',
-            'slug' => 'social-store',
-            'contact_phone' => '09120006666',
+            'slug' => 'social_store',
+            'contact_phone' => '09129990000',
             'business_license_number' => 'LIC-SOCIAL',
             'business_license_expires_at_year' => '1405',
             'business_license_expires_at_month' => '12',
@@ -273,7 +273,8 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
             'whatsapp_url' => '989120000000',
             'bale_url' => 'digistocki',
             'rubika_url' => 'rubika_shop',
-        ])->assertRedirect();
+            'website_url' => 'www.digistocki.test/store',
+        ])->assertSessionHasNoErrors()->assertRedirect();
 
         $store = SellerStore::firstOrFail();
         $this->assertSame('digistocki', $store->instagram_url);
@@ -281,13 +282,17 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         $this->assertSame('989120000000', $store->whatsapp_url);
         $this->assertSame('digistocki', $store->bale_url);
         $this->assertSame('rubika_shop', $store->rubika_url);
+        $this->assertSame('09120006666', $store->contact_phone);
+        $this->assertSame('https://www.digistocki.test/store', $store->website_url);
 
         $store->update(['approval_status' => 'approved', 'is_enabled' => true]);
         $this->actingAs($user)->get(route('storefront.show', $store))
             ->assertOk()
             ->assertSee(SocialHandle::url($store->instagram_url, 'instagram'), false)
             ->assertSee(SocialHandle::url($store->telegram_url, 'telegram'), false)
-            ->assertSee(SocialHandle::url($store->whatsapp_url, 'whatsapp'), false);
+            ->assertSee(SocialHandle::url($store->whatsapp_url, 'whatsapp'), false)
+            ->assertSee('https://www.digistocki.test/store', false)
+            ->assertSee('وب‌سایت', false);
     }
 
     public function test_admin_can_save_a_persian_storefront_address(): void
@@ -298,7 +303,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         $this->actingAs($admin)->put(route('admin.storefronts.update', $owner), [
             'approval_status' => 'pending',
             'name' => 'فروشگاه مدیریت',
-            'slug' => 'admin-persian-address',
+            'slug' => 'admin_persian_address',
             'address' => 'مازندران، بابلسر، خیابان اصلی، پلاک ۱۲',
             'logo' => UploadedFile::fake()->create('admin-logo.jpg', 10, 'image/jpeg'),
             'business_license' => UploadedFile::fake()->create('admin-license.jpg', 10, 'image/jpeg'),
@@ -310,15 +315,23 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_storefront_forms_prefill_whatsapp_from_the_user_mobile(): void
+    public function test_storefront_form_uses_a_locked_account_phone_and_leaves_social_handles_blank(): void
     {
-        $user = User::factory()->create(['mobile' => '09120008888']);
+        $user = User::factory()->create(['mobile' => '09120008888', 'name' => 'نام کامل از کاربر']);
         $admin = User::factory()->create(['role' => 'admin']);
         $owner = User::factory()->create(['mobile' => '09120009999']);
 
-        $this->actingAs($user)->get(route('storefront.edit'))
-            ->assertOk()
-            ->assertSee('value="989120008888"', false);
+        $storefrontResponse = $this->actingAs($user)->get(route('storefront.edit'));
+        $storefrontResponse->assertOk()
+            ->assertSee('value="09120008888"', false)
+            ->assertSee('readonly aria-readonly="true"', false)
+            ->assertSee('https://instagram.com/', false)
+            ->assertSee('https://t.me/', false)
+            ->assertSee('https://wa.me/', false)
+            ->assertSee('name="website_url"', false)
+            ->assertSee('id="store-name"', false)
+            ->assertDontSee('value="989120008888"', false);
+        $this->assertMatchesRegularExpression('/<input id="store-name" name="name"\s+value=""/', $storefrontResponse->getContent());
 
         $this->actingAs($admin)->get(route('admin.storefronts.edit', $owner))
             ->assertOk()
@@ -369,7 +382,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
             'last_name' => 'سردر',
             'national_id' => '0067123457',
             'name' => 'فروشگاه سردر',
-            'slug' => 'storefront-exterior-image',
+            'slug' => 'storefront_exterior_image',
             'contact_phone' => $user->mobile,
             'business_license_number' => 'LIC-EXTERIOR',
             'business_license_expires_at_year' => (int) PersianDate::format(now(), 'Y'),
@@ -425,7 +438,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
 
         $this->actingAs($admin)->put(route('admin.storefronts.update', $owner), [
             'name' => 'فروشگاه مدیریت‌شده',
-            'slug' => 'admin-exterior-store',
+            'slug' => 'admin_exterior_store',
             'approval_status' => 'approved',
             'listing_approval_mode' => 'manual',
             'store_enabled' => 1,

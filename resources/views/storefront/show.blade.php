@@ -32,6 +32,7 @@
         ['label' => 'واتساپ', 'platform' => 'whatsapp', 'value' => $store->whatsapp_url],
         ['label' => 'بله', 'platform' => 'bale', 'value' => $store->bale_url],
         ['label' => 'روبیکا', 'platform' => 'rubika', 'value' => $store->rubika_url],
+        ['label' => 'وب‌سایت', 'platform' => 'website', 'value' => $store->website_url],
     ])->filter(fn (array $social): bool => filled($social['value']))->map(function (array $social): array {
         $social['url'] = \App\Support\SocialHandle::url($social['value'], $social['platform']);
 

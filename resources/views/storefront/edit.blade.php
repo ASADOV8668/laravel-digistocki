@@ -2,9 +2,16 @@
     $storeExpiry = $store?->business_license_expires_at
         ? \App\Support\PersianDate::format($store->business_license_expires_at)
         : '';
-    $defaultWhatsapp = $store?->whatsapp_url
-        ?: \App\Support\SocialHandle::fromMobile($store?->contact_phone ?? auth()->user()->mobile);
     $nameParts = auth()->user()->personalNameParts();
+    $websiteValue = old('website_url', $store?->website_url);
+    $websiteSuffix = preg_replace('#^https?://#i', '', (string) $websiteValue);
+    $socialChannels = [
+        ['id' => 'store-instagram', 'name' => 'instagram_url', 'label' => 'نام کاربری اینستاگرام', 'platform' => 'instagram', 'prefix' => 'https://instagram.com/', 'value' => old('instagram_url', $store?->instagram_url), 'placeholder' => 'مثلاً digistocki'],
+        ['id' => 'store-telegram', 'name' => 'telegram_url', 'label' => 'نام کاربری تلگرام', 'platform' => 'telegram', 'prefix' => 'https://t.me/', 'value' => old('telegram_url', $store?->telegram_url), 'placeholder' => 'مثلاً digistocki'],
+        ['id' => 'store-whatsapp', 'name' => 'whatsapp_url', 'label' => 'شماره واتساپ', 'platform' => 'whatsapp', 'prefix' => 'https://wa.me/', 'value' => old('whatsapp_url', $store?->whatsapp_url), 'placeholder' => 'مثلاً 989120000000'],
+        ['id' => 'store-bale', 'name' => 'bale_url', 'label' => 'نام کاربری بله', 'platform' => 'bale', 'prefix' => 'https://ble.ir/', 'value' => old('bale_url', $store?->bale_url), 'placeholder' => 'مثلاً digistocki'],
+        ['id' => 'store-rubika', 'name' => 'rubika_url', 'label' => 'نام کاربری روبیکا', 'platform' => 'rubika', 'prefix' => 'https://rubika.ir/', 'value' => old('rubika_url', $store?->rubika_url), 'placeholder' => 'مثلاً digistocki'],
+    ];
 @endphp
 <x-app-layout title="ثبت فروشگاه">
     <x-slot name="header">
@@ -79,9 +86,9 @@
                 </div>
                 <div><label for="store-phone" class="mb-2 block text-sm font-bold text-neutral">شماره تماس <span
                             class="text-error">*</span></label><input id="store-phone" name="contact_phone"
-                        value="{{ old('contact_phone', $store?->contact_phone ?? auth()->user()->mobile) }}"
-                        inputmode="numeric" dir="ltr" required class="public-input" placeholder="09120000000">
-                    <p class="mt-1 text-[11px] text-slate-400">شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود.</p>
+                        value="{{ auth()->user()->mobile }}" inputmode="numeric" dir="ltr" readonly aria-readonly="true"
+                        class="public-input cursor-not-allowed bg-slate-100 text-slate-500" placeholder="شماره تماس ثبت‌شده">
+                    <p class="mt-1 text-[11px] text-slate-400">شماره تماس از حساب کاربری دریافت شده و قابل ویرایش نیست.</p>
                 </div>
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
@@ -101,7 +108,7 @@
             </div>
             <div><label for="store-name" class="mb-2 block text-sm font-bold text-neutral">نام فروشگاه <span
                         class="text-error">*</span></label><input id="store-name" name="name"
-                    value="{{ old('name', $store?->name ?? auth()->user()->name) }}" required class="public-input"
+                    value="{{ old('name', $store?->name ?? '') }}" required class="public-input"
                     placeholder="مثلاً فروشگاه موبایل رضایی"></div>
             <div><label for="store-slug" class="mb-2 block text-sm font-bold text-neutral">شناسه اینترنتی انگلیسی فروشگاه <span
                         class="text-error">*</span></label>
@@ -138,7 +145,7 @@
                     <p x-show="citiesLoading" class="mt-1 text-[11px] text-slate-400">در حال دریافت شهرها...</p>
                 </div>
             </div>
-            <div><label for="store-address" class="mb-2 block text-sm font-bold text-neutral">آدرس دقیق فروشگاه (فارسی یا انگلیسی) <span
+            <div><label for="store-address" class="mb-2 block text-sm font-bold text-neutral">آدرس دقیق فروشگاه <span
                         class="text-error">*</span></label>
                 <textarea id="store-address" name="address" rows="3" dir="rtl" required class="public-input">{{ old('address', $store?->address) }}</textarea>
                 <p class="mt-1 text-[11px] text-slate-400">آدرس دقیق را می‌توانید به فارسی یا انگلیسی وارد کنید.</p>
@@ -227,26 +234,35 @@
                 <h2 class="text-base font-black text-neutral">کانال‌های ارتباطی (اختیاری)</h2>
                 <p class="mt-1 text-xs text-slate-400">نام کاربری کافی است و نیازی به واردکردن آدرس کامل سایت نیست.</p>
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                    <div><label for="store-instagram" class="mb-2 block text-sm font-bold text-neutral">نام کاربری
-                            اینستاگرام</label><input id="store-instagram" name="instagram_url"
-                            value="{{ old('instagram_url', $store?->instagram_url) }}" dir="ltr"
-                            class="public-input" placeholder="مثلاً digistocki"></div>
-                    <div><label for="store-telegram" class="mb-2 block text-sm font-bold text-neutral">نام کاربری
-                            تلگرام</label><input id="store-telegram" name="telegram_url"
-                            value="{{ old('telegram_url', $store?->telegram_url) }}" dir="ltr"
-                            class="public-input" placeholder="مثلاً digistocki"></div>
-                    <div><label for="store-whatsapp" class="mb-2 block text-sm font-bold text-neutral">نام کاربری
-                            واتساپ</label><input id="store-whatsapp" name="whatsapp_url"
-                            value="{{ old('whatsapp_url', $defaultWhatsapp) }}" dir="ltr"
-                            class="public-input" placeholder="مثلاً 989120000000"></div>
-                    <div><label for="store-bale" class="mb-2 block text-sm font-bold text-neutral">نام کاربری
-                            بله</label><input id="store-bale" name="bale_url"
-                            value="{{ old('bale_url', $store?->bale_url) }}" dir="ltr" class="public-input"
-                            placeholder="مثلاً digistocki"></div>
-                    <div><label for="store-rubika" class="mb-2 block text-sm font-bold text-neutral">نام کاربری
-                            روبیکا</label><input id="store-rubika" name="rubika_url"
-                            value="{{ old('rubika_url', $store?->rubika_url) }}" dir="ltr" class="public-input"
-                            placeholder="مثلاً digistocki"></div>
+                    @foreach ($socialChannels as $channel)
+                        <div>
+                            <label for="{{ $channel['id'] }}" class="mb-2 block text-sm font-bold text-neutral">{{ $channel['label'] }}</label>
+                            <div class="flex min-w-0 items-center gap-2">
+                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/5 text-primary" aria-hidden="true">
+                                    <x-social-icon :platform="$channel['platform']" class="h-5 w-5" />
+                                </span>
+                                <div class="flex min-w-0 flex-1 items-stretch overflow-hidden rounded-xl border border-slate-200 bg-white" dir="ltr">
+                                    <span class="inline-flex shrink-0 items-center border-r border-slate-200 bg-slate-50 px-2 text-[10px] text-slate-500">{{ $channel['prefix'] }}</span>
+                                    <input id="{{ $channel['id'] }}" name="{{ $channel['name'] }}" value="{{ $channel['value'] }}" dir="ltr"
+                                        class="min-w-0 flex-1 border-0 bg-transparent px-2 py-3 text-sm text-neutral outline-none focus:ring-0"
+                                        placeholder="{{ $channel['placeholder'] }}" autocomplete="off">
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                    <div>
+                        <label for="store-website" class="mb-2 block text-sm font-bold text-neutral">وب‌سایت فروشگاه</label>
+                        <div class="flex min-w-0 items-center gap-2">
+                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/5 text-primary" aria-hidden="true">
+                                <x-social-icon platform="website" class="h-5 w-5" />
+                            </span>
+                            <div class="flex min-w-0 flex-1 items-stretch overflow-hidden rounded-xl border border-slate-200 bg-white" dir="ltr">
+                                <span class="inline-flex shrink-0 items-center border-r border-slate-200 bg-slate-50 px-2 text-xs text-slate-500">https://</span>
+                                <input id="store-website" name="website_url" value="{{ $websiteSuffix }}" dir="ltr"
+                                    class="min-w-0 flex-1 border-0 bg-transparent px-2 py-3 text-sm text-neutral outline-none focus:ring-0"
+                                    placeholder="example.com" autocomplete="url" inputmode="url">
+                            </div>
+                        </div>
                 </div>
             </div>
             <button class="mobile-button w-full bg-primary text-white hover:bg-primary-600"><x-heroicon-o-check

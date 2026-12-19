@@ -302,6 +302,7 @@ class StorefrontController extends Controller
             'whatsapp_url' => $validated['whatsapp_url'] ?? null,
             'bale_url' => $validated['bale_url'] ?? null,
             'rubika_url' => $validated['rubika_url'] ?? null,
+            'website_url' => $validated['website_url'] ?? $store?->website_url,
             'sort_order' => (int) ($validated['sort_order'] ?? 0),
             'approved_at' => $validated['approval_status'] === 'approved' ? ($store?->approved_at ?? now()) : null,
             'rejection_reason' => $validated['approval_status'] === 'rejected' ? $validated['rejection_reason'] : null,

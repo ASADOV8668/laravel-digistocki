@@ -7,12 +7,16 @@
         'whatsapp' => 'واتساپ',
         'bale' => 'بله',
         'rubika' => 'روبیکا',
+        'website' => 'وب‌سایت فروشگاه',
     ];
 @endphp
 
 <svg {{ $attributes->merge(['class' => 'h-5 w-5']) }} viewBox="0 0 24 24" fill="none"
     xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{{ $labels[$platform] ?? 'شبکه اجتماعی' }}">
-    @if ($platform === 'instagram')
+    @if ($platform === 'website')
+        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+        <path d="M3.5 12h17M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    @elseif ($platform === 'instagram')
         <rect x="3.25" y="3.25" width="17.5" height="17.5" rx="5" stroke="currentColor" stroke-width="1.8" />
         <circle cx="12" cy="12" r="4.1" stroke="currentColor" stroke-width="1.8" />
         <circle cx="17.6" cy="6.5" r="1.1" fill="currentColor" />

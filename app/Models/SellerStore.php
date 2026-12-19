@@ -52,6 +52,7 @@ class SellerStore extends Model
         'whatsapp_url',
         'bale_url',
         'rubika_url',
+        'website_url',
         'sort_order',
         'application_submitted_at',
         'approved_at',

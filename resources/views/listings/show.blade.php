@@ -393,6 +393,7 @@
                                     ['label' => 'واتساپ', 'platform' => 'whatsapp', 'value' => $sellerStore->whatsapp_url],
                                     ['label' => 'اینستاگرام', 'platform' => 'instagram', 'value' => $sellerStore->instagram_url],
                                     ['label' => 'بله', 'platform' => 'bale', 'value' => $sellerStore->bale_url],
+                                    ['label' => 'وب‌سایت', 'platform' => 'website', 'value' => $sellerStore->website_url],
                                 ]
                                 : [],
                         )
