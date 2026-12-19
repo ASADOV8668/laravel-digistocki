@@ -21,6 +21,7 @@ class ProfileTest extends TestCase
             ->get('/profile');
 
         $response->assertOk()
+            ->assertSee('فروشگاه من')
             ->assertSee('اطلاعات شخصی')
             ->assertSee('امنیت حساب')
             ->assertDontSee('حذف حساب کاربری');

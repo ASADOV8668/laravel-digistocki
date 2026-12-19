@@ -1,12 +1,20 @@
 <x-app-layout title="پروفایل">
     <x-slot name="header">
-        <div class="flex items-center gap-3"><span
-                class="flex h-12 w-12 items-center justify-center rounded-lg bg-primary-50 text-primary"><x-heroicon-o-user
-                    class="h-6 w-6" /></span>
-            <div>
-                <p class="text-xs font-bold text-primary">حساب کاربری</p>
-                <h1 class="mt-1 text-xl font-black text-neutral">پروفایل من</h1>
+        <div class="flex items-center justify-between gap-3">
+            <div class="flex min-w-0 items-center gap-3">
+                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary">
+                    <x-heroicon-o-user class="h-6 w-6" />
+                </span>
+                <div class="min-w-0">
+                    <p class="text-xs font-bold text-primary">حساب کاربری</p>
+                    <h1 class="mt-1 text-xl font-black text-neutral">پروفایل من</h1>
+                </div>
             </div>
+            <a href="{{ route('storefront.edit') }}"
+                class="flex shrink-0 items-center gap-2 rounded-lg bg-primary px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-primary-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <x-heroicon-o-building-storefront class="h-5 w-5" />
+                <span>فروشگاه من</span>
+            </a>
         </div>
     </x-slot>
     <section class="space-y-5 px-4 py-6">
@@ -17,11 +25,7 @@
                 <p class="mt-1 text-xs text-white/60">
                     {{ auth()->user()->mobile ?: $user->email ?: 'اطلاعات تماس ثبت نشده' }}</p>
             </div>
-        </div><a href="{{ route('storefront.edit') }}"
-            class="flex items-center justify-between rounded-lg bg-primary p-5 text-white shadow-sm"><span><strong
-                    class="block font-black">{{ auth()->user()->storefront?->isApproved() ? 'فروشگاه من' : 'درخواست پنل فروشگاهی' }}</strong><small class="mt-1 block text-xs text-white/75">اطلاعات
-                    فروشگاه و آگهی‌هایتان را مدیریت کنید.</small></span><x-heroicon-o-building-storefront
-                class="h-7 w-7" /></a>
+        </div>
         <details class="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <span class="min-w-0">
