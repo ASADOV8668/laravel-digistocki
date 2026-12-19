@@ -24,6 +24,5 @@
                 class="h-7 w-7" /></a>
         <div class="rounded-lg bg-white p-5 shadow-sm border border-slate-200">@include('profile.partials.update-profile-information-form')</div>
         <div class="rounded-lg bg-white p-5 shadow-sm border border-slate-200">@include('profile.partials.update-password-form')</div>
-        <div class="rounded-lg border border-error/15 bg-error/5 p-5">@include('profile.partials.delete-user-form')</div>
     </section>
 </x-app-layout>
