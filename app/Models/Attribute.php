@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\AttributeType;
-use App\Support\RegistrationStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -74,11 +73,7 @@ class Attribute extends Model
     /** @return array<int, string> */
     public function optionsForModel(?int $phoneModelId = null): array
     {
-        $options = $this->configuredOptionsForModel($phoneModelId);
-
-        return $this->slug === 'registration_status'
-            ? array_values(array_unique([RegistrationStatus::REGISTERED, ...$options, RegistrationStatus::UNREGISTERED, RegistrationStatus::UNKNOWN]))
-            : $options;
+        return $this->configuredOptionsForModel($phoneModelId);
     }
 
     private function configuredOptionsForModel(?int $phoneModelId): array

@@ -80,7 +80,7 @@ TEXT
         $this->assertSame([256, 256, 256, 256], collect($rows)->take(4)->map(fn (array $row): mixed => $row['attributes'][$storageId] ?? null)->all());
         $this->assertSame(array_fill(0, 10, false), collect($rows)->pluck('registered')->all());
         $this->assertSame(array_fill(0, 10, 0), collect($rows)->map(fn (array $row): mixed => $row['attributes'][$registeredId] ?? null)->all());
-        $this->assertSame(array_fill(0, 10, 'رجیستر نشده'), collect($rows)->map(fn (array $row): mixed => $row['attributes'][$registrationStatusId] ?? null)->all());
+        $this->assertSame(array_fill(0, 10, 'بدون رجیستر'), collect($rows)->map(fn (array $row): mixed => $row['attributes'][$registrationStatusId] ?? null)->all());
 
         $rows = $parser->parse("بدون کد\n15 Pro 256g ZAA 🤍\n💰225/000m\n\nباکد\n16 128g CH 🖤\n💰195/000m")['items'];
         $this->assertSame([false, true], array_column($rows, 'registered'));

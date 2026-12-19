@@ -112,7 +112,7 @@ class CatalogSeeder extends Seeder
             ['name' => 'مدت گارانتی باقی‌مانده', 'slug' => 'warranty_remaining_months', 'type' => 'integer', 'unit' => 'ماه', 'is_filterable' => false, 'is_required' => false, 'sort_order' => 17],
             ['name' => 'اورجینال', 'slug' => 'original', 'type' => 'boolean', 'is_filterable' => true, 'is_required' => false, 'sort_order' => 18],
             ['name' => 'رجیستر شده', 'slug' => 'registered', 'type' => 'boolean', 'is_filterable' => true, 'is_required' => false, 'sort_order' => 19],
-            ['name' => 'وضعیت رجیستری', 'slug' => 'registration_status', 'type' => 'select', 'options' => ['رجیستر شده به نام خودم', 'رجیستر شده به نام دیگران', 'رجیستر نشده', 'نامشخص'], 'is_filterable' => false, 'is_required' => false, 'sort_order' => 20],
+            ['name' => 'وضعیت رجیستری', 'slug' => 'registration_status', 'type' => 'select', 'options' => ['رجیستر شده', 'رجیستر شرکتی', 'بدون رجیستر', 'مصوبه'], 'is_filterable' => false, 'is_required' => false, 'sort_order' => 20],
             ['name' => 'فاکتور خرید', 'slug' => 'invoice', 'type' => 'boolean', 'is_filterable' => false, 'is_required' => false, 'sort_order' => 21],
             ['name' => 'نوع سیم‌کارت', 'slug' => 'sim_type', 'type' => 'select', 'options' => ['تک‌سیم', 'دو سیم'], 'is_filterable' => true, 'is_required' => false, 'sort_order' => 22],
             ['name' => 'شبکه', 'slug' => 'network', 'type' => 'select', 'options' => ['2G', '3G', '4G', '5G'], 'is_filterable' => true, 'is_required' => false, 'sort_order' => 23],

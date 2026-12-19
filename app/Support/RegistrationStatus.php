@@ -40,8 +40,8 @@ final class RegistrationStatus
     public static function registered(?string $status): ?bool
     {
         return match ($status) {
-            self::REGISTERED, self::OWNER, self::OTHER => true,
-            self::UNREGISTERED => false,
+            self::REGISTERED, self::OWNER, self::OTHER, 'رجیستر شرکتی' => true,
+            self::UNREGISTERED, 'بدون رجیستر' => false,
             default => null,
         };
     }
