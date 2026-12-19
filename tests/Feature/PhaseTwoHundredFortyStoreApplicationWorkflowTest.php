@@ -326,7 +326,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
             ->assertSee('grid min-w-0 grid-cols-1 gap-2 min-[400px]:grid-cols-2', false)
             ->assertSee('mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2', false)
             ->assertSee('border-t border-slate-100 pt-5', false)
-            ->assertSee('w-full min-w-0 max-w-full space-y-5', false)
+            ->assertSee('store-registration-form space-y-2', false)
             ->assertSee('value="09120008888"', false)
             ->assertSee('readonly aria-readonly="true"', false)
             ->assertSee('https://instagram.com/', false)

@@ -64,7 +64,7 @@
             </div>
             <form method="POST" action="{{ route('storefront.update') }}" enctype="multipart/form-data"
                 x-data="{ removeLogo: false, removeBusinessLicense: false, removeExteriorImage: false }"
-                class="w-full min-w-0 max-w-full space-y-5 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                class="w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5 {{ ! $store ? 'store-registration-form space-y-2' : 'space-y-5' }}">
             @csrf @method('PUT')
             <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="min-w-0"><label for="store-first-name" class="mb-2 block text-sm font-bold text-neutral">نام <span
@@ -155,15 +155,9 @@
             </div>
             <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="min-w-0"><label for="store-license" class="mb-2 block text-sm font-bold text-neutral">تصویر جواز کسب <span
-                            class="text-error">*</span></label><input id="store-license" name="business_license"
-                        type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif" @required(!$store?->business_license_path)
-                        @change="removeBusinessLicense = false" class="public-file min-w-0 max-w-full">
-                    <label for="store-license-camera"
-                        class="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary-50 px-3 py-2 text-xs font-bold text-primary hover:bg-primary-100">
-                        <x-heroicon-o-camera class="h-4 w-4" /> انتخاب با دوربین
-                    </label>
-                    <input id="store-license-camera" name="business_license_camera" type="file" accept="image/*"
-                        capture="environment" @change="removeBusinessLicense = false" class="sr-only">
+                            class="text-error">*</span></label>
+                    <x-store-file-picker id="store-license" name="business_license" camera-name="business_license_camera"
+                        :required="! $store?->business_license_path" x-on:change="removeBusinessLicense = false" />
                     @if ($store?->business_license_path)
                         <div x-show="!removeBusinessLicense" class="relative mt-3 w-fit">
                             <img src="{{ asset('storage/'.$store->business_license_path) }}" alt="تصویر فعلی جواز کسب"
@@ -178,14 +172,8 @@
                 </div>
                 <div class="min-w-0"><label for="store-logo" class="mb-2 block text-sm font-bold text-neutral">لوگوی فروشگاه <span
                             class="text-error">*</span></label>
-                    <input id="store-logo" name="logo" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif"
-                        @required(!$store?->logo_path) @change="removeLogo = false" class="public-file min-w-0 max-w-full">
-                    <label for="store-logo-camera"
-                        class="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary-50 px-3 py-2 text-xs font-bold text-primary hover:bg-primary-100">
-                        <x-heroicon-o-camera class="h-4 w-4" /> انتخاب با دوربین
-                    </label>
-                    <input id="store-logo-camera" name="logo_camera" type="file" accept="image/*" capture="environment"
-                        @change="removeLogo = false" class="sr-only">
+                    <x-store-file-picker id="store-logo" name="logo" camera-name="logo_camera"
+                        :required="! $store?->logo_path" x-on:change="removeLogo = false" />
                     @if ($store?->logo_path)
                         <div x-show="!removeLogo" class="relative mt-3 w-fit">
                             <img src="{{ asset('storage/'.$store->logo_path) }}" alt="لوگوی فعلی فروشگاه"
@@ -202,14 +190,8 @@
             <div>
                 <label for="store-exterior-image" class="mb-2 block text-sm font-bold text-neutral">تصویر نمایش بیرون (سردر) فروشگاه
                     <span class="text-xs font-normal text-slate-400">(اختیاری)</span></label>
-                <input id="store-exterior-image" name="exterior_image" type="file"
-                    accept=".jpg,.jpeg,.png,.webp,.heic,.heif" @change="removeExteriorImage = false" class="public-file min-w-0 max-w-full">
-                <label for="store-exterior-image-camera"
-                    class="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary-50 px-3 py-2 text-xs font-bold text-primary hover:bg-primary-100">
-                    <x-heroicon-o-camera class="h-4 w-4" /> انتخاب با دوربین
-                </label>
-                <input id="store-exterior-image-camera" name="exterior_image_camera" type="file" accept="image/*"
-                    capture="environment" @change="removeExteriorImage = false" class="sr-only">
+                <x-store-file-picker id="store-exterior-image" name="exterior_image" camera-name="exterior_image_camera"
+                    x-on:change="removeExteriorImage = false" />
                 @if ($store?->exterior_image_path)
                     <div x-show="!removeExteriorImage" class="relative mt-3 w-fit">
                         <img src="{{ asset('storage/'.$store->exterior_image_path) }}" alt="تصویر فعلی نمای بیرونی فروشگاه"
@@ -237,7 +219,7 @@
                     @foreach ($socialChannels as $channel)
                         <div class="min-w-0">
                             <label for="{{ $channel['id'] }}" class="mb-2 block text-sm font-bold text-neutral">{{ $channel['label'] }}</label>
-                            <div class="flex min-w-0 items-center gap-2">
+                            <div class="flex min-w-0 items-center gap-2" dir="ltr">
                                 <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/5 text-primary" aria-hidden="true">
                                     <x-social-icon :platform="$channel['platform']" class="h-5 w-5" />
                                 </span>
@@ -252,7 +234,7 @@
                     @endforeach
                     <div>
                         <label for="store-website" class="mb-2 block text-sm font-bold text-neutral">وب‌سایت فروشگاه</label>
-                        <div class="flex min-w-0 items-center gap-2">
+                        <div class="flex min-w-0 items-center gap-2" dir="ltr">
                             <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/5 text-primary" aria-hidden="true">
                                 <x-social-icon platform="website" class="h-5 w-5" />
                             </span>
