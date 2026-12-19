@@ -18,11 +18,11 @@
         </div>
     </x-slot>
     <section class="space-y-5 px-4 py-6">
-        <div class="flex items-center gap-3 rounded-lg bg-slate-900 p-5 text-white"><span
-                class="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-xl font-black">{{ mb_substr($user->personalDisplayName(), 0, 1) }}</span>
-            <div>
-                <x-user-name :user="$user" class="font-black" />
-                <p class="mt-1 text-xs text-white/60">
+        <div class="flex items-center gap-3 rounded-lg bg-slate-900 p-3 text-white"><span
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-base font-black">{{ mb_substr($user->personalDisplayName(), 0, 1) }}</span>
+            <div class="min-w-0">
+                <x-user-name :user="$user" class="text-sm font-bold" />
+                <p class="mt-0.5 text-[11px] text-white/60">
                     {{ auth()->user()->mobile ?: $user->email ?: 'اطلاعات تماس ثبت نشده' }}</p>
             </div>
         </div>
