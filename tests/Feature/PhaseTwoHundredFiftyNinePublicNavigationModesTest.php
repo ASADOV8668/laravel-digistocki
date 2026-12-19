@@ -29,7 +29,7 @@ class PhaseTwoHundredFiftyNinePublicNavigationModesTest extends TestCase
         $response->assertSee('ورود به حساب');
     }
 
-    public function test_listing_action_and_profile_top_action_are_available_for_a_user_who_can_post(): void
+    public function test_listing_action_is_available_and_profile_remains_in_hamburger_menu_for_a_user_who_can_post(): void
     {
         $user = User::factory()->create(['can_post_listings' => true]);
         SellerStore::create([
@@ -45,7 +45,8 @@ class PhaseTwoHundredFiftyNinePublicNavigationModesTest extends TestCase
             ->assertOk()
             ->assertSee('ثبت آگهی')
             ->assertSee('href="' . route('listings.create') . '"', false)
-            ->assertSee('aria-label="پروفایل"', false)
+            ->assertDontSee('aria-label="پروفایل"', false)
+            ->assertSee('href="' . route('profile.edit') . '"', false)
             ->assertSee('چت');
 
         $this->assertStringContainsString('ثبت آگهی', $this->bottomNavigation($response));

@@ -16,11 +16,6 @@
 
         <div class="flex items-center gap-1">
             @auth
-                <a href="{{ route('profile.edit') }}" aria-label="پروفایل"
-                    @if (request()->routeIs('profile.*')) aria-current="page" @endif
-                    class="public-top-bar-button">
-                    <x-heroicon-o-user-circle class="h-5 w-5" />
-                </a>
                 <a href="{{ route('notifications.index') }}" aria-label="اعلان‌ها" data-notifications-button
                     @if (request()->routeIs('notifications.*')) aria-current="page" @endif
                     class="public-top-bar-button relative">
