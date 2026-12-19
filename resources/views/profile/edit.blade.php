@@ -27,7 +27,7 @@
             </div>
         </div>
         <details class="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <span class="min-w-0">
                     <span class="flex items-center gap-2 font-black text-neutral"><x-heroicon-o-identification class="h-5 w-5 shrink-0 text-primary" />اطلاعات شخصی</span>
                     <span class="mt-1 block text-xs text-slate-500">نام، شماره موبایل و ایمیل خود را مدیریت کنید.</span>
@@ -37,7 +37,7 @@
             <div class="border-t border-slate-100 p-5">@include('profile.partials.update-profile-information-form')</div>
         </details>
         <details class="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-info">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-info">
                 <span class="min-w-0">
                     <span class="flex items-center gap-2 font-black text-neutral"><x-heroicon-o-lock-closed class="h-5 w-5 shrink-0 text-info" />امنیت حساب</span>
                     <span class="mt-1 block text-xs text-slate-500">مدیریت و تغییر رمز عبور حساب.</span>
