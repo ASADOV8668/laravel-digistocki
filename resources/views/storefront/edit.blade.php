@@ -66,7 +66,7 @@
                 x-data="{ removeLogo: false, removeBusinessLicense: false, removeExteriorImage: false }"
                 class="w-full min-w-0 max-w-full space-y-5 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             @csrf @method('PUT')
-            <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+            <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="min-w-0"><label for="store-first-name" class="mb-2 block text-sm font-bold text-neutral">نام <span
                             class="text-error">*</span></label><input id="store-first-name" name="first_name"
                         value="{{ old('first_name', $store?->first_name ?? ($nameParts['first_name'] ?? '')) }}" required
@@ -76,7 +76,7 @@
                         value="{{ old('last_name', $store?->last_name ?? ($nameParts['last_name'] ?? '')) }}" required
                         class="public-input min-w-0 max-w-full"></div>
             </div>
-            <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+            <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="min-w-0"><label for="store-national-id" class="mb-2 block text-sm font-bold text-neutral">کد ملی <span
                             class="text-error">*</span></label><input id="store-national-id" name="national_id"
                         value="{{ old('national_id', $store?->national_id ?? auth()->user()->national_id) }}"
@@ -91,7 +91,7 @@
                     <p class="mt-1 text-[11px] text-slate-400">شماره تماس از حساب کاربری دریافت شده و قابل ویرایش نیست.</p>
                 </div>
             </div>
-            <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+            <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="min-w-0"><label for="store-license-number" class="mb-2 block text-sm font-bold text-neutral">شماره صنفی
                         <span class="text-error">*</span></label><input id="store-license-number"
                         name="business_license_number"
@@ -153,7 +153,7 @@
                     <p class="mt-1 text-xs font-bold text-error" role="alert">{{ $message }}</p>
                 @enderror
             </div>
-            <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+            <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="min-w-0"><label for="store-license" class="mb-2 block text-sm font-bold text-neutral">تصویر جواز کسب <span
                             class="text-error">*</span></label><input id="store-license" name="business_license"
                         type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif" @required(!$store?->business_license_path)
@@ -233,7 +233,7 @@
             <div class="border-t border-slate-100 pt-5">
                 <h2 class="text-base font-black text-neutral">کانال‌های ارتباطی (اختیاری)</h2>
                 <p class="mt-1 text-xs text-slate-400">نام کاربری کافی است و نیازی به واردکردن آدرس کامل سایت نیست.</p>
-                <div class="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
+                <div class="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                     @foreach ($socialChannels as $channel)
                         <div class="min-w-0">
                             <label for="{{ $channel['id'] }}" class="mb-2 block text-sm font-bold text-neutral">{{ $channel['label'] }}</label>
@@ -275,7 +275,7 @@
                     <x-heroicon-o-clock class="mt-0.5 h-5 w-5 shrink-0" />
                     <p>تا زمان اعلام نتیجه مدیریت، فرم ویرایش در دسترس نیست. پس از تأیید یا رد درخواست، امکان ادامه فرآیند برای شما فعال می‌شود.</p>
                 </div>
-                <div class="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+                <div class="grid min-w-0 grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                     <div class="rounded-lg bg-slate-50 p-3"><span class="text-xs text-slate-400">نام مالک</span><strong class="mt-1 block text-neutral">{{ trim($store->first_name.' '.$store->last_name) ?: auth()->user()->name }}</strong></div>
                     <div class="rounded-lg bg-slate-50 p-3"><span class="text-xs text-slate-400">نام فروشگاه</span><strong class="mt-1 block text-neutral">{{ $store->name }}</strong></div>
                     <div class="rounded-lg bg-slate-50 p-3"><span class="text-xs text-slate-400">شناسه اینترنتی</span><strong class="mt-1 block text-neutral" dir="ltr">/store/{{ $store->slug }}</strong></div>
