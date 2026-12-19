@@ -32,6 +32,7 @@ class PhaseTwoHundredFiftyEightListingSellerContactActionsTest extends TestCase
             ->assertOk()
             ->assertSee('aria-label="تماس تلفنی با فروشنده"', false)
             ->assertSee('title="چت با فروشنده"', false)
+            ->assertSee('class="seller-contact-glass"', false)
             ->assertSee('tel:09120000000', false)
             ->assertSee('href="sms:09120000000?body=', false)
             ->assertSee('aria-hidden="true" tabindex="-1" hidden', false)
@@ -84,7 +85,9 @@ class PhaseTwoHundredFiftyEightListingSellerContactActionsTest extends TestCase
             ->assertSee('aria-label="واتساپ فروشنده"', false)
             ->assertSee('aria-label="اینستاگرام فروشنده"', false)
             ->assertSee('aria-label="بله فروشنده"', false)
-            ->assertSee('class="flex min-w-0 items-center gap-1"', false)
+            ->assertSee('class="seller-social-links"', false)
+            ->assertSee('seller-social-glass__icon', false)
+            ->assertSee('class="seller-contact-actions flex min-w-0 flex-wrap items-center gap-2"', false)
             ->assertSee('target="_blank" rel="noopener noreferrer"', false);
 
         $this->assertTrue($store->isPubliclyEnabled());

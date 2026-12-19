@@ -1,3 +1,5 @@
+@import './components/social-glass.css';
+
 @font-face {
     font-family: 'Vazirmatn';
     src: url('../fonts/Vazirmatn[wght].woff2') format('woff2');
