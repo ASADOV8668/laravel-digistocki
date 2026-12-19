@@ -31,6 +31,56 @@
 }
 
 @layer components {
+    .store-date-dialog {
+        width: min(92vw, 24rem);
+        max-height: 90vh;
+        margin: auto;
+        padding: 1rem;
+        border: 1px solid rgb(148 163 184 / .35);
+        border-radius: 1rem;
+        background: white;
+        color: #1e293b;
+        box-shadow: 0 16px 48px rgb(15 23 42 / .2);
+    }
+    .dark .store-date-dialog { background: #0f172a; color: #f1f5f9; }
+    .store-date-dialog::backdrop { background: rgb(15 23 42 / .45); }
+    .store-date-wheels { position: relative; display: flex; gap: .25rem; isolation: isolate; }
+    .store-date-highlight {
+        position: absolute;
+        top: 80px;
+        left: 0;
+        right: 0;
+        height: 40px;
+        border-radius: .6rem;
+        background: rgb(235 7 63 / .09);
+        pointer-events: none;
+        z-index: -1;
+    }
+    .store-date-wheel-column {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 200px;
+        padding-block: 80px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scroll-snap-type: y mandatory;
+        scrollbar-width: none;
+        mask-image: linear-gradient(transparent, black 27%, black 73%, transparent);
+    }
+    .store-date-wheel-column::-webkit-scrollbar { display: none; }
+    .store-date-wheel-option {
+        display: block;
+        width: 100%;
+        height: 40px;
+        scroll-snap-align: center;
+        font-size: .9rem;
+        text-align: center;
+        color: #64748b;
+        white-space: nowrap;
+    }
+    .store-date-wheel-option[aria-selected='true'] { color: #eb073f; font-weight: 700; }
+    .dark .store-date-wheel-option { color: #cbd5e1; }
+    .dark .store-date-wheel-option[aria-selected='true'] { color: #fb7185; }
     .profile-glass-surface {
         border: 1px solid rgb(255 255 255 / 0.88);
         background: linear-gradient(135deg, rgb(255 255 255 / 0.48), rgb(248 250 252 / 0.24) 52%, rgb(219 234 254 / 0.28));
@@ -269,7 +319,8 @@
     .public-select { @apply block w-full rounded-lg border border-slate-200 bg-slate-50 text-sm text-neutral shadow-sm transition focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:disabled:bg-slate-800; }
     .store-registration-form > :is(div, button) { width: 100%; max-width: 300px; margin-inline: auto; }
     .store-registration-form .grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-    .store-registration-form label[for^='store-']:not([for$='-camera']) { @apply mb-[2px] block text-sm font-medium text-neutral; }
+    .store-registration-form label[for^='store-']:not([for$='-camera']):not(.store-file-action) { @apply mb-[2px] block text-sm font-medium text-neutral; }
+    .store-registration-form .store-file-action { width: 125px; height: 32px; justify-content: center; flex-shrink: 0; }
     .store-registration-form .grid > div > p:first-child { margin-bottom: 2px; }
     .store-registration-form :is(input:not([type]), input[type='text'], input[type='url'], input[type='tel'], input[type='number'], input[type='file'], select) { height: 38px; min-width: 0; }
     .store-registration-form :is(input:not([type]), input[type='text'], input[type='url'], input[type='tel'], input[type='number'], select) { @apply py-0 text-sm; }

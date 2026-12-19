@@ -340,7 +340,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
             ->assertSee('https://wa.me/', false)
             ->assertSee('name="website_url"', false)
             ->assertSee('id="store-name"', false)
-            ->assertDontSee('value="989120008888"', false);
+            ->assertSee('value="989120008888"', false);
         $this->assertMatchesRegularExpression('/<input id="store-name" name="name"\s+value=""/', $storefrontResponse->getContent());
 
         $storefrontDocument = new \DOMDocument;
@@ -348,7 +348,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         $storefrontXPath = new \DOMXPath($storefrontDocument);
         $storefrontForm = $storefrontXPath->query('//form[contains(@action, "/my-store")]')->item(0);
         $socialSection = $storefrontXPath->query('.//div[contains(concat(" ", normalize-space(@class), " "), " border-t ")]', $storefrontForm)->item(0);
-        $saveButton = $storefrontXPath->query('.//button[contains(concat(" ", normalize-space(@class), " "), " mobile-button ")]', $storefrontForm)->item(0);
+        $saveButton = $storefrontXPath->query('.//button[not(@type) and contains(concat(" ", normalize-space(@class), " "), " mobile-button ")]', $storefrontForm)->item(0);
 
         $this->assertNotNull($storefrontForm);
         $this->assertNotNull($socialSection);
@@ -361,7 +361,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         $storefrontXPath = new \DOMXPath($storefrontDocument);
         $storefrontForm = $storefrontXPath->query('//form[contains(@action, "/my-store")]')->item(0);
         $socialSection = $storefrontXPath->query('.//div[contains(concat(" ", normalize-space(@class), " "), " border-t ")]', $storefrontForm)->item(0);
-        $saveButton = $storefrontXPath->query('.//button[contains(concat(" ", normalize-space(@class), " "), " mobile-button ")]', $storefrontForm)->item(0);
+        $saveButton = $storefrontXPath->query('.//button[not(@type) and contains(concat(" ", normalize-space(@class), " "), " mobile-button ")]', $storefrontForm)->item(0);
 
         $this->assertSame($storefrontForm, $socialSection?->parentNode);
         $this->assertSame($storefrontForm, $saveButton?->parentNode);

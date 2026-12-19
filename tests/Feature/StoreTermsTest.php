@@ -12,6 +12,20 @@ class StoreTermsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_reviewed_terms_publish_without_overwriting_drafts_or_requiring_reacceptance(): void
+    {
+        $this->artisan('store-terms:publish-updated')->assertFailed();
+        $this->artisan('store-terms:publish-updated --publish')->assertFailed();
+        $original = $this->publishStoreTerms();
+        $this->artisan('store-terms:publish-updated --publish')->assertSuccessful();
+        $current = StoreTermsVersion::current();
+        $this->assertSame($original->version + 1, $current->version);
+        $this->assertFalse($current->reaccept_required);
+        $this->assertStringContainsString('ممنوعیت واگذاری حساب و هویت', $current->body);
+        $this->artisan('store-terms:publish-updated --publish')->assertSuccessful();
+        $this->assertSame($current->id, StoreTermsVersion::current()->id);
+    }
+
     public function test_initial_terms_are_a_draft_and_registration_requires_published_consent(): void
     {
         $this->assertNull(StoreTermsVersion::current());
