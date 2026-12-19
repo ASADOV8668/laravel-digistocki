@@ -1,6 +1,7 @@
 <x-guest-layout title="ایجاد حساب کاربری" :showIntro="false">
+    <div class="-mt-2">
     @php($step = $step ?? 'profile')
-    <div class="mb-6 text-center">
+    <div class="mb-4 text-center">
         <h1 class="text-xl font-black text-slate-900">ایجاد حساب کاربری</h1>
         <p class="mt-2 text-xs text-slate-500">با چند قدم ساده در دیجی استوکی ثبت‌نام کنید.</p>
     </div>
@@ -16,12 +17,12 @@
         <div class="mb-4 rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-600">
             کد تأیید برای شماره <span class="font-bold" dir="ltr">{{ $mobile }}</span> ارسال شد.
         </div>
-        <form method="POST" action="{{ route('register.otp.verify') }}" class="space-y-4">
+        <form method="POST" action="{{ route('register.otp.verify') }}" class="space-y-4 [&>div]:mx-auto [&>div]:w-full [&>div]:max-w-[250px]">
             @csrf
             <input type="hidden" name="mobile" value="{{ $mobile }}">
             <div>
-                <x-input-label for="otp" value="کد تأیید پیامکی" />
-                <x-text-input id="otp" data-otp-autofill class="mt-2 block w-full text-center tracking-[0.5em]" type="tel" name="otp" required autofocus autocomplete="one-time-code" inputmode="numeric" pattern="[0-9۰-۹٠-٩]{5}" maxlength="5" dir="ltr" placeholder="کد ۵ رقمی" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,5)" aria-describedby="otp-expiry otp-error" />
+                <x-input-label class="!mb-0" for="otp" value="کد تأیید پیامکی" />
+                <x-text-input id="otp" data-otp-autofill class="mt-[5px] block h-[38px] w-full py-0 text-center tracking-[0.5em]" type="tel" name="otp" required autofocus autocomplete="one-time-code" inputmode="numeric" pattern="[0-9۰-۹٠-٩]{5}" maxlength="5" dir="ltr" placeholder="کد ۵ رقمی" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,5)" aria-describedby="otp-expiry otp-error" />
                 <p id="otp-expiry" role="timer" aria-live="polite" aria-atomic="true" class="mt-2 text-center text-xs text-slate-500">کد تا {{ max(1, (int) ceil((($otpExpiresAt ?? time()) - time()) / 60)) }} دقیقه معتبر است.</p>
                 <div id="otp-error"><x-input-error :messages="$errors->get('otp')" class="mt-2" /></div>
             </div>
@@ -42,49 +43,50 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('register') }}" class="space-y-2">
+        <form method="POST" action="{{ route('register') }}" class="space-y-2 [&>div]:mx-auto [&>div]:w-full [&>div]:max-w-[250px]">
             @csrf
             @if (session()->has('registration_mobile_verified'))
                 <input type="hidden" name="mobile" value="{{ $mobile }}">
             @else
                 <div>
                     <div class="flex items-center justify-between">
-                        <x-input-label for="mobile" value="شماره تماس" />
+                        <x-input-label class="!mb-0" for="mobile" value="شماره تماس" />
                         <span class="text-[11px] text-slate-400">۱۱ رقم</span>
                     </div>
-                    <x-text-input id="mobile" class="mt-2 block w-full" type="tel" name="mobile" :value="old('mobile', $mobile)" required autocomplete="tel" inputmode="numeric" pattern="09[0-9۰-۹٠-٩]{9}" minlength="11" maxlength="11" dir="ltr" placeholder="09120000000" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,11)" aria-describedby="mobile-help mobile-error" />
+                    <x-text-input id="mobile" class="mt-[5px] block h-[38px] w-full py-0" type="tel" name="mobile" :value="old('mobile', $mobile)" required autocomplete="tel" inputmode="numeric" pattern="09[0-9۰-۹٠-٩]{9}" minlength="11" maxlength="11" dir="ltr" placeholder="09120000000" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,11)" aria-describedby="mobile-help mobile-error" />
                     <p id="mobile-help" class="mt-1 text-xs text-slate-500">شماره موبایل را با ۰۹ و دقیقاً ۱۱ رقم وارد کنید.</p>
                     <div id="mobile-error"><x-input-error :messages="$errors->get('mobile')" class="mt-2" /></div>
                 </div>
             @endif
 
             <div>
-                <x-input-label for="name" value="نام" />
-                <x-text-input id="name" class="mt-2 block w-full" type="text" name="name" :value="old('name')" required autocomplete="given-name" aria-describedby="name-error" />
+                <x-input-label class="!mb-0" for="name" value="نام" />
+                <x-text-input id="name" class="mt-[5px] block h-[38px] w-full py-0" type="text" name="name" :value="old('name')" required autocomplete="given-name" aria-describedby="name-error" />
                 <div id="name-error"><x-input-error :messages="$errors->get('name')" class="mt-2" /></div>
             </div>
 
             <div>
-                <x-input-label for="last_name" value="نام خانوادگی" />
-                <x-text-input id="last_name" class="mt-2 block w-full" type="text" name="last_name" :value="old('last_name')" required autocomplete="family-name" />
+                <x-input-label class="!mb-0" for="last_name" value="نام خانوادگی" />
+                <x-text-input id="last_name" class="mt-[5px] block h-[38px] w-full py-0" type="text" name="last_name" :value="old('last_name')" required autocomplete="family-name" />
                 <x-input-error :messages="$errors->get('last_name')" class="mt-2" />
             </div>
 
             <div>
-                <x-input-label for="password" value="رمز عبور" />
-                <div x-data="{ visible: false }" class="relative mt-2">
-                    <input id="password" class="public-input block h-11 w-full ps-12 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
+                <x-input-label class="!mb-0" for="password" value="رمز عبور" />
+                <div x-data="{ visible: false }" class="relative mt-[5px]">
+                    <input id="password" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" aria-describedby="registration-password-hint" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
                     <button type="button" @click="visible = !visible" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
                 </div>
                 <x-input-error :messages="$errors->get('password')" class="mt-2" />
             </div>
 
             <div>
-                <x-input-label for="password_confirmation" value="تکرار رمز عبور" />
-                <div x-data="{ visible: false }" class="relative mt-2">
-                    <input id="password_confirmation" class="public-input block h-11 w-full ps-12 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password_confirmation" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
+                <x-input-label class="!mb-0" for="password_confirmation" value="تکرار رمز عبور" />
+                <div x-data="{ visible: false }" class="relative mt-[5px]">
+                    <input id="password_confirmation" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password_confirmation" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
                     <button type="button" @click="visible = !visible" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش تکرار رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
                 </div>
+                <p id="registration-password-hint" class="mt-1 text-xs text-slate-500">رمز عبور باید حداقل ۸ کاراکتر باشد.</p>
             </div>
 
             <x-primary-button class="w-full">{{ session()->has('registration_mobile_verified') ? 'ایجاد حساب کاربری' : 'ایجاد حساب و ارسال کد تأیید' }}</x-primary-button>
@@ -92,4 +94,5 @@
     @endif
 
     <div class="mt-6 border-t border-slate-100 pt-5 text-center text-xs text-slate-500">قبلاً ثبت‌نام کرده‌اید؟ <a href="{{ route('login') }}" class="font-black text-primary">وارد شوید</a></div>
+    </div>
 </x-guest-layout>

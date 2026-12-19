@@ -58,7 +58,7 @@ class RegisteredUserController extends Controller
                     'last_name' => ['required', 'string', 'max:255'],
                     'national_id' => ['nullable', 'digits:10', Rule::unique(User::class, 'national_id')],
                     'email' => ['nullable', 'email', 'max:255', Rule::unique(User::class, 'email')],
-                    'password' => ['required', 'confirmed', 'string', 'min:8', 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/\d/'],
+                    'password' => ['required', 'confirmed', 'string', 'min:8'],
                 ]);
                 $request->session()->put('registration_pending_profile', [
                     'name' => $profile['name'],
@@ -109,7 +109,7 @@ class RegisteredUserController extends Controller
             'email' => ['nullable', 'email', 'max:255', Rule::unique(User::class, 'email')],
             'invite_code' => ['nullable', 'string', 'max:100'],
             'national_id' => ['nullable', 'digits:10', Rule::unique(User::class, 'national_id')],
-            'password' => [$hasPendingProfile ? 'nullable' : ($newCredentialFlow ? 'required' : 'nullable'), 'confirmed', 'string', 'min:8', 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/\d/'],
+            'password' => [$hasPendingProfile ? 'nullable' : ($newCredentialFlow ? 'required' : 'nullable'), 'confirmed', 'string', 'min:8'],
         ]);
         $mobile = $request->session()->get('registration_mobile_verified');
         $pending = $request->session()->pull('registration_pending_profile', []);
