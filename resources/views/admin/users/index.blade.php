@@ -36,7 +36,7 @@
                 ]));
             };
         @endphp
-        <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
             <a href="{{ route('admin.users.index', $cardQuery) }}"
                 @if (! $activeOnly && $role === null && $filter === null) aria-current="true" @endif
                 @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-info/30 focus-visible:ring-2 focus-visible:ring-info', 'ring-2 ring-info' => ! $activeOnly && $role === null && $filter === null])><span
@@ -65,6 +65,20 @@
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['can_post']) }}</strong><span
                         class="text-[11px] font-bold text-slate-500">مجاز به ثبت آگهی</span></span></a>
+            <a href="{{ route('admin.users.index', $cardQuery + ['filter' => 'sellers']) }}"
+                @if ($filter === 'sellers') aria-current="true" @endif
+                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-info/30 focus-visible:ring-2 focus-visible:ring-info', 'ring-2 ring-info' => $filter === 'sellers'])>
+                <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-info/10 text-info"><x-heroicon-o-building-storefront class="h-5 w-5" /></span>
+                <span><strong class="block text-lg font-black text-slate-900">{{ number_format($userStats['sellers']) }}</strong>
+                    <span class="text-[11px] font-bold text-slate-500">کاربران فروشگاهی</span></span>
+            </a>
+            <a href="{{ route('admin.users.index', $cardQuery + ['filter' => 'regular']) }}"
+                @if ($filter === 'regular') aria-current="true" @endif
+                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-success/30 focus-visible:ring-2 focus-visible:ring-success', 'ring-2 ring-success' => $filter === 'regular'])>
+                <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-success/10 text-success"><x-heroicon-o-user class="h-5 w-5" /></span>
+                <span><strong class="block text-lg font-black text-slate-900">{{ number_format($userStats['regular']) }}</strong>
+                    <span class="text-[11px] font-bold text-slate-500">کاربران عادی</span></span>
+            </a>
         </div>
 
         <div class="admin-card p-5">
@@ -79,6 +93,7 @@
                 @if ($activeOnly)
                     <input type="hidden" name="active" value="1">
                 @endif
+                @if ($filter)<input type="hidden" name="filter" value="{{ $filter }}">@endif
                 <div class="relative"><x-heroicon-o-magnifying-glass
                         class="pointer-events-none absolute right-3 top-3 h-5 w-5 text-slate-400" /><input
                         name="q" value="{{ request('q') }}" placeholder="نام، موبایل یا ایمیل"
@@ -93,7 +108,7 @@
                 <div class="flex gap-2"><button
                         class="flex-1 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-info">اعمال
                         فیلتر</button>
-                    @if (request()->hasAny(['q', 'role', 'active']))
+                    @if (request()->hasAny(['q', 'role', 'active', 'filter']))
                         <a href="{{ route('admin.users.index') }}"
                             class="inline-flex items-center justify-center rounded-xl bg-slate-100 px-4 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-200">پاک‌کردن</a>
                     @endif
@@ -149,9 +164,14 @@
                                             class="rounded-full px-2.5 py-1 text-[10px] font-black {{ $user->can_post_listings ? 'bg-info/10 text-info' : 'bg-warning/10 text-warning' }}">{{ $user->can_post_listings ? 'ثبت آگهی مجاز' : 'ثبت آگهی مسدود' }}</span>
                                     </div>
                                 </td>
-                                <td class="px-5 py-4"><strong
-                                        class="text-lg font-black text-slate-800">{{ number_format($user->listings_count) }}</strong><span
-                                        class="mr-1 text-xs text-slate-400">آگهی</span></td>
+                                <td class="px-5 py-4">
+                                    <a href="{{ route('admin.listings.index', ['user_id' => $user->id]) }}"
+                                        class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-primary hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-primary"
+                                        title="نمایش آگهی‌های {{ $user->personalDisplayName() }}">
+                                        <strong class="text-lg font-black">{{ number_format($user->listings_count) }}</strong>
+                                        <span class="text-xs">آگهی</span>
+                                    </a>
+                                </td>
                                 <td class="px-5 py-4">
                                     <div class="flex min-w-[330px] flex-wrap justify-end gap-2"><a
                                             href="{{ route('admin.storefronts.edit', $user) }}"

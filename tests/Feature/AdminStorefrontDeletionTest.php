@@ -52,6 +52,8 @@ class AdminStorefrontDeletionTest extends TestCase
         ]);
         $this->actingAs($admin)->get(route('admin.listings.index', ['user_id' => $owner->id]))
             ->assertOk()->assertSee('Listing');
+        $this->get(route('admin.users.index'))
+            ->assertOk()->assertSee(route('admin.listings.index', ['user_id' => $owner->id]));
         $this->delete(route('admin.storefronts.destroy', $store))
             ->assertSessionHasErrors('storefront');
         $this->assertDatabaseHas('seller_stores', ['id' => $store->id]);

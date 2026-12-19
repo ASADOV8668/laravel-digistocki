@@ -141,11 +141,33 @@
             </form>
         </div>
 
-        <div class="admin-card overflow-hidden">
+        @if ($errors->has('bulk') || $errors->has('ids') || $errors->has('ids.*'))
+            <p role="alert" class="rounded-xl bg-error/10 p-3 text-sm font-bold text-error">{{ $errors->first('bulk') ?: $errors->first('ids') ?: $errors->first('ids.*') }}</p>
+        @endif
+        <div class="admin-card overflow-hidden"
+            x-data="{ ids: @js($listings->pluck('id')->map(fn ($id) => (string) $id)->values()), selected: [], allSelected() { return this.ids.length > 0 && this.selected.length === this.ids.length } }">
+            <form method="POST" action="{{ route('admin.listings.bulk-archive') }}"
+                onsubmit="return confirm('آگهی‌های انتخاب‌شده به بایگانی منتقل شوند؟')"
+                class="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
+                @csrf
+                <label class="inline-flex items-center gap-2 text-sm font-bold">
+                    <input type="checkbox" class="rounded border-slate-300 text-primary" :checked="allSelected()"
+                        x-effect="$el.indeterminate = selected.length > 0 && !allSelected()"
+                        @change="selected = $event.target.checked ? [...ids] : []" :disabled="ids.length === 0">
+                    انتخاب همه این صفحه
+                </label>
+                <span class="text-xs text-slate-500"><span x-text="selected.length">0</span> انتخاب‌شده</span>
+                <button type="button" @click="selected = []" :disabled="selected.length === 0"
+                    class="rounded-lg px-3 py-2 text-xs font-bold text-slate-600 disabled:opacity-40">لغو انتخاب</button>
+                <button type="submit" :disabled="selected.length === 0"
+                    class="rounded-lg border border-error/20 px-3 py-2 text-xs font-bold text-error disabled:opacity-40">حذف و بایگانی انتخاب‌شده‌ها</button>
+                <template x-for="id in selected" :key="id"><input type="hidden" name="ids[]" :value="id"></template>
+            </form>
             <div class="hidden overflow-x-auto lg:block">
                 <table class="min-w-full text-right text-sm">
                     <thead class="border-b border-slate-100 bg-slate-50 text-xs font-black text-slate-500">
                         <tr>
+                            <th class="px-3 py-4"><span class="sr-only">انتخاب</span></th>
                             <th class="px-5 py-4">آگهی</th>
                             <th class="px-5 py-4">ثبت‌کننده</th>
                             <th class="px-5 py-4">وضعیت</th>
@@ -166,6 +188,8 @@
     }
 )
                             <tr class="transition hover:bg-slate-50">
+                                <td class="px-3 py-4"><input type="checkbox" value="{{ $listing->id }}" x-model="selected"
+                                    aria-label="انتخاب {{ $listing->title }}" class="rounded border-slate-300 text-primary"></td>
                                 <td class="px-5 py-4">
                                     <div class="flex min-w-[250px] items-center gap-3">
                                         @if ($listing->primaryImage)
@@ -235,7 +259,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-5 py-14 text-center text-sm text-slate-400">آگهی‌ای با
+                                <td colspan="7" class="px-5 py-14 text-center text-sm text-slate-400">آگهی‌ای با
                                     این فیلتر پیدا نشد.</td>
                             </tr>
                         @endforelse
@@ -255,6 +279,8 @@
 )
                     <article class="p-5">
                         <div class="flex gap-3">
+                            <input type="checkbox" value="{{ $listing->id }}" x-model="selected"
+                                aria-label="انتخاب {{ $listing->title }}" class="mt-1 rounded border-slate-300 text-primary">
                             @if ($listing->primaryImage)
                                 <img src="{{ $listing->primaryImage->displayUrl(true) }}"
                                     alt="{{ $listing->title }}" class="h-14 w-14 shrink-0 rounded-xl object-cover"

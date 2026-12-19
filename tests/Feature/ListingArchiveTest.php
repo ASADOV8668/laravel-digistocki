@@ -14,6 +14,29 @@ class ListingArchiveTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_can_archive_only_selected_listings_in_bulk(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $owner = User::factory()->create();
+        $brand = Brand::create(['name' => 'Brand', 'slug' => 'bulk-brand']);
+        $model = PhoneModel::create(['brand_id' => $brand->id, 'name' => 'Model', 'slug' => 'bulk-model']);
+        $listings = collect(range(1, 3))->map(fn ($number) => Listing::create([
+            'user_id' => $owner->id, 'brand_id' => $brand->id, 'phone_model_id' => $model->id,
+            'title' => 'Listing '.$number, 'slug' => 'bulk-listing-'.$number, 'price' => 100, 'status' => 'pending',
+        ]));
+
+        $this->actingAs($admin)->get(route('admin.listings.index'))
+            ->assertOk()->assertSee('انتخاب همه این صفحه');
+        $this->post(route('admin.listings.bulk-archive'), ['ids' => [$listings[0]->id, $listings[1]->id]])
+            ->assertRedirect()->assertSessionHas('status');
+        $this->assertSoftDeleted('listings', ['id' => $listings[0]->id]);
+        $this->assertSoftDeleted('listings', ['id' => $listings[1]->id]);
+        $this->assertDatabaseHas('listings', ['id' => $listings[2]->id, 'deleted_at' => null]);
+        $this->post(route('admin.listings.bulk-archive'), ['ids' => [$listings[2]->id, 999999999]])
+            ->assertSessionHasErrors('ids.1');
+        $this->assertDatabaseHas('listings', ['id' => $listings[2]->id, 'deleted_at' => null]);
+    }
+
     public function test_archived_listing_survives_account_deletion_until_retention_expires(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

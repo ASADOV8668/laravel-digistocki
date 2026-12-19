@@ -55,7 +55,7 @@ class UserController extends Controller
             'is_active' => (bool) ($validated['is_active'] ?? false),
             'can_post_listings' => (bool) ($validated['can_post_listings'] ?? false),
             'can_delete_attributes' => $request->user()->isSuperAdmin()
-                && in_array($validated['role'], ['technical', 'technical_admin'], true)
+                && $validated['role'] === 'technical'
                 && (bool) ($validated['can_delete_attributes'] ?? false),
             'listing_import_parser_id' => $validated['listing_import_parser_id'] ?? null,
         ])->save();
@@ -105,7 +105,7 @@ class UserController extends Controller
             'is_active' => (bool) ($validated['is_active'] ?? false),
             'can_post_listings' => (bool) ($validated['can_post_listings'] ?? false),
             'can_delete_attributes' => $request->user()->isSuperAdmin()
-                && in_array($validated['role'], ['technical', 'technical_admin'], true)
+                && $validated['role'] === 'technical'
                 && (bool) ($validated['can_delete_attributes'] ?? false),
             'listing_import_parser_id' => $validated['listing_import_parser_id'] ?? null,
             'mobile_verified_at' => now(),
@@ -120,10 +120,10 @@ class UserController extends Controller
         $perPageOptions = $this->adminPerPageOptions();
         $role = $request->input('role');
         $role = is_string($role) && in_array($role, [
-            'user', 'admin', 'technical', 'accounting', 'super_admin', 'technical_admin',
+            'user', 'admin', 'technical', 'accounting', 'super_admin',
         ], true) ? $role : null;
         $filter = $request->input('filter');
-        $filter = is_string($filter) && in_array($filter, ['active', 'admins', 'can_post'], true) ? $filter : null;
+        $filter = is_string($filter) && in_array($filter, ['active', 'admins', 'can_post', 'sellers', 'regular'], true) ? $filter : null;
         $activeOnly = $request->input('active') === '1' || $filter === 'active';
         $sort = $request->input('sort', 'created_at');
         $sort = is_string($sort) && in_array($sort, ['name', 'created_at', 'listings'], true) ? $sort : 'created_at';
@@ -133,8 +133,10 @@ class UserController extends Controller
         $userStats = [
             'total' => User::query()->count(),
             'active' => User::query()->where('is_active', true)->count(),
-            'admins' => User::query()->whereIn('role', ['admin', 'super_admin', 'technical_admin'])->count(),
+            'admins' => User::query()->where(fn (Builder $query) => $query->whereIn('role', ['admin', 'super_admin'])->orWhereIn('department_role', ['technical', 'accounting']))->count(),
             'can_post' => User::query()->where('can_post_listings', true)->count(),
+            'sellers' => User::query()->whereHas('storefront')->count(),
+            'regular' => User::query()->where('role', 'user')->whereDoesntHave('storefront')->count(),
         ];
 
         $users = User::query()
@@ -151,7 +153,7 @@ class UserController extends Controller
             ->when($role !== null, function (Builder $query) use ($role) {
                 if ($role === 'admin') {
                     $query->whereIn('role', ['admin', 'super_admin']);
-                } elseif (in_array($role, ['super_admin', 'technical_admin'], true)) {
+                } elseif ($role === 'super_admin') {
                     $query->where('role', $role);
                 } else {
                     $attributes = User::attributesForAdministrationRole($role);
@@ -160,8 +162,10 @@ class UserController extends Controller
                 }
             })
             ->when($filter === 'active', fn (Builder $query) => $query->where('is_active', true))
-            ->when($filter === 'admins', fn (Builder $query) => $query->whereIn('role', ['admin', 'super_admin', 'technical_admin']))
+            ->when($filter === 'admins', fn (Builder $query) => $query->where(fn (Builder $admins) => $admins->whereIn('role', ['admin', 'super_admin'])->orWhereIn('department_role', ['technical', 'accounting'])))
             ->when($filter === 'can_post', fn (Builder $query) => $query->where('can_post_listings', true))
+            ->when($filter === 'sellers', fn (Builder $query) => $query->whereHas('storefront'))
+            ->when($filter === 'regular', fn (Builder $query) => $query->where('role', 'user')->whereDoesntHave('storefront'))
             ->orderBy($sortColumn, $direction)
             ->paginate($perPage)
             ->withQueryString();

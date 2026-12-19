@@ -80,7 +80,6 @@ class User extends Authenticatable implements HasMedia
         'user' => 'کاربر عادی',
         'admin' => 'مدیر سیستم',
         'super_admin' => 'مدیر ارشد',
-        'technical_admin' => 'مدیر فنی',
         'technical' => 'مدیر فنی',
         'accounting' => 'مدیر حسابداری',
     ];
@@ -89,7 +88,6 @@ class User extends Authenticatable implements HasMedia
     {
         return match ($this->role ?? 'user') {
             'admin', 'super_admin' => 'admin',
-            'technical_admin' => 'technical',
             default => $this->department_role ?? 'user',
         };
     }
@@ -97,7 +95,7 @@ class User extends Authenticatable implements HasMedia
     public static function attributesForAdministrationRole(string $role): array
     {
         return match ($role) {
-            'admin', 'super_admin', 'technical_admin' => ['role' => $role, 'department_role' => null],
+            'admin', 'super_admin' => ['role' => $role, 'department_role' => null],
             'technical', 'accounting' => ['role' => 'user', 'department_role' => $role],
             default => ['role' => 'user', 'department_role' => null],
         };
@@ -105,7 +103,7 @@ class User extends Authenticatable implements HasMedia
 
     public function isAdmin(): bool
     {
-        return in_array($this->role ?? 'user', ['admin', 'super_admin', 'technical_admin'], true);
+        return in_array($this->role ?? 'user', ['admin', 'super_admin'], true);
     }
 
     public function isSuperAdmin(): bool
@@ -123,15 +121,13 @@ class User extends Authenticatable implements HasMedia
     {
         return match ($this->role ?? 'user') {
             'super_admin', 'admin' => 'مدیر ارشد',
-            'technical_admin' => 'مدیر فنی',
-            default => 'کاربر',
+            default => self::ADMINISTRABLE_ROLES[$this->administrationRole()] ?? 'کاربر',
         };
     }
 
     public function isTechnicalAdmin(): bool
     {
-        return ($this->role ?? 'user') === 'technical_admin'
-            || $this->department_role === 'technical';
+        return $this->administrationRole() === 'technical';
     }
 
     public function canDeleteAttributes(): bool

@@ -3,12 +3,29 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\SellerStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class AdminUserRoleTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_store_and_regular_user_cards_filter_by_store_ownership(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seller = User::factory()->create(['role' => 'user']);
+        $applicant = User::factory()->create(['role' => 'user']);
+        $regular = User::factory()->create(['role' => 'user']);
+        SellerStore::create(['user_id' => $seller->id, 'slug' => 'seller-card', 'name' => 'Store', 'approval_status' => 'approved']);
+        SellerStore::create(['user_id' => $applicant->id, 'slug' => 'applicant-card', 'name' => 'Pending', 'approval_status' => 'pending']);
+
+        $this->actingAs($admin)->get(route('admin.users.index', ['filter' => 'sellers']))
+            ->assertOk()->assertViewHas('userStats', fn ($stats) => $stats['sellers'] === 2 && $stats['regular'] === 1)
+            ->assertViewHas('users', fn ($users) => $users->total() === 2 && collect($users->items())->every(fn ($user) => in_array($user->id, [$seller->id, $applicant->id], true)));
+        $this->get(route('admin.users.index', ['filter' => 'regular']))
+            ->assertOk()->assertViewHas('users', fn ($users) => $users->total() === 1 && $users->items()[0]->is($regular));
+    }
 
     public function test_only_senior_admin_can_assign_department_and_system_roles(): void
     {

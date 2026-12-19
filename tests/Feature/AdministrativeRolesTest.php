@@ -15,7 +15,7 @@ class AdministrativeRolesTest extends TestCase
     public function test_senior_and_technical_roles_have_the_expected_capabilities(): void
     {
         $senior = User::factory()->create(['role' => 'super_admin']);
-        $technical = User::factory()->create(['role' => 'technical_admin']);
+        $technical = User::factory()->create(['role' => 'user', 'department_role' => 'technical']);
         $modules = app(AdminPriorityModules::class);
 
         $this->assertTrue($senior->isSeniorAdmin());
@@ -27,6 +27,22 @@ class AdministrativeRolesTest extends TestCase
         $this->assertFalse($technical->isSeniorAdmin());
         $this->assertSame('technical', $technical->administrationRole());
         $this->assertSame('مدیر فنی', $technical->administrationRoleLabel());
+    }
+
+    public function test_legacy_technical_role_is_converted_to_department_permissions(): void
+    {
+        $technical = User::factory()->create(['role' => 'technical_admin']);
+        $existing = User::factory()->create(['role' => 'user', 'department_role' => 'technical']);
+        $migration = require database_path('migrations/2026_12_20_000100_merge_legacy_technical_role.php');
+        $migration->up();
+
+        $this->assertSame('user', $technical->refresh()->role);
+        $this->assertSame('technical', $technical->department_role);
+        $this->assertSame('technical', $existing->refresh()->department_role);
+        $this->assertArrayNotHasKey('technical_admin', User::ADMINISTRABLE_ROLES);
+        app(SystemOptions::class)->set('admin_permissions_technical', json_encode(['reports']));
+        $this->assertTrue($technical->canAccessAdminArea('reports'));
+        $this->assertFalse($technical->canAccessAdminArea('users'));
     }
 
     public function test_senior_admin_can_be_changed_between_legacy_and_explicit_senior_roles(): void

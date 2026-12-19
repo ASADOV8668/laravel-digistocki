@@ -55,6 +55,30 @@ class ListingController extends Controller
         return back()->with('status', 'آگهی به بایگانی منتقل شد.');
     }
 
+    public function bulkArchive(Request $request, ListingArchiveService $archive): RedirectResponse
+    {
+        abort_unless($request->user()->canAccessAdminArea('listings'), 403);
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:500'],
+            'ids.*' => ['required', 'integer', 'distinct', \Illuminate\Validation\Rule::exists('listings', 'id')->whereNull('deleted_at')],
+        ]);
+        $listings = Listing::query()->whereKey($validated['ids'])->get();
+        $archived = 0;
+        $failed = 0;
+        foreach ($listings as $listing) {
+            try {
+                $archive->archive($listing);
+                $archived++;
+            } catch (Throwable $exception) {
+                report($exception);
+                $failed++;
+            }
+        }
+
+        $response = back()->with('status', "{$archived} آگهی به بایگانی منتقل شد.");
+        return $failed ? $response->withErrors(['bulk' => "بایگانی {$failed} آگهی ناموفق بود."]) : $response;
+    }
+
     public function restoreListing(Request $request, int $listing): RedirectResponse
     {
         $record = Listing::onlyTrashed()->findOrFail($listing);
