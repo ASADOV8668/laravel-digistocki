@@ -1,11 +1,6 @@
 <section>
     @php($needsPasswordSetup = session('password_setup_available') === true || ! $user->hasSetPassword())
-    <header>
-        <div class="flex items-center gap-2"><x-heroicon-o-lock-closed class="h-5 w-5 text-info" />
-            <h2 class="text-lg font-black text-neutral">امنیت حساب</h2>
-        </div>
-        <p class="mt-1 text-xs leading-6 text-slate-500">رمز عبور باید حداقل ۸ کاراکتر و شامل ترکیبی از حروف بزرگ و کوچک انگلیسی و اعداد باشد.</p>
-    </header>
+    <p class="mb-5 text-xs leading-6 text-slate-500">رمز عبور باید حداقل ۸ کاراکتر و شامل ترکیبی از حروف بزرگ و کوچک انگلیسی و اعداد باشد.</p>
     <form method="post" action="{{ route('password.update') }}" class="mt-5 space-y-4">@csrf @method('put')
         @if ($needsPasswordSetup)
             <div class="rounded-lg border border-info/20 bg-info/5 px-4 py-3 text-sm leading-7 text-info">

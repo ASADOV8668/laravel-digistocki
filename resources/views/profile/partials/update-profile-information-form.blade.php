@@ -1,10 +1,4 @@
 <section>
-    <header>
-        <div class="flex items-center gap-2"><x-heroicon-o-identification class="h-5 w-5 text-primary" />
-            <h2 class="text-lg font-black text-neutral">اطلاعات شخصی</h2>
-        </div>
-        <p class="mt-1 text-xs leading-6 text-slate-500">نام، شماره موبایل و ایمیل خود را مدیریت کنید.</p>
-    </header>
     <form id="send-verification" method="post" action="{{ route('verification.send') }}">@csrf</form>
     <form method="post" action="{{ route('profile.update') }}" class="mt-5 space-y-4">@csrf @method('patch')
         <div><x-input-label for="first_name" value="نام" /><x-text-input id="first_name" name="first_name"

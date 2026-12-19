@@ -20,7 +20,11 @@ class ProfileTest extends TestCase
             ->actingAs($user)
             ->get('/profile');
 
-        $response->assertOk()->assertDontSee('حذف حساب کاربری');
+        $response->assertOk()
+            ->assertSee('اطلاعات شخصی')
+            ->assertSee('امنیت حساب')
+            ->assertDontSee('حذف حساب کاربری');
+        $this->assertSame(2, substr_count($response->getContent(), '<details class="group'));
     }
 
     public function test_profile_information_can_be_updated(): void
