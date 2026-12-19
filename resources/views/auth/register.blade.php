@@ -1,9 +1,9 @@
 <x-guest-layout title="ایجاد حساب کاربری" :showIntro="false">
-    <div class="-mt-2">
+    <div class="-mt-4">
     @php($step = $step ?? 'profile')
     <div class="mb-4 text-center">
         <h1 class="text-xl font-black text-slate-900">ایجاد حساب کاربری</h1>
-        <p class="mt-2 text-xs text-slate-500">با چند قدم ساده در دیجی استوکی ثبت‌نام کنید.</p>
+        <p class="mt-1 text-xs text-slate-500">با چند قدم ساده در دیجی استوکی ثبت‌نام کنید.</p>
     </div>
 
     <x-auth-session-status class="mb-4" :status="session('status')" />
@@ -53,7 +53,7 @@
                         <x-input-label class="!mb-0" for="mobile" value="شماره تماس" />
                         <span class="text-[11px] text-slate-400">۱۱ رقم</span>
                     </div>
-                    <x-text-input id="mobile" class="mt-[5px] block h-[38px] w-full py-0" type="tel" name="mobile" :value="old('mobile', $mobile)" required autocomplete="tel" inputmode="numeric" pattern="09[0-9۰-۹٠-٩]{9}" minlength="11" maxlength="11" dir="ltr" placeholder="09120000000" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,11)" aria-describedby="mobile-help mobile-error" />
+                    <x-text-input id="mobile" class="mt-[5px] block h-[38px] w-full py-0 text-[18px] leading-[20px]" type="tel" name="mobile" :value="old('mobile', $mobile)" required autocomplete="tel" inputmode="numeric" pattern="09[0-9۰-۹٠-٩]{9}" minlength="11" maxlength="11" dir="ltr" placeholder="09120000000" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,11)" aria-describedby="mobile-help mobile-error" />
                     <p id="mobile-help" class="mt-1 text-xs text-slate-500">شماره موبایل را با ۰۹ و دقیقاً ۱۱ رقم وارد کنید.</p>
                     <div id="mobile-error"><x-input-error :messages="$errors->get('mobile')" class="mt-2" /></div>
                 </div>
@@ -73,18 +73,18 @@
 
             <div>
                 <x-input-label class="!mb-0" for="password" value="رمز عبور" />
-                <div x-data="{ visible: false }" class="relative mt-[5px]">
-                    <input id="password" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" aria-describedby="registration-password-hint" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
-                    <button type="button" @click="visible = !visible" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
+                <div x-data="passwordVisibility()" class="relative mt-[5px]">
+                    <input id="password" x-ref="passwordInput" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" aria-describedby="registration-password-hint" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
+                    <button type="button" @pointerdown.prevent @mousedown.prevent @click="toggle()" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
                 </div>
                 <x-input-error :messages="$errors->get('password')" class="mt-2" />
             </div>
 
             <div>
                 <x-input-label class="!mb-0" for="password_confirmation" value="تکرار رمز عبور" />
-                <div x-data="{ visible: false }" class="relative mt-[5px]">
-                    <input id="password_confirmation" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password_confirmation" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
-                    <button type="button" @click="visible = !visible" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش تکرار رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
+                <div x-data="passwordVisibility()" class="relative mt-[5px]">
+                    <input id="password_confirmation" x-ref="passwordInput" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password_confirmation" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
+                    <button type="button" @pointerdown.prevent @mousedown.prevent @click="toggle()" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش تکرار رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
                 </div>
                 <p id="registration-password-hint" class="mt-1 text-xs text-slate-500">رمز عبور باید حداقل ۸ کاراکتر باشد.</p>
             </div>

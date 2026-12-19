@@ -1,10 +1,10 @@
 <x-guest-layout title="ورود به حساب کاربری" :showIntro="false">
-    <div class="-mt-2">
+    <div class="-mt-4">
     @php($step = $step ?? 'credentials')
     @php($identifierMode = $identifierMode ?? 'mobile')
     <div class="mb-4 text-center">
         <h1 class="text-xl font-black text-slate-900">ورود به حساب کاربری</h1>
-        <p class="mt-2 text-xs text-slate-500">برای ادامه وارد حساب کاربری دیجی استوکی شوید.</p>
+        <p class="mt-1 text-xs text-slate-500">برای ادامه وارد حساب کاربری دیجی استوکی شوید.</p>
     </div>
 
     <nav class="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 text-center text-sm font-bold" aria-label="انتخاب ورود یا ثبت‌نام">
@@ -38,7 +38,7 @@
             @csrf
             <div>
                 <x-input-label class="!mb-0" for="mobile" value="شماره تماس" />
-                <x-text-input id="mobile" class="mt-[5px] block h-[38px] w-full py-0" type="tel" name="mobile" required autofocus autocomplete="tel" inputmode="numeric" pattern="09[0-9۰-۹٠-٩]{9}" minlength="11" maxlength="11" dir="ltr" placeholder="09120000000" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,11)" aria-describedby="mobile-help mobile-error" />
+                <x-text-input id="mobile" class="mt-[5px] block h-[38px] w-full py-0 text-[18px] leading-[20px]" type="tel" name="mobile" required autofocus autocomplete="tel" inputmode="numeric" pattern="09[0-9۰-۹٠-٩]{9}" minlength="11" maxlength="11" dir="ltr" placeholder="09120000000" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,11)" aria-describedby="mobile-help mobile-error" />
                 <p id="mobile-help" class="mt-1 text-xs text-slate-500">شماره موبایل را با ۰۹ و دقیقاً ۱۱ رقم وارد کنید.</p>
                 <div id="mobile-error"><x-input-error :messages="$errors->get('mobile')" class="mt-2" /></div>
             </div>
@@ -54,9 +54,9 @@
             <input type="hidden" name="mobile" value="{{ $mobile }}">
             <div>
                 <x-input-label class="!mb-0" for="password" value="رمز عبور" />
-                <div x-data="{ visible: false }" class="relative mt-[5px]">
-                    <x-text-input id="password" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" required autofocus autocomplete="current-password" dir="ltr" aria-describedby="password-error" />
-                    <button type="button" @click="visible = !visible" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
+                <div x-data="passwordVisibility()" class="relative mt-[5px]">
+                    <x-text-input id="password" x-ref="passwordInput" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" required autofocus autocomplete="current-password" dir="ltr" aria-describedby="password-error" />
+                    <button type="button" @pointerdown.prevent @mousedown.prevent @click="toggle()" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
                 </div>
                 <div id="password-error"><x-input-error :messages="$errors->get('password')" class="mt-2" /></div>
                 <a href="{{ route('password.request') }}" class="mt-2 block text-center text-xs font-bold text-primary">رمز عبور را فراموش کرده‌اید؟</a>
@@ -78,9 +78,9 @@
             </div>
             <div>
                 <x-input-label class="!mb-0" for="password" value="رمز عبور" />
-                <div x-data="{ visible: false }" class="relative mt-[5px]">
-                    <x-text-input id="password" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" required autocomplete="current-password" dir="ltr" aria-describedby="password-error" />
-                    <button type="button" @click="visible = !visible" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
+                <div x-data="passwordVisibility()" class="relative mt-[5px]">
+                    <x-text-input id="password" x-ref="passwordInput" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" required autocomplete="current-password" dir="ltr" aria-describedby="password-error" />
+                    <button type="button" @pointerdown.prevent @mousedown.prevent @click="toggle()" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
                 </div>
                 <div id="password-error"><x-input-error :messages="$errors->get('password')" class="mt-2" /></div>
                 <a href="{{ route('password.request') }}" class="mt-2 block text-center text-xs font-bold text-primary">رمز عبور را فراموش کرده‌اید؟</a>
@@ -97,7 +97,7 @@
                     <x-input-label class="!mb-0" for="mobile" value="شماره تماس" />
                     <span class="text-[11px] text-slate-400">۱۱ رقم</span>
                 </div>
-                <x-text-input id="mobile" class="mt-[5px] block h-[38px] w-full py-0" type="tel" name="mobile" :value="old('mobile')" required autofocus autocomplete="tel" inputmode="numeric" pattern="09[0-9۰-۹٠-٩]{9}" minlength="11" maxlength="11" dir="ltr" placeholder="09120000000" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,11)" aria-describedby="mobile-help mobile-error" />
+                <x-text-input id="mobile" class="mt-[5px] block h-[38px] w-full py-0 text-[18px] leading-[20px]" type="tel" name="mobile" :value="old('mobile')" required autofocus autocomplete="tel" inputmode="numeric" pattern="09[0-9۰-۹٠-٩]{9}" minlength="11" maxlength="11" dir="ltr" placeholder="09120000000" oninput="this.value=this.value.replace(/[^0-9۰-۹٠-٩]/g,'').slice(0,11)" aria-describedby="mobile-help mobile-error" />
                 <p id="mobile-help" class="mt-1 text-xs text-slate-500">شماره موبایل را با ۰۹ و دقیقاً ۱۱ رقم وارد کنید.</p>
                 <div id="mobile-error"><x-input-error :messages="$errors->get('mobile')" class="mt-2" /></div>
             </div>

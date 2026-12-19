@@ -34,6 +34,27 @@ if (publicDrawer) {
 }
 
 window.Alpine = Alpine;
+window.passwordVisibility = () => ({
+    visible: false,
+    toggle() {
+        const input = this.$refs.passwordInput;
+        const focused = document.activeElement === input;
+        const selection = focused ? [input.selectionStart, input.selectionEnd] : null;
+        const scroll = [window.scrollX, window.scrollY];
+        this.visible = !this.visible;
+        this.$nextTick(() => {
+            if (focused) {
+                if (document.activeElement !== input) input.focus({ preventScroll: true });
+                if (selection?.[0] !== null && selection?.[1] !== null) {
+                    input.setSelectionRange(...selection);
+                }
+            }
+            if (window.scrollX !== scroll[0] || window.scrollY !== scroll[1]) {
+                window.scrollTo({ left: scroll[0], top: scroll[1], behavior: 'instant' });
+            }
+        });
+    },
+});
 const compareStorageKey = 'digistocki-listing-comparison';
 Alpine.store('listingCompare', {
     ids: [],
