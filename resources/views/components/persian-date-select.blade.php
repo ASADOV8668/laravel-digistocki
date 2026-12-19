@@ -80,7 +80,7 @@
     ];
 @endphp
 
-<div class="grid grid-cols-3 gap-2" dir="rtl"
+<div class="grid min-w-0 grid-cols-3 gap-2" dir="rtl"
     x-data="{
         year: @js((string) $year),
         month: @js((string) $month),
@@ -96,7 +96,7 @@
             if (this.isCurrentYear() && Number(this.month) === this.todayMonth && Number(this.day) < this.todayDay) this.day = String(this.todayDay);
         }
     }">
-    <div>
+    <div class="min-w-0">
         <label for="{{ $idPrefix }}-day" class="sr-only">روز</label>
         <select id="{{ $idPrefix }}-day" name="{{ $name }}_day" x-model="day" @change="normalize()" @required($required)
             class="{{ $attributes->get('class', 'public-select') }}">
@@ -107,7 +107,7 @@
             @endfor
         </select>
     </div>
-    <div>
+    <div class="min-w-0">
         <label for="{{ $idPrefix }}-month" class="sr-only">ماه</label>
         <select id="{{ $idPrefix }}-month" name="{{ $name }}_month" x-model="month" @change="normalize()" @required($required)
             class="{{ $attributes->get('class', 'public-select') }}">
@@ -117,7 +117,7 @@
             @endforeach
         </select>
     </div>
-    <div>
+    <div class="min-w-0">
         <label for="{{ $idPrefix }}-year" class="sr-only">سال</label>
         <select id="{{ $idPrefix }}-year" name="{{ $name }}_year" x-model="year" @change="normalize()" @required($required)
             class="{{ $attributes->get('class', 'public-select') }}">

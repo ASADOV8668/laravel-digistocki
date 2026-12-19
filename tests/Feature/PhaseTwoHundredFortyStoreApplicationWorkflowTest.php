@@ -323,6 +323,8 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
 
         $storefrontResponse = $this->actingAs($user)->get(route('storefront.edit'));
         $storefrontResponse->assertOk()
+            ->assertSee('grid min-w-0 grid-cols-1 gap-2 min-[400px]:grid-cols-2', false)
+            ->assertSee('w-full min-w-0 max-w-full space-y-5', false)
             ->assertSee('value="09120008888"', false)
             ->assertSee('readonly aria-readonly="true"', false)
             ->assertSee('https://instagram.com/', false)

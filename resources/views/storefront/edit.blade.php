@@ -25,7 +25,7 @@
             </div>
         </div>
     </x-slot>
-    <section class="space-y-5 px-4 py-6">
+    <section class="min-w-0 space-y-5 px-4 py-6">
         @if (session('status'))
             <x-flowbite-alert type="success">{{ session('status') }}</x-flowbite-alert>
         @endif
@@ -64,39 +64,39 @@
             </div>
             <form method="POST" action="{{ route('storefront.update') }}" enctype="multipart/form-data"
                 x-data="{ removeLogo: false, removeBusinessLicense: false, removeExteriorImage: false }"
-                class="space-y-5 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+                class="w-full min-w-0 max-w-full space-y-5 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             @csrf @method('PUT')
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div><label for="store-first-name" class="mb-2 block text-sm font-bold text-neutral">نام <span
+            <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+                <div class="min-w-0"><label for="store-first-name" class="mb-2 block text-sm font-bold text-neutral">نام <span
                             class="text-error">*</span></label><input id="store-first-name" name="first_name"
                         value="{{ old('first_name', $store?->first_name ?? ($nameParts['first_name'] ?? '')) }}" required
-                        class="public-input focus:ring-2 focus:ring-primary/30"></div>
-                <div><label for="store-last-name" class="mb-2 block text-sm font-bold text-neutral">نام خانوادگی <span
+                        class="public-input min-w-0 max-w-full focus:ring-2 focus:ring-primary/30"></div>
+                <div class="min-w-0"><label for="store-last-name" class="mb-2 block text-sm font-bold text-neutral">نام خانوادگی <span
                             class="text-error">*</span></label><input id="store-last-name" name="last_name"
                         value="{{ old('last_name', $store?->last_name ?? ($nameParts['last_name'] ?? '')) }}" required
-                        class="public-input"></div>
+                        class="public-input min-w-0 max-w-full"></div>
             </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div><label for="store-national-id" class="mb-2 block text-sm font-bold text-neutral">کد ملی <span
+            <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+                <div class="min-w-0"><label for="store-national-id" class="mb-2 block text-sm font-bold text-neutral">کد ملی <span
                             class="text-error">*</span></label><input id="store-national-id" name="national_id"
                         value="{{ old('national_id', $store?->national_id ?? auth()->user()->national_id) }}"
-                        inputmode="numeric" maxlength="10" dir="ltr" required class="public-input"
+                        inputmode="numeric" maxlength="10" dir="ltr" required class="public-input min-w-0 max-w-full"
                         placeholder="۰۰۱۲۳۴۵۶۷۸">
                     <p class="mt-1 text-[11px] text-slate-400">کد ملی ۱۰ رقمی ایرانی وارد کنید.</p>
                 </div>
-                <div><label for="store-phone" class="mb-2 block text-sm font-bold text-neutral">شماره تماس <span
+                <div class="min-w-0"><label for="store-phone" class="mb-2 block text-sm font-bold text-neutral">شماره تماس <span
                             class="text-error">*</span></label><input id="store-phone" name="contact_phone"
                         value="{{ auth()->user()->mobile }}" inputmode="numeric" dir="ltr" readonly aria-readonly="true"
-                        class="public-input cursor-not-allowed bg-slate-100 text-slate-500" placeholder="شماره تماس ثبت‌شده">
+                        class="public-input min-w-0 max-w-full cursor-not-allowed bg-slate-100 text-slate-500" placeholder="شماره تماس ثبت‌شده">
                     <p class="mt-1 text-[11px] text-slate-400">شماره تماس از حساب کاربری دریافت شده و قابل ویرایش نیست.</p>
                 </div>
             </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div><label for="store-license-number" class="mb-2 block text-sm font-bold text-neutral">شماره صنفی
+            <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+                <div class="min-w-0"><label for="store-license-number" class="mb-2 block text-sm font-bold text-neutral">شماره صنفی
                         <span class="text-error">*</span></label><input id="store-license-number"
                         name="business_license_number"
                         value="{{ old('business_license_number', $store?->business_license_number) }}" required
-                        class="public-input">
+                        class="public-input min-w-0 max-w-full">
                     <p class="mt-1 text-[11px] text-slate-400">شماره صنفی باید مطابق جواز کسب درخواست‌کننده باشد.</p>
                 </div>
                 <div>
@@ -108,7 +108,7 @@
             </div>
             <div><label for="store-name" class="mb-2 block text-sm font-bold text-neutral">نام فروشگاه <span
                         class="text-error">*</span></label><input id="store-name" name="name"
-                    value="{{ old('name', $store?->name ?? '') }}" required class="public-input"
+                    value="{{ old('name', $store?->name ?? '') }}" required class="public-input min-w-0 max-w-full"
                     placeholder="مثلاً فروشگاه موبایل رضایی"></div>
             <div><label for="store-slug" class="mb-2 block text-sm font-bold text-neutral">شناسه اینترنتی انگلیسی فروشگاه <span
                         class="text-error">*</span></label>
@@ -125,10 +125,10 @@
             </div>
             <div x-data="storefrontLocation($el.dataset.citiesEndpoint, $el.dataset.provinceId, $el.dataset.cityId)" data-cities-endpoint="{{ url('/locations/provinces') }}"
                 data-province-id="{{ old('province_id', $store?->province_id) }}"
-                data-city-id="{{ old('city_id', $store?->city_id) }}" class="grid grid-cols-2 gap-2">
+                data-city-id="{{ old('city_id', $store?->city_id) }}" class="grid min-w-0 grid-cols-1 gap-2 min-[400px]:grid-cols-2">
                 <div><label for="store-province" class="mb-2 block text-sm font-bold text-neutral">استان <span
                             class="text-error">*</span></label><select id="store-province" name="province_id"
-                        x-model="provinceId" @change="loadCities()" class="public-select" required>
+                        x-model="provinceId" @change="loadCities()" class="public-select min-w-0 max-w-full" required>
                         <option value="">انتخاب استان</option>
                         @foreach ($provinces as $province)
                             <option value="{{ $province->id }}">{{ $province->name }}</option>
@@ -136,7 +136,7 @@
                     </select></div>
                 <div><label for="store-city" class="mb-2 block text-sm font-bold text-neutral">شهر <span
                             class="text-error">*</span></label><select id="store-city" name="city_id"
-                        x-model="cityId" :disabled="!provinceId || citiesLoading" class="public-select" required>
+                        x-model="cityId" :disabled="!provinceId || citiesLoading" class="public-select min-w-0 max-w-full" required>
                         <option value="">انتخاب شهر</option><template x-for="city in cities"
                             :key="city.id">
                             <option :value="city.id" x-text="city.name"></option>
@@ -147,17 +147,17 @@
             </div>
             <div><label for="store-address" class="mb-2 block text-sm font-bold text-neutral">آدرس دقیق فروشگاه <span
                         class="text-error">*</span></label>
-                <textarea id="store-address" name="address" rows="3" dir="rtl" required class="public-input">{{ old('address', $store?->address) }}</textarea>
+                <textarea id="store-address" name="address" rows="3" dir="rtl" required class="public-input min-w-0 max-w-full">{{ old('address', $store?->address) }}</textarea>
                 <p class="mt-1 text-[11px] text-slate-400">آدرس دقیق را می‌توانید به فارسی یا انگلیسی وارد کنید.</p>
                 @error('address')
                     <p class="mt-1 text-xs font-bold text-error" role="alert">{{ $message }}</p>
                 @enderror
             </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div><label for="store-license" class="mb-2 block text-sm font-bold text-neutral">تصویر جواز کسب <span
+            <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+                <div class="min-w-0"><label for="store-license" class="mb-2 block text-sm font-bold text-neutral">تصویر جواز کسب <span
                             class="text-error">*</span></label><input id="store-license" name="business_license"
                         type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif" @required(!$store?->business_license_path)
-                        @change="removeBusinessLicense = false" class="public-file">
+                        @change="removeBusinessLicense = false" class="public-file min-w-0 max-w-full">
                     <label for="store-license-camera"
                         class="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary-50 px-3 py-2 text-xs font-bold text-primary hover:bg-primary-100">
                         <x-heroicon-o-camera class="h-4 w-4" /> انتخاب با دوربین
@@ -176,10 +176,10 @@
                     <input type="hidden" name="remove_business_license" value="1" x-bind:disabled="!removeBusinessLicense">
                     <p class="mt-1 text-[11px] text-slate-400">حداکثر حجم تصویر {{ \App\Support\PersianNumber::digits($maxImageUploadMb) }} مگابایت.</p>
                 </div>
-                <div><label for="store-logo" class="mb-2 block text-sm font-bold text-neutral">لوگوی فروشگاه <span
+                <div class="min-w-0"><label for="store-logo" class="mb-2 block text-sm font-bold text-neutral">لوگوی فروشگاه <span
                             class="text-error">*</span></label>
                     <input id="store-logo" name="logo" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif"
-                        @required(!$store?->logo_path) @change="removeLogo = false" class="public-file">
+                        @required(!$store?->logo_path) @change="removeLogo = false" class="public-file min-w-0 max-w-full">
                     <label for="store-logo-camera"
                         class="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary-50 px-3 py-2 text-xs font-bold text-primary hover:bg-primary-100">
                         <x-heroicon-o-camera class="h-4 w-4" /> انتخاب با دوربین
@@ -203,7 +203,7 @@
                 <label for="store-exterior-image" class="mb-2 block text-sm font-bold text-neutral">تصویر نمایش بیرون (سردر) فروشگاه
                     <span class="text-xs font-normal text-slate-400">(اختیاری)</span></label>
                 <input id="store-exterior-image" name="exterior_image" type="file"
-                    accept=".jpg,.jpeg,.png,.webp,.heic,.heif" @change="removeExteriorImage = false" class="public-file">
+                    accept=".jpg,.jpeg,.png,.webp,.heic,.heif" @change="removeExteriorImage = false" class="public-file min-w-0 max-w-full">
                 <label for="store-exterior-image-camera"
                     class="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary-50 px-3 py-2 text-xs font-bold text-primary hover:bg-primary-100">
                     <x-heroicon-o-camera class="h-4 w-4" /> انتخاب با دوربین
@@ -233,9 +233,9 @@
             <div class="border-t border-slate-100 pt-5">
                 <h2 class="text-base font-black text-neutral">کانال‌های ارتباطی (اختیاری)</h2>
                 <p class="mt-1 text-xs text-slate-400">نام کاربری کافی است و نیازی به واردکردن آدرس کامل سایت نیست.</p>
-                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div class="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
                     @foreach ($socialChannels as $channel)
-                        <div>
+                        <div class="min-w-0">
                             <label for="{{ $channel['id'] }}" class="mb-2 block text-sm font-bold text-neutral">{{ $channel['label'] }}</label>
                             <div class="flex min-w-0 items-center gap-2">
                                 <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-primary/5 text-primary" aria-hidden="true">
@@ -275,7 +275,7 @@
                     <x-heroicon-o-clock class="mt-0.5 h-5 w-5 shrink-0" />
                     <p>تا زمان اعلام نتیجه مدیریت، فرم ویرایش در دسترس نیست. پس از تأیید یا رد درخواست، امکان ادامه فرآیند برای شما فعال می‌شود.</p>
                 </div>
-                <div class="grid gap-3 text-sm sm:grid-cols-2">
+                <div class="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
                     <div class="rounded-lg bg-slate-50 p-3"><span class="text-xs text-slate-400">نام مالک</span><strong class="mt-1 block text-neutral">{{ trim($store->first_name.' '.$store->last_name) ?: auth()->user()->name }}</strong></div>
                     <div class="rounded-lg bg-slate-50 p-3"><span class="text-xs text-slate-400">نام فروشگاه</span><strong class="mt-1 block text-neutral">{{ $store->name }}</strong></div>
                     <div class="rounded-lg bg-slate-50 p-3"><span class="text-xs text-slate-400">شناسه اینترنتی</span><strong class="mt-1 block text-neutral" dir="ltr">/store/{{ $store->slug }}</strong></div>
