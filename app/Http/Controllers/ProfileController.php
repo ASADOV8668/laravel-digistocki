@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
-use App\Services\ImageService;
+use App\Services\ListingArchiveService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -41,7 +41,7 @@ class ProfileController extends Controller
     /**
      * Delete the user's account.
      */
-    public function destroy(Request $request, ImageService $imageService): RedirectResponse
+    public function destroy(Request $request, ListingArchiveService $archive): RedirectResponse
     {
         abort_if($request->user()->isSeniorAdmin(), 403);
 
@@ -50,17 +50,13 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
-        $imageFiles = $user->listings()
-            ->with('images')
-            ->get()
-            ->flatMap(fn ($listing) => $listing->images->map(fn ($image) => [$image->path, $image->thumbnail_path]));
-        $storeFiles = [$user->storefront?->logo_path, $user->storefront?->business_license_path, $user->storefront?->exterior_image_path];
+        foreach ($user->listings()->get() as $listing) {
+            $archive->archive($listing);
+        }
 
         Auth::logout();
 
-        $user->delete();
-        $imageService->deleteMany($imageFiles);
-        $imageService->deleteMany($storeFiles);
+        $archive->removeAccount($user);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

@@ -113,16 +113,19 @@ class StorefrontController extends Controller
 
     public function destroy(Request $request, SellerStore $sellerStore): RedirectResponse|JsonResponse
     {
-        if (! $sellerStore->isRejected()) {
-            return $this->deleteFailureResponse($request, 'فقط فروشگاه‌های ردشده قابل حذف کامل هستند.');
+        if (! $sellerStore->isRejected() && ! $sellerStore->isApproved()) {
+            return $this->deleteFailureResponse($request, 'فقط فروشگاه‌های تأییدشده یا ردشده قابل حذف کامل هستند.');
         }
 
-        if (Listing::query()->where('user_id', $sellerStore->user_id)->exists()) {
-            return $this->deleteFailureResponse($request, 'این فروشگاه به آگهی متصل است و تا حذف آگهی‌ها قابل حذف نیست.');
+        if ($sellerStore->user_id !== null && Listing::query()->where('user_id', $sellerStore->user_id)->exists()) {
+            return $this->deleteFailureResponse($request, 'ابتدا آگهی‌های فروشگاه را به بایگانی منتقل کنید.');
         }
 
+        $wasRejected = $sellerStore->isRejected();
         $sellerStore->delete();
-        $message = 'فروشگاه ردشده با موفقیت حذف شد و تصاویر آن نیز از هاست پاک شدند.';
+        $message = $wasRejected
+            ? 'فروشگاه ردشده با موفقیت حذف شد و تصاویر آن نیز از هاست پاک شدند.'
+            : 'فروشگاه با موفقیت حذف شد و تصاویر آن نیز از هاست پاک شدند.';
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message]);
@@ -156,6 +159,9 @@ class StorefrontController extends Controller
 
     public function toggle(Request $request, SellerStore $sellerStore): RedirectResponse|JsonResponse
     {
+        if (! $sellerStore->user_id) {
+            return $this->deleteFailureResponse($request, 'فروشگاه بدون حساب مالک قابل فعال‌سازی نیست.');
+        }
         $sellerStore->update(['is_admin_disabled' => ! $sellerStore->is_admin_disabled]);
         $message = $sellerStore->is_admin_disabled ? 'فروشگاه توسط مدیریت غیرفعال شد.' : 'فروشگاه از حالت غیرفعال مدیریتی خارج شد.';
 
@@ -180,6 +186,9 @@ class StorefrontController extends Controller
 
     public function approve(Request $request, SellerStore $sellerStore): RedirectResponse|JsonResponse
     {
+        if (! $sellerStore->user_id) {
+            return $this->deleteFailureResponse($request, 'فروشگاه بدون حساب مالک قابل تأیید نیست.');
+        }
         $sellerStore->update([
             'approval_status' => 'approved',
             'is_enabled' => true,

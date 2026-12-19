@@ -7,6 +7,7 @@ use App\Services\SavedListingSearchAlerts;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,7 +18,7 @@ use Sadegh19b\LaravelIranCities\Models\Province;
 
 class Listing extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = ['user_id', 'brand_id', 'phone_model_id', 'province_id', 'city_id', 'title', 'slug', 'description', 'price', 'price_on_request', 'is_negotiable', 'is_user_disabled', 'status', 'rejection_reason', 'views_count', 'published_at', 'expires_at'];
 

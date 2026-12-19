@@ -20,7 +20,7 @@
             $navDev('پرونده و احراز هویت'), $navDev('شعب و کارکنان'),
         ]],
         ['key' => 'listings', 'title' => 'مدیریت آگهی‌ها', 'items' => [
-            $navLink('مدیریت آگهی‌ها', 'admin.listings.index', 'admin.listings.*'),
+            $navLink('مدیریت آگهی‌ها', 'admin.listings.index', ['admin.listings.index', 'admin.listings.create', 'admin.listings.edit']),
             $navLink('رسانه‌ها', 'admin.media.index', 'admin.media.*'),
             $navLink('ایمپورت آگهی', 'admin.listing-imports.index', 'admin.listing-imports.index'),
             $navLink('اصطلاحات ایمپورت', 'admin.listing-imports.terms.index', 'admin.listing-imports.terms.*'),
@@ -28,6 +28,7 @@
             auth()->user()->isSeniorAdmin() ? $navLink('کنترل اولویت‌ها', 'admin.priority-modules.edit', 'admin.priority-modules.*') : null,
             $navDev('قوانین انتشار و سهمیه فروشگاه‌ها'),
             $navLink('گزارش‌های تخلف', 'admin.reports.index', 'admin.reports.*'),
+            $navLink('بایگانی آگهی‌ها', 'admin.listings.archive', 'admin.listings.archive'),
         ]],
         ['key' => 'catalog', 'title' => 'کاتالوگ محصولات', 'items' => collect(\App\Models\PhoneModel::DEVICE_TYPES)
             ->map(fn ($label, $type) => $catalogNavLink($label, $type))

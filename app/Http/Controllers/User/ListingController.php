@@ -1242,7 +1242,7 @@ class ListingController extends Controller
         if ($validated['action'] === 'delete') {
             $files = $listings->flatMap(fn (Listing $listing) => $listing->images->filter(fn (ListingImage $image) => ! $image->media_id)->map(fn (ListingImage $image) => [$image->path, $image->thumbnail_path]));
             $media = $listings->flatMap(fn (Listing $listing) => $listing->images->filter(fn (ListingImage $image) => $image->media_id)->map(fn (ListingImage $image) => $image->media))->filter();
-            $listings->each->delete();
+            $listings->each->forceDelete();
             $imageService->deleteMany($files);
             $media->each(fn (Media $item) => app(ListingMediaService::class)->deleteIfUnused($item));
         } elseif ($validated['action'] === 'contact_price') {
@@ -1372,7 +1372,7 @@ class ListingController extends Controller
     {
         $this->authorize('delete', $listing);
         $images = $listing->images()->get();
-        $listing->delete();
+        $listing->forceDelete();
         $imageService->deleteMany($images->filter(fn (ListingImage $image) => ! $image->media_id)->map(fn (ListingImage $image) => [$image->path, $image->thumbnail_path]));
         $images->filter(fn (ListingImage $image) => $image->media_id)->each(fn (ListingImage $image) => $mediaService->deleteIfUnused($image->media));
 

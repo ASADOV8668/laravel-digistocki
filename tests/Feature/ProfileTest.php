@@ -81,13 +81,13 @@ class ProfileTest extends TestCase
         $this->assertNull($user->fresh());
     }
 
-    public function test_deleting_an_account_removes_storefront_images_before_cascade_delete(): void
+    public function test_deleting_an_account_preserves_the_disabled_storefront(): void
     {
         Storage::fake('public');
         Storage::disk('public')->put('stores/account-logo.webp', 'logo');
         Storage::disk('public')->put('business-licenses/account-license.webp', 'license');
         $user = User::factory()->create();
-        SellerStore::create([
+        $store = SellerStore::create([
             'user_id' => $user->id,
             'slug' => 'account-store',
             'name' => 'فروشگاه حساب',
@@ -97,8 +97,9 @@ class ProfileTest extends TestCase
 
         $this->actingAs($user)->delete('/profile', ['password' => 'password'])->assertRedirect('/');
 
-        Storage::disk('public')->assertMissing('stores/account-logo.webp');
-        Storage::disk('public')->assertMissing('business-licenses/account-license.webp');
+        $this->assertDatabaseHas('seller_stores', ['id' => $store->id, 'user_id' => null, 'is_enabled' => false, 'is_admin_disabled' => true]);
+        Storage::disk('public')->assertExists('stores/account-logo.webp');
+        Storage::disk('public')->assertExists('business-licenses/account-license.webp');
     }
 
     public function test_correct_password_must_be_provided_to_delete_account(): void

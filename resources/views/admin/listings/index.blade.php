@@ -4,6 +4,7 @@
 @endphp
 <x-admin-layout title="مدیریت آگهی‌ها">
     <div class="mb-3">
+        <a class="inline-block rounded-lg border px-4 py-2 text-sm font-bold text-primary" href="{{ route('admin.listings.archive') }}">بایگانی آگهی‌ها</a>
         <a class="inline-block rounded-lg border px-4 py-2 text-sm font-bold text-primary" href="{{ route('admin.listings.rejection-reasons.index') }}">مدیریت دلایل آماده رد آگهی</a>
     </div>
     <x-slot name="header">
@@ -73,7 +74,7 @@
         @endphp
         <div class="grid grid-cols-2 gap-3 xl:grid-cols-5">
             @foreach ($statusCards as $card)
-                <a href="{{ route($indexRoute, $indexParameters + ['status' => $card['key']]) }}"
+                <a href="{{ route($indexRoute, $indexParameters + ['status' => $card['key']] + ($owner ? ['user_id' => $owner->id] : [])) }}"
                     class="admin-card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
                     <span
                         class="flex h-10 w-10 items-center justify-center rounded-2xl {{ $card['class'] }}"><x-dynamic-component
@@ -86,6 +87,15 @@
         </div>
 
         <div class="admin-card p-5">
+            @if ($owner)
+                <div class="mb-4 flex flex-wrap items-center gap-3 text-sm font-bold">
+                    <span>آگهی‌های {{ $owner->name }}</span>
+                    <a class="text-primary" href="{{ route($indexRoute, $indexParameters) }}">نمایش همه آگهی‌ها</a>
+                    @if ($owner->storefront)
+                        <a class="text-primary" href="{{ route('admin.storefronts.index') }}">بازگشت به فروشگاه‌ها</a>
+                    @endif
+                </div>
+            @endif
             <div class="mb-4 flex items-center gap-2"><x-heroicon-o-funnel class="h-5 w-5 text-primary" />
                 <div>
                     <h3 class="text-sm font-black text-slate-900">فیلتر و جستجو</h3>
@@ -94,6 +104,7 @@
                 </div>
             </div>
             <form method="GET" class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_180px_180px_auto]">
+                @if ($owner)<input type="hidden" name="user_id" value="{{ $owner->id }}">@endif
                 <div class="relative"><label for="admin-listings-search" class="sr-only">جستجوی آگهی، کاربر، برند یا
                         مدل</label><x-heroicon-o-magnifying-glass
                         class="pointer-events-none absolute right-3 top-3 h-5 w-5 text-slate-400" /><input
@@ -201,6 +212,10 @@
                                 </td>
                                 <td class="px-5 py-4">
                                     <div class="flex min-w-[250px] flex-wrap justify-end gap-2">
+                                        <form method="POST" action="{{ route('admin.listings.destroy', $listing) }}" onsubmit="return confirm('آگهی به بایگانی منتقل شود؟')">
+                                            @csrf @method('DELETE')
+                                            <button class="rounded-lg border border-error/20 px-3 py-2 text-xs font-bold text-error">حذف و بایگانی</button>
+                                        </form>
                                         @include('components.listing-rejection', ['showModerator' => true])
                                         @if (in_array($listing->status->value, ['pending', 'rejected'], true))
                                             <form method="POST"

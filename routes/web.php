@@ -174,6 +174,9 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::delete('/bale', [BaleConnectionController::class, 'destroy'])->name('admin.bale.destroy');
     Route::patch('/bale/management-role', [BaleConnectionController::class, 'updateManagementRole'])->name('admin.bale.management-role.update');
     Route::get('/listings', [AdminListingController::class, 'index'])->name('admin.listings.index');
+    Route::get('/listings/archive', [AdminListingController::class, 'archiveIndex'])->name('admin.listings.archive');
+    Route::post('/listings/archive/{listing}/restore', [AdminListingController::class, 'restoreListing'])->whereNumber('listing')->name('admin.listings.restore');
+    Route::delete('/listings/{listing}', [AdminListingController::class, 'archiveListing'])->name('admin.listings.destroy');
     Route::get('/listing-packages', [\App\Http\Controllers\Admin\ListingPackageController::class, 'index'])->name('admin.listing-packages.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':listing-packages');
     Route::post('/listing-packages', [\App\Http\Controllers\Admin\ListingPackageController::class, 'store'])->name('admin.listing-packages.store')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':listing-packages');
     Route::post('/listing-packages/assignments', [\App\Http\Controllers\Admin\ListingPackageController::class, 'assign'])->name('admin.listing-packages.assign')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':listing-packages');

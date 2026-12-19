@@ -8,6 +8,7 @@ use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -47,8 +48,14 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
         $identifier = $this->string('username')->toString();
+        $hasUsername = Schema::hasColumn('users', 'username');
         $user = User::query()
-            ->where(fn ($query) => $query->where('username', $identifier)->orWhere('email', $identifier)->orWhere('mobile', $identifier))
+            ->where(function ($query) use ($identifier, $hasUsername) {
+                $query->where('mobile', $identifier)->orWhere('email', $identifier);
+                if ($hasUsername) {
+                    $query->orWhere('username', $identifier);
+                }
+            })
             ->first();
         $inactiveAccount = User::query()
             ->whereKey($user?->id)

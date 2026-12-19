@@ -19,6 +19,7 @@ use App\Services\ImageService;
 use App\Services\ListingAttributeOptionRegistrar;
 use App\Services\ListingRules;
 use App\Services\ListingMediaService;
+use App\Services\ListingArchiveService;
 use App\Services\NotificationReadService;
 use App\Services\SystemOptions;
 use App\Support\ListingTitle;
@@ -39,6 +40,35 @@ use Throwable;
 class ListingController extends Controller
 {
     use Concerns\InteractsWithAdminPagination;
+
+    public function archiveIndex()
+    {
+        $listings = Listing::onlyTrashed()->with(['user', 'primaryImage'])->latest('deleted_at')->paginate(30);
+
+        return view('admin.listings.archive', compact('listings'));
+    }
+
+    public function archiveListing(Listing $listing, ListingArchiveService $archive): RedirectResponse
+    {
+        $archive->archive($listing);
+
+        return back()->with('status', 'آگهی به بایگانی منتقل شد.');
+    }
+
+    public function restoreListing(Request $request, int $listing): RedirectResponse
+    {
+        $record = Listing::onlyTrashed()->findOrFail($listing);
+        if (! $record->user_id || ! $record->user()->exists()) {
+            $validated = $request->validate(['user_id' => ['required', 'integer', 'exists:users,id']]);
+            $record->user_id = $validated['user_id'];
+        }
+        DB::transaction(function () use ($record): void {
+            $record->update(['status' => 'pending', 'published_at' => null, 'expires_at' => null]);
+            $record->restore();
+        });
+
+        return redirect()->route('admin.listings.index')->with('status', 'آگهی برای بررسی مجدد بازگردانده شد.');
+    }
 
     public function create(SystemOptions $options)
     {
@@ -183,6 +213,9 @@ class ListingController extends Controller
 
     public function index(Request $request)
     {
+        $owner = $request->filled('user_id')
+            ? User::query()->findOrFail($request->integer('user_id'))
+            : null;
         $perPage = $this->adminPerPage($request);
         $perPageOptions = $this->adminPerPageOptions();
         $status = $request->input('status');
@@ -191,11 +224,13 @@ class ListingController extends Controller
         $dateTo = PersianDate::parseDate($request->input('date_to'));
         $searchLikes = PersianSearch::likes((string) $request->input('q'));
         $statusCounts = Listing::query()
+            ->when($owner, fn (Builder $query) => $query->where('user_id', $owner->id))
             ->selectRaw('status, COUNT(*) as aggregate')
             ->groupBy('status')
             ->pluck('aggregate', 'status');
 
         $listings = Listing::with(['user', 'brand', 'phoneModel', 'primaryImage', 'latestRejection.reasons'])
+            ->when($owner, fn (Builder $query) => $query->where('user_id', $owner->id))
             ->when(in_array($status, $statuses, true), fn (Builder $query) => $query->where('status', $status))
             ->when($searchLikes !== [], function (Builder $query) use ($searchLikes) {
                 $query->where(function (Builder $query) use ($searchLikes) {
@@ -215,7 +250,7 @@ class ListingController extends Controller
 
         $rejectionReasons = ListingRejectionReason::where('active', true)->orderBy('position')->orderBy('id')->get();
 
-        return view('admin.listings.index', compact('listings', 'statuses', 'status', 'statusCounts', 'perPageOptions', 'rejectionReasons'));
+        return view('admin.listings.index', compact('listings', 'statuses', 'status', 'statusCounts', 'perPageOptions', 'rejectionReasons', 'owner'));
     }
 
     public function approve(Request $request, Listing $listing, ListingRules $rules): RedirectResponse|JsonResponse

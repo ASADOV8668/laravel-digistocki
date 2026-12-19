@@ -80,16 +80,22 @@
                                 <h3 class="truncate font-black text-slate-800">{{ $store->name }}</h3>
                                 <a href="{{ route('admin.storefronts.show', $store) }}"
                                     class="mt-1 inline-flex items-center gap-1 text-sm font-black text-primary hover:text-primary-700">
-                                    <x-heroicon-o-user-circle class="h-4 w-4" />{{ $store->user->name }}
+                                    <x-heroicon-o-user-circle class="h-4 w-4" />{{ $store->user?->name ?? 'حساب مالک حذف شده' }}
                                 </a>
                                 <p class="mt-1 truncate text-xs text-slate-400" dir="ltr">
-                                    /store/{{ $store->slug }} · {{ $store->user->mobile }}</p>
+                                    /store/{{ $store->slug }} · {{ $store->user?->mobile }}</p>
                                 <p class="mt-1 text-xs text-slate-500">
                                     {{ collect([$store->province?->name, $store->city?->name])->filter()->implode('، ') ?:'موقعیت ثبت نشده' }}
                                 </p>
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
+                            @if ($store->user && $store->user->listings_count > 0)
+                                <a href="{{ route('admin.listings.index', ['user_id' => $store->user_id]) }}"
+                                    class="inline-flex items-center gap-1 rounded-xl bg-primary/10 px-3 py-2 text-xs font-bold text-primary">
+                                    <x-heroicon-o-rectangle-stack class="h-4 w-4" />نمایش آگهی‌ها
+                                </a>
+                            @endif
                             <span
                                 class="rounded-full px-3 py-1.5 text-[10px] font-black {{ $store->is_admin_disabled ? 'bg-error/10 text-error' : ($store->isPending() ? 'bg-warning/10 text-warning' : ($store->isRejected() ? 'bg-error/10 text-error' : ($store->is_enabled ? 'bg-success/10 text-success' : 'bg-slate-100 text-slate-500'))) }}">{{ $store->is_admin_disabled ? 'مسدود توسط مدیریت' : ($store->isPending() ? 'در انتظار بررسی' : ($store->isRejected() ? 'ردشده' : ($store->is_enabled ? 'فعال' : 'غیرفعال'))) }}</span>
                             @if ($store->isPending())
@@ -113,10 +119,10 @@
                                 <a href="{{ route('storefront.show', ['sellerStore' => $store->slug]) }}" target="_blank"
                                     class="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600">نمایش</a>
                             @endif
-                            @if ($store->isRejected())
+                            @if ($store->isRejected() || $store->isApproved())
                                 @if (($store->user->listings_count ?? 0) === 0)
                                     <form method="POST" action="{{ route('admin.storefronts.destroy', $store) }}"
-                                        onsubmit="return confirm('فروشگاه ردشده و تصاویر آن به‌طور کامل حذف شود؟')">
+                                        onsubmit="return confirm('فروشگاه و تصاویر آن به‌طور کامل حذف شوند؟')">
                                         @csrf
                                         @method('DELETE')
                                         <button
@@ -125,16 +131,22 @@
                                         </button>
                                     </form>
                                 @else
-                                    <span class="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-400"
-                                        title="این فروشگاه آگهی دارد و قابل حذف نیست">دارای آگهی؛ حذف نمی‌شود</span>
+                                    <span tabindex="0" role="img" aria-label="این فروشگاه آگهی دارد و قابل حذف نیست"
+                                        title="این فروشگاه آگهی دارد و قابل حذف نیست"
+                                        class="group relative inline-flex cursor-not-allowed items-center justify-center rounded-xl bg-slate-100 p-2 text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400">
+                                        <x-heroicon-o-trash class="h-4 w-4" />
+                                        <span aria-hidden="true" class="pointer-events-none absolute bottom-full right-0 z-20 mb-2 hidden w-max max-w-56 rounded-lg bg-slate-800 px-3 py-2 text-xs font-bold text-white group-hover:block group-focus:block">این فروشگاه آگهی دارد و قابل حذف نیست</span>
+                                    </span>
                                 @endif
                             @endif
                             <form method="POST" action="{{ route('admin.storefronts.toggle', $store) }}">@csrf
                                 @method('PATCH')<button
                                     class="rounded-xl {{ $store->is_admin_disabled ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning' }} px-3 py-2 text-xs font-bold">{{ $store->is_admin_disabled ? 'رفع مسدودی' : 'غیرفعال‌سازی مدیریتی' }}</button>
                             </form>
+                            @if ($store->user)
                             <a href="{{ route('admin.storefronts.edit', $store->user) }}"
                                 class="rounded-xl bg-primary/10 px-3 py-2 text-xs font-bold text-primary">ویرایش</a>
+                            @endif
                         </div>
                     </article>
                 @empty

@@ -22,6 +22,7 @@
     $storefrontListingsPerPage = old('storefront_listings_per_page', $settings['storefront_listings_per_page'] ?? 100);
     $listingsPaginationType = old('listings_pagination_type', $settings['listings_pagination_type'] ?? 'pagination');
     $chatArchiveDays = old('chat_archive_days', $settings['chat_archive_days'] ?? 120);
+    $listingArchiveDays = old('listing_archive_days', $settings['listing_archive_days'] ?? 90);
     $listingTitleLanguage = old('listing_title_language', $settings['listing_title_language'] ?? 'fa');
 @endphp
 <x-admin-layout title="تنظیمات سیستم">
@@ -358,6 +359,11 @@
                         class="w-full rounded-xl border-slate-200 py-3 pl-12 text-sm focus:border-primary focus:ring-primary">
                     <span class="absolute left-3 top-3 rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-500">روز</span>
                 </div>
+            </div>
+            <div class="space-y-2">
+                <label for="listing_archive_days" class="block text-sm font-black">مدت نگهداری آگهی در بایگانی (روز)</label>
+                <input id="listing_archive_days" name="listing_archive_days" type="number" min="1" max="3650" required value="{{ $listingArchiveDays }}" class="rounded-xl border px-3 py-2">
+                <p class="text-xs text-slate-500">پس از این مدت آگهی برای همیشه حذف می‌شود. پیش‌فرض ۹۰ روز است.</p>
             </div>
             <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p class="text-xs text-slate-400">تغییرات پس از ذخیره، روی کل سامانه اعمال می‌شوند.</p><button

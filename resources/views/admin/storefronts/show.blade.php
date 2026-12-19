@@ -28,7 +28,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
                 <a href="{{ route('admin.storefronts.index') }}" class="rounded-xl bg-slate-100 px-4 py-3 text-sm font-black text-slate-600 transition hover:bg-slate-200">بازگشت به لیست</a>
-                <a href="{{ route('admin.storefronts.edit', $user) }}" class="rounded-xl bg-primary px-4 py-3 text-sm font-black text-white transition hover:bg-primary-700">ویرایش اطلاعات</a>
+                @if ($user)<a href="{{ route('admin.storefronts.edit', $user) }}" class="rounded-xl bg-primary px-4 py-3 text-sm font-black text-white transition hover:bg-primary-700">ویرایش اطلاعات</a>@endif
             </div>
         </div>
     </x-slot>
@@ -49,12 +49,12 @@
                     </div>
                 </div>
                 <dl class="divide-y divide-slate-100 text-sm">
-                    @php($ownerNames = $user->personalNameParts())
+                    @php($ownerNames = $user?->personalNameParts() ?? ['first_name' => null, 'last_name' => null])
                     <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">نام</dt><dd class="font-bold text-slate-800">{{ $ownerNames['first_name'] ?: '—' }}</dd></div>
                     <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">نام خانوادگی</dt><dd class="font-bold text-slate-800">{{ $ownerNames['last_name'] ?: '—' }}</dd></div>
-                    <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">شماره موبایل</dt><dd class="font-bold text-slate-800" dir="ltr">{{ $user->mobile }}</dd></div>
-                    <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">ایمیل</dt><dd class="font-bold text-slate-800" dir="ltr">{{ $user->email ?: 'ثبت نشده' }}</dd></div>
-                    <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">کد ملی</dt><dd class="font-bold text-slate-800" dir="ltr">{{ $store->national_id ?: ($user->national_id ?: 'ثبت نشده') }}</dd></div>
+                    <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">شماره موبایل</dt><dd class="font-bold text-slate-800" dir="ltr">{{ $user?->mobile ?: 'ثبت نشده' }}</dd></div>
+                    <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">ایمیل</dt><dd class="font-bold text-slate-800" dir="ltr">{{ $user?->email ?: 'ثبت نشده' }}</dd></div>
+                    <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">کد ملی</dt><dd class="font-bold text-slate-800" dir="ltr">{{ $store->national_id ?: ($user?->national_id ?: 'ثبت نشده') }}</dd></div>
                     <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-400">شماره تماس فروشگاه</dt><dd class="font-bold text-slate-800" dir="ltr">{{ $store->contact_phone ?: 'ثبت نشده' }}</dd></div>
                 </dl>
             </article>

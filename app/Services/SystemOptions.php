@@ -38,6 +38,7 @@ class SystemOptions
         'storefront_listings_per_page' => '100',
         'listings_pagination_type' => 'pagination',
         'chat_archive_days' => '120',
+        'listing_archive_days' => '90',
         'search_wizard_enabled' => '1',
     ];
 
@@ -203,6 +204,11 @@ class SystemOptions
     public function chatArchiveDays(): int
     {
         return min(3650, max(1, (int) $this->get('chat_archive_days', 120)));
+    }
+
+    public function listingArchiveDays(): int
+    {
+        return min(3650, max(1, (int) $this->get('listing_archive_days', 90)));
     }
 
     public function searchWizardEnabled(): bool
