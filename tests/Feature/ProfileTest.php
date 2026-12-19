@@ -31,7 +31,7 @@ class ProfileTest extends TestCase
             ->assertSee(route('support.tickets.index'), false)
             ->assertDontSee('href="'.route('support.index').'"', false)
             ->assertDontSee('حذف حساب کاربری');
-        $this->assertSame(3, substr_count($response->getContent(), '<details class="group'));
+        $this->assertSame(5, substr_count($response->getContent(), 'profile-glass-surface'));
     }
 
     public function test_profile_information_can_be_updated(): void
