@@ -36,12 +36,6 @@
                     @endforeach
                 </ul>
             </x-flowbite-alert>@endif
-        @if ($store?->isPending())
-            <div
-                class="flex items-start gap-3 rounded-lg border border-warning/20 bg-warning/10 p-4 text-sm font-bold text-amber-900">
-                <x-heroicon-o-clock class="mt-0.5 h-5 w-5 shrink-0" /><span>اطلاعات فروشگاه شما ثبت شده و پس از بررسی
-                    مدیریت نتیجه اعلام می‌شود. تا آن زمان می‌توانید آگهی ثبت کنید.</span></div>
-        @endif
         @if ($store?->isRejected())
             <div class="rounded-lg border border-error/20 bg-error/10 p-4 text-sm text-error">
                 <p class="font-black">درخواست فروشگاه نیاز به اصلاح دارد.</p>
@@ -49,7 +43,7 @@
                     {{ $store->rejection_reason ?: 'لطفاً اطلاعات را بررسی و دوباره ارسال کنید.' }}</p>
             </div>
         @endif
-        @if ($store?->isApproved())
+                @if ($store?->isApproved())
             <div class="rounded-lg border border-success/20 bg-success/10 p-4 text-sm font-bold text-success">فروشگاه
                 شما تأیید شده است. اطلاعات قابل ویرایش هستند، اما آدرس فروشگاه قابل تغییر نیست.</div>
         @endif
@@ -114,12 +108,12 @@
                         class="text-error">*</span></label><input id="store-name" name="name"
                     value="{{ old('name', $store?->name ?? '') }}" required class="public-input min-w-0 max-w-full"
                     placeholder="مثلاً فروشگاه موبایل رضایی"></div>
-            <div><label for="store-slug" class="mb-2 block text-sm font-bold text-neutral">شناسه اینترنتی انگلیسی فروشگاه <span
+            <div data-storefront-field class="min-w-0"><label for="store-slug" class="mb-2 block text-sm font-bold text-neutral">شناسه اینترنتی انگلیسی فروشگاه <span
                         class="text-error">*</span></label>
                 <div class="flex items-center gap-2" dir="ltr"><span
                         class="shrink-0 rounded-lg bg-slate-100 px-3 py-3 text-xs text-slate-500">/store/</span><input
                         id="store-slug" name="slug" value="{{ old('slug', $store?->slug) }}"
-                        @disabled($store) dir="ltr" required
+                        @disabled($store && ! $store->isRejected()) dir="ltr" required
                         class="public-input min-w-0 flex-1 disabled:bg-slate-100 disabled:text-slate-500"
                         placeholder="mobile_rezaei.shop"></div>
                 <p class="mt-1 text-[11px] text-slate-400">حروف انگلیسی کوچک، عدد، زیرخط (_) و نقطه (.) وارد شود.</p>

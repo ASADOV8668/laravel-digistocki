@@ -52,7 +52,7 @@ class UpdateStorefrontRequest extends FormRequest
         $slugRules = ['string', 'min:3', 'max:80', 'regex:/^[a-z0-9]+(?:[_.][a-z0-9]+)*\z/'];
 
         if ($store) {
-            $slugRules[] = 'nullable';
+            $slugRules[] = $store->isRejected() ? 'required' : 'nullable';
             $slugRules[] = Rule::unique('seller_stores', 'slug')->ignore($store->id);
         } else {
             $slugRules[] = 'required';
@@ -99,7 +99,7 @@ class UpdateStorefrontRequest extends FormRequest
     {
         $validator->after(function (Validator $validator): void {
             $store = $this->user()?->storefront;
-            if ($store && filled($this->input('slug')) && $this->input('slug') !== $store->slug) {
+            if ($store && ! $store->isRejected() && filled($this->input('slug')) && $this->input('slug') !== $store->slug) {
                 $validator->errors()->add('slug', 'آدرس فروشگاه پس از ایجاد قابل تغییر نیست و فقط مدیریت می‌تواند آن را تغییر دهد.');
             }
 

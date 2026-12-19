@@ -16,6 +16,31 @@ class StorefrontAsyncFormTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_rejected_store_can_change_its_unique_slug_and_resubmit(): void
+    {
+        $user = User::factory()->create(['mobile' => '09120003333']);
+        $province = Province::create(['name' => 'استان آزمایش', 'tel_prefix' => '98']);
+        $county = County::create(['name' => 'شهرستان آزمایش', 'province_id' => $province->id]);
+        $city = City::create(['name' => 'شهر آزمایش', 'province_id' => $province->id, 'county_id' => $county->id]);
+        $store = SellerStore::create([
+            'user_id' => $user->id, 'slug' => 'old-store', 'name' => 'فروشگاه آزمایشی',
+            'approval_status' => 'rejected', 'logo_path' => 'stores/logo.jpg',
+            'business_license_path' => 'business-licenses/license.jpg',
+        ]);
+        $this->actingAs($user)->get(route('storefront.edit'))->assertOk()
+            ->assertDontSee('name="slug" value="old-store" disabled', false);
+
+        $this->actingAs($user)->put(route('storefront.update'), [
+            'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
+            'first_name' => 'کاربر', 'last_name' => 'آزمایش', 'national_id' => '0067123457',
+            'name' => 'فروشگاه آزمایشی', 'slug' => 'new_store', 'business_license_number' => 'LIC-TEST',
+            'business_license_expires_at' => \App\Support\PersianDate::format(now()->addYear()),
+            'province_id' => $province->id, 'city_id' => $city->id, 'address' => 'نشانی آزمایشی',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('new_store', $store->refresh()->slug);
+        $this->assertSame('pending', $store->approval_status);
+    }
+
     public function test_invalid_submission_returns_field_errors_without_redirect_or_saving_files(): void
     {
         Storage::fake('public');

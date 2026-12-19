@@ -596,6 +596,7 @@ class StorefrontController extends Controller
             } else {
                 if ($store->isRejected()) {
                     $payload['application_submitted_at'] = now();
+                    $payload['slug'] = $validated['slug'];
                 }
                 $store->update($payload);
             }

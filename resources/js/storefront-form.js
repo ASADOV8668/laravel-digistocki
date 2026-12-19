@@ -28,7 +28,7 @@ function installStorefrontForm(form) {
             if (element && element.type !== 'hidden') {
                 element.setAttribute('aria-invalid', 'true');
                 element.dataset.storefrontInvalid = 'true';
-                const container = element.closest('[data-file-upload]') || element.closest('div');
+                const container = element.closest('[data-file-upload]') || element.closest('[data-storefront-field]') || element.closest('div');
                 if (container && container !== summary) {
                     const error = document.createElement('p');
                     error.dataset.storefrontFieldError = 'true';

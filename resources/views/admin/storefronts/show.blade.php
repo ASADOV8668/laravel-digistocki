@@ -70,15 +70,26 @@
                     <div><p class="text-xs text-slate-400">اعتبار جواز کسب</p><p class="mt-1 font-bold text-slate-800">{{ $store->business_license_expires_at ? \App\Support\PersianDate::format($store->business_license_expires_at, 'Y/m/d') : 'ثبت نشده' }}</p></div>
                 </div>
                 <div><p class="text-xs text-slate-400">آدرس دقیق</p><p class="mt-1 whitespace-pre-line leading-7 text-slate-800">{{ $store->address ?: 'ثبت نشده' }}</p></div>
-                @if ($store->business_license_path)
-                    <a href="{{ asset('storage/'.$store->business_license_path) }}" target="_blank" class="inline-flex items-center gap-2 rounded-xl bg-primary/10 px-4 py-3 text-sm font-black text-primary hover:bg-primary/20">
-                        <x-heroicon-o-document-magnifying-glass class="h-5 w-5" />مشاهده تصویر جواز کسب
-                    </a>
-                @else
-                    <p class="rounded-xl bg-slate-50 p-3 text-sm text-slate-400">تصویر جواز کسب ثبت نشده است.</p>
-                @endif
             </article>
         </div>
+
+        <article class="admin-card p-6">
+            <h3 class="text-base font-black text-slate-900">تصاویر بارگذاری‌شده</h3>
+            <div class="mt-4 grid gap-4 sm:grid-cols-3">
+                @foreach (['تصویر جواز کسب' => $store->business_license_path, 'لوگوی فروشگاه' => $store->logo_path, 'تصویر نمای بیرونی و سردر' => $store->exterior_image_path] as $label => $path)
+                    <div class="min-w-0 rounded-xl bg-slate-50 p-3">
+                        <p class="mb-2 text-sm font-bold text-slate-700">{{ $label }}</p>
+                        @if ($path)
+                            <a href="{{ asset('storage/'.$path) }}" target="_blank" rel="noopener noreferrer" class="block rounded-lg focus:outline-primary" aria-label="مشاهده {{ $label }} در زبانه جدید">
+                                <img src="{{ asset('storage/'.$path) }}" alt="{{ $label }}" class="h-40 w-full rounded-lg border border-slate-200 bg-white object-contain" loading="lazy">
+                            </a>
+                        @else
+                            <p class="text-sm text-slate-400">تصویر ثبت نشده است.</p>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </article>
 
         <article class="admin-card p-6">
             <h3 class="text-base font-black text-slate-900">کانال‌های ارتباطی</h3>
