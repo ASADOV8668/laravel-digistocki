@@ -117,6 +117,19 @@ class PasswordUpdateTest extends TestCase
         );
     }
 
+    public function test_request_cannot_bypass_current_password_with_setup_flag(): void
+    {
+        $user = User::factory()->create(['password_set_at' => now()]);
+
+        $this->actingAs($user)->from('/profile')->put('/password', [
+            'password_setup_available' => true,
+            'password' => 'NewPassword1',
+            'password_confirmation' => 'NewPassword1',
+        ])->assertSessionHasErrorsIn('updatePassword', 'current_password');
+
+        $this->assertTrue(Hash::check('password', $user->refresh()->password));
+    }
+
     public function test_first_password_setup_uses_the_session_flag_without_current_password(): void
     {
         $user = User::factory()->create();
