@@ -43,9 +43,8 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('register') }}" data-registration-password @unless(session()->has('registration_mobile_verified')) data-registration-submit @endunless class="space-y-2 [&>div]:mx-auto [&>div]:w-full [&>div]:max-w-[250px]">
+        <form method="POST" action="{{ route('register') }}" data-registration-password class="space-y-2 [&>div]:mx-auto [&>div]:w-full [&>div]:max-w-[250px]">
             @csrf
-            <div data-registration-errors role="alert" class="rounded-lg bg-red-50 p-2 text-xs text-red-700" hidden></div>
             @if (session()->has('registration_mobile_verified'))
                 <input type="hidden" name="mobile" value="{{ $mobile }}">
             @else

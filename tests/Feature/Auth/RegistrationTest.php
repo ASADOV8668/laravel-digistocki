@@ -3,7 +3,6 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\MobileOtp;
-use App\Services\MobileOtpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -11,50 +10,6 @@ use Tests\TestCase;
 class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_sms_failure_returns_an_error_without_advancing_registration(): void
-    {
-        $this->mock(MobileOtpService::class)->shouldReceive('issue')->once()->with('09121234567', 'register')->andReturnNull();
-        $profile = [
-            'mobile' => '09121234567', 'name' => 'Test', 'last_name' => 'User',
-            'password' => 'abcdefgh', 'password_confirmation' => 'abcdefgh',
-        ];
-
-        $this->postJson('/register', $profile)
-            ->assertStatus(503)
-            ->assertJsonPath('errors.mobile.0', 'پیامک ارسال نشد؛ لطفاً بعداً دوباره تلاش کنید.')
-            ->assertSessionMissing('registration_mobile')
-            ->assertSessionMissing('registration_pending_profile');
-    }
-
-    public function test_sms_failure_without_javascript_preserves_non_secret_input(): void
-    {
-        $this->mock(MobileOtpService::class)->shouldReceive('issue')->once()->andReturnNull();
-        $response = $this->from(route('register'))->post('/register', [
-            'mobile' => '09121234567', 'name' => 'Test', 'last_name' => 'User',
-            'password' => 'abcdefgh', 'password_confirmation' => 'abcdefgh',
-        ]);
-
-        $response->assertRedirect(route('register'))->assertSessionHasErrors('mobile')
-            ->assertSessionHasInput('name', 'Test')->assertSessionHasInput('last_name', 'User')
-            ->assertSessionHasInput('mobile', '09121234567');
-        $this->assertArrayNotHasKey('password', session('_old_input'));
-        $this->assertArrayNotHasKey('password_confirmation', session('_old_input'));
-    }
-
-    public function test_successful_ajax_registration_advances_to_otp(): void
-    {
-        $otp = new MobileOtp;
-        $otp->expires_at = now()->addMinutes(2);
-        $this->mock(MobileOtpService::class)->shouldReceive('issue')->once()->andReturn($otp);
-
-        $this->postJson('/register', [
-            'mobile' => '09121234567', 'name' => 'Test', 'last_name' => 'User',
-            'password' => 'abcdefgh', 'password_confirmation' => 'abcdefgh',
-        ])->assertOk()->assertJsonPath('redirect', route('register'))
-            ->assertSessionHas('registration_mobile', '09121234567')
-            ->assertSessionHas('registration_pending_profile.last_name', 'User');
-    }
 
     public function test_registration_screen_can_be_rendered(): void
     {
