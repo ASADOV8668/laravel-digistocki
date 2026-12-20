@@ -10,6 +10,7 @@ use App\Support\MobileNumber;
 use App\Support\PersianDigits;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -39,7 +40,7 @@ class RegisteredUserController extends Controller
         return redirect()->route('register')->with('status', 'شماره تماس را ویرایش کنید تا کد تأیید جدید ارسال شود.');
     }
 
-    public function store(Request $request, MobileOtpService $otpService): RedirectResponse
+    public function store(Request $request, MobileOtpService $otpService): RedirectResponse|JsonResponse
     {
         $inlineOtpSubmission = $request->session()->has('registration_mobile') && $request->filled('otp');
         if (! $request->session()->has('registration_mobile_verified') && ! $inlineOtpSubmission) {
@@ -49,9 +50,13 @@ class RegisteredUserController extends Controller
                 ['mobile.regex' => 'شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود؛ استفاده از ۹۸ یا + مجاز نیست.']
             );
             if (User::query()->where('mobile', $validated['mobile'])->exists()) {
+                if ($request->expectsJson()) {
+                    return response()->json(['errors' => ['mobile' => ['این شماره قبلاً ثبت شده است؛ وارد شوید.']]], 422);
+                }
                 return redirect()->route('login')->withErrors(['mobile' => 'این شماره قبلاً ثبت شده است؛ وارد شوید.']);
             }
 
+            $profile = null;
             if ($request->filled('name') || $request->filled('last_name') || $request->filled('username') || $request->filled('password')) {
                 $profile = $request->validate([
                     'name' => ['required', 'string', 'max:255'],
@@ -60,6 +65,18 @@ class RegisteredUserController extends Controller
                     'email' => ['nullable', 'email', 'max:255', Rule::unique(User::class, 'email')],
                     'password' => ['required', 'confirmed', 'string', 'min:8'],
                 ]);
+            }
+
+            $otp = $otpService->issue($validated['mobile'], 'register');
+            if (! $otp) {
+                $message = 'پیامک ارسال نشد؛ لطفاً بعداً دوباره تلاش کنید.';
+                if ($request->expectsJson()) {
+                    return response()->json(['errors' => ['mobile' => [$message]]], 503);
+                }
+                return back()->withErrors(['mobile' => $message])->withInput($request->except(['password', 'password_confirmation', 'otp']));
+            }
+
+            if ($profile !== null) {
                 $request->session()->put('registration_pending_profile', [
                     'name' => $profile['name'],
                     'last_name' => $profile['last_name'],
@@ -67,11 +84,8 @@ class RegisteredUserController extends Controller
                     'email' => $profile['email'] ?? null,
                     'password' => Crypt::encryptString($profile['password']),
                 ]);
-            }
-
-            $otp = $otpService->issue($validated['mobile'], 'register');
-            if (! $otp) {
-                return back()->withErrors(['mobile' => 'پیامک ارسال نشد؛ لطفاً بعداً دوباره تلاش کنید.']);
+            } else {
+                $request->session()->forget('registration_pending_profile');
             }
 
             $request->session()->put([
@@ -79,6 +93,11 @@ class RegisteredUserController extends Controller
                 'registration_otp_expires_at' => $otp->expires_at->timestamp,
                 'registration_otp_sent_at' => now()->timestamp,
             ]);
+
+            if ($request->expectsJson()) {
+                $request->session()->flash('status', 'کد تأیید ثبت‌نام به موبایل شما ارسال شد.');
+                return response()->json(['redirect' => route('register')]);
+            }
 
             return redirect()->route('register')->withInput($request->except(['password', 'password_confirmation', 'otp']))->with('status', 'کد تأیید ثبت‌نام به موبایل شما ارسال شد.');
         }

@@ -12,6 +12,7 @@ import './file-upload-validation';
 import './store-license-date-wheel';
 import './storefront-form';
 import './registration-password';
+import './registration-submit';
 
 // Keep the drawer invisible until Flowbite and the initial page state are ready.
 document.documentElement.classList.remove('drawer-pending');
