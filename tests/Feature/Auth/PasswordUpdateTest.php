@@ -28,6 +28,8 @@ class PasswordUpdateTest extends TestCase
         $this->actingAs($user)->get('/profile')
             ->assertOk()
             ->assertSee('name="current_password"', false)
+            ->assertSee('data-manual-current-password', false)
+            ->assertSee('autocomplete="off"', false)
             ->assertDontSee('شما هنوز رمز عبوری انتخاب نکرده‌اید', false);
     }
 

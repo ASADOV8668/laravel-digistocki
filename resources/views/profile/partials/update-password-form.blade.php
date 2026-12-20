@@ -10,7 +10,8 @@
             <div>
                 <x-input-label for="update_password_current_password" value="رمز عبور فعلی" />
                 <x-text-input id="update_password_current_password" name="current_password" type="password"
-                    class="mt-2 block w-full profile-glass-field" autocomplete="current-password" />
+                    class="mt-2 block w-full profile-glass-field" autocomplete="off" data-manual-current-password
+                    data-lpignore="true" data-1p-ignore="true" />
                 <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-2" />
             </div>
         @endif
