@@ -43,7 +43,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('register') }}" data-registration-password class="space-y-2 [&>div]:mx-auto [&>div]:w-full [&>div]:max-w-[250px]">
+        <form method="POST" action="{{ route('register') }}" class="space-y-2 [&>div]:mx-auto [&>div]:w-full [&>div]:max-w-[250px]">
             @csrf
             @if (session()->has('registration_mobile_verified'))
                 <input type="hidden" name="mobile" value="{{ $mobile }}">
@@ -74,21 +74,19 @@
             <div>
                 <x-input-label class="!mb-0" for="password" value="رمز عبور" />
                 <div x-data="passwordVisibility()" class="relative mt-[5px]">
-                    <input id="password" x-ref="passwordInput" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" aria-describedby="registration-password-hint registration-password-error" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
+                    <input id="password" x-ref="passwordInput" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password" aria-describedby="registration-password-hint" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
                     <button type="button" @pointerdown.prevent @mousedown.prevent @click="toggle()" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
                 </div>
                 <x-input-error :messages="$errors->get('password')" class="mt-2" />
-                <p id="registration-password-error" class="mt-1 text-xs text-error" aria-live="polite" hidden></p>
             </div>
 
             <div>
                 <x-input-label class="!mb-0" for="password_confirmation" value="تکرار رمز عبور" />
                 <div x-data="passwordVisibility()" class="relative mt-[5px]">
-                    <input id="password_confirmation" x-ref="passwordInput" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password_confirmation" aria-describedby="registration-password-confirmation-error" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
+                    <input id="password_confirmation" x-ref="passwordInput" class="public-input block h-[38px] w-full py-0 ps-2.5 pe-12" x-bind:type="visible ? 'text' : 'password'" type="password" name="password_confirmation" @required(! session()->has('registration_mobile_verified')) autocomplete="new-password" dir="ltr">
                     <button type="button" @pointerdown.prevent @mousedown.prevent @click="toggle()" class="absolute inset-y-0 start-2 z-10 flex w-9 items-center justify-center rounded-lg bg-transparent text-slate-500 transition hover:bg-slate-100 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="نمایش تکرار رمز عبور" :aria-pressed="visible"><x-heroicon-o-eye class="h-5 w-5" x-show="!visible" /><x-heroicon-o-eye-slash class="h-5 w-5" x-show="visible" /></button>
                 </div>
                 <p id="registration-password-hint" class="mt-1 text-xs text-slate-500">رمز عبور باید حداقل ۸ کاراکتر باشد.</p>
-                <p id="registration-password-confirmation-error" class="mt-1 text-xs text-error" aria-live="polite" hidden></p>
             </div>
 
             <x-primary-button class="w-full">{{ session()->has('registration_mobile_verified') ? 'ایجاد حساب کاربری' : 'ایجاد حساب و ارسال کد تأیید' }}</x-primary-button>
