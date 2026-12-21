@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\AttributeType;
 use App\Http\Controllers\Controller;
 use App\Models\Attribute;
+use App\Models\AttributeOptionRestriction;
 use App\Models\Brand;
 use App\Models\PhoneModel;
 use App\Models\PhoneSeries;
@@ -13,7 +14,9 @@ use App\Support\PersianSearch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -95,6 +98,45 @@ class PhoneModelController extends Controller
         }
 
         return back()->with('status', 'وضعیت مدل تغییر کرد.');
+    }
+
+    public function destroy(PhoneModel $phoneModel): RedirectResponse
+    {
+        $id = $phoneModel->id;
+
+        try {
+            $deleted = DB::transaction(function () use ($id): bool {
+                $model = PhoneModel::query()->lockForUpdate()->findOrFail($id);
+                if ($model->listings()->exists()) {
+                    return false;
+                }
+
+                foreach (Attribute::whereJsonContains('visibility_model_ids', $id)->get() as $attribute) {
+                    $attribute->update(['visibility_model_ids' => array_values(array_filter(
+                        $attribute->visibility_model_ids ?? [], fn ($value) => (int) $value !== $id
+                    ))]);
+                }
+                foreach (AttributeOptionRestriction::whereJsonContains('phone_model_ids', $id)->get() as $rule) {
+                    $remaining = array_values(array_filter($rule->phone_model_ids ?? [], fn ($value) => (int) $value !== $id));
+                    $remaining === [] ? $rule->delete() : $rule->update(['phone_model_ids' => $remaining]);
+                }
+
+                return (bool) $model->delete();
+            });
+        } catch (QueryException $exception) {
+            if (! in_array((string) $exception->getCode(), ['23000', '23503', '19'], true)) {
+                throw $exception;
+            }
+            $deleted = false;
+        }
+
+        if (! $deleted) {
+            return back()->withErrors(['model' => 'این مدل آگهی یا وابستگی ثبت‌شده دارد و قابل حذف نیست. می‌توانید آن را غیرفعال کنید.']);
+        }
+
+        Storage::disk('public')->deleteDirectory('device-gallery/'.$id);
+
+        return back()->with('status', 'مدل حذف شد.');
     }
 
     private function validated(Request $request, ?string $currentDeviceType = null): array

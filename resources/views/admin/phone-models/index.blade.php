@@ -138,6 +138,21 @@
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-2">
+                                    @if ($model->listings_count > 0)
+                                        <span title="این مدل آگهی دارد و قابل حذف نیست" aria-label="این مدل آگهی دارد و قابل حذف نیست"
+                                            class="rounded-lg bg-slate-100 p-2 text-slate-400">
+                                            <x-heroicon-o-trash class="h-4 w-4" />
+                                        </span>
+                                    @else
+                                        <form method="POST" action="{{ route('admin.phone-models.destroy', $model) }}"
+                                            onsubmit="return confirm('مدل و جستجوهای ذخیره‌شده وابسته به آن برای همیشه حذف شوند؟')">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" title="حذف مدل" aria-label="حذف مدل"
+                                                class="rounded-lg bg-red-50 p-2 text-red-600 hover:bg-red-100">
+                                                <x-heroicon-o-trash class="h-4 w-4" />
+                                            </button>
+                                        </form>
+                                    @endif
                                     <form method="POST" action="{{ route('admin.phone-models.toggle', $model) }}">
                                         @csrf @method('PATCH')<button
                                             class="rounded-full px-3 py-1.5 text-[11px] font-black transition {{ $model->is_active ? 'bg-success/10 text-success hover:bg-success/20' : 'bg-slate-100 text-slate-500 hover:bg-slate-200' }}">{{ $model->is_active ? 'فعال' : 'غیرفعال' }}</button>
