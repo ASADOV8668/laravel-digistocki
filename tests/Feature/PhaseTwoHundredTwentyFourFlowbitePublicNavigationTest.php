@@ -19,7 +19,8 @@ class PhaseTwoHundredTwentyFourFlowbitePublicNavigationTest extends TestCase
         $this->assertStringContainsString('aria-modal="true"', $sidebar);
         $this->assertStringContainsString('data-drawer-placement="right"', $topBar);
         $this->assertStringContainsString('aria-expanded="false"', $topBar);
-        $this->assertStringContainsString("routeIs('profile.*')", $topBar);
+        $this->assertStringContainsString("routeIs('profile.*')", $sidebar);
+        $this->assertStringNotContainsString("routeIs('profile.*')", $topBar);
         $this->assertStringContainsString("routeIs('notifications.*')", $topBar);
         $this->assertStringContainsString('MutationObserver(syncPublicDrawerToggle)', $javascript);
         $this->assertStringContainsString('aria-current="page"', $bottomNav);

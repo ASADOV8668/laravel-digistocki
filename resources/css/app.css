@@ -298,6 +298,10 @@
     #public-sidebar nav > a[data-sidebar-active-tone='admin']:hover > .sidebar-label,
     #public-sidebar nav > a[data-sidebar-active-tone='admin']:focus-visible > .sidebar-label,
     #public-sidebar nav > a[data-sidebar-active-tone='admin'][aria-current='page'] > .sidebar-label { color: #7c3aed; }
+    html:not(.dark) #public-sidebar nav > a[data-sidebar-active-tone='admin']:hover > svg,
+    html:not(.dark) #public-sidebar nav > a[data-sidebar-active-tone='admin']:focus-visible > svg { color: #7c3aed; }
+    html:not(.dark) #public-sidebar nav > a[data-sidebar-active-tone='listings']:hover > svg,
+    html:not(.dark) #public-sidebar nav > a[data-sidebar-active-tone='listings']:focus-visible > svg { color: #eb073f; }
     html.dark #public-sidebar nav > a[aria-current='page'] {
         background: rgb(255 255 255 / 0.075);
         color: #ff6b88;

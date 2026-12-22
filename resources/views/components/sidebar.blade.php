@@ -81,6 +81,7 @@
                         class="h-5 w-5" /> <span class="sidebar-label">پنل مدیریت</span></a>
                 <a href="{{ route('admin.listings.index') }}"
                     @if (request()->routeIs('admin.listings.*')) aria-current="page" @endif
+                    data-sidebar-active-tone="listings"
                     class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-accent/10 hover:text-accent focus:outline-none focus:ring-4 focus:ring-accent/20"><x-heroicon-o-rectangle-stack
                         class="h-5 w-5" /> <span class="sidebar-label">مدیریت آگهی‌ها</span></a>
             @endif
