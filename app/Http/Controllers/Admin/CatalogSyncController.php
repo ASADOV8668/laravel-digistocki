@@ -18,14 +18,17 @@ use Illuminate\Validation\ValidationException;
 
 class CatalogSyncController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $deviceType = $request->query('device_type', 'mobile');
+        abort_unless(is_string($deviceType) && isset(PhoneModel::DEVICE_TYPES[$deviceType]), 404);
+
         return view('admin.catalog.sync', [
             'apiBrands' => collect(),
             'apiDevices' => collect(),
             'localSeries' => collect(),
-            'seriesOptionsByType' => collect(),
             'selectedBrand' => null,
+            'selectedDeviceType' => $deviceType,
             'page' => 1,
         ]);
     }
@@ -37,8 +40,10 @@ class CatalogSyncController extends Controller
             'brand_id' => ['required_if:action,devices', 'nullable', 'integer', 'min:1'],
             'brand_key' => ['required_if:action,devices', 'nullable', 'string', 'max:100', 'regex:/^[a-zA-Z0-9 ._-]+$/'],
             'brand_name' => ['required_if:action,devices', 'nullable', 'string', 'max:100'],
+            'device_type' => ['sometimes', 'string', Rule::in(array_keys(PhoneModel::DEVICE_TYPES))],
             'page' => ['nullable', 'integer', 'between:1,1000'],
         ]);
+        $selectedDeviceType = $validated['device_type'] ?? 'mobile';
 
         $endpoint = (string) config('services.gsmarena_catalog.endpoint');
         if (! filter_var($endpoint, FILTER_VALIDATE_URL) || parse_url($endpoint, PHP_URL_SCHEME) !== 'https') {
@@ -86,12 +91,11 @@ class CatalogSyncController extends Controller
         $apiBrands = collect();
         $apiDevices = collect();
         $localSeries = collect();
-        $seriesOptionsByType = collect();
         $selectedBrand = null;
         $page = (int) ($validated['page'] ?? 1);
 
         if ($validated['action'] === 'brands') {
-            $localBrands = Brand::query()->get(['device_type', 'name', 'name_en']);
+            $localBrands = Brand::query()->where('device_type', $selectedDeviceType)->get(['device_type', 'name', 'name_en']);
 
             $apiBrands = collect($payload['data'])
                 ->filter(fn ($brand) => is_array($brand) && isset($brand['brand_id'], $brand['brand_name']))
@@ -119,21 +123,19 @@ class CatalogSyncController extends Controller
             ];
             $remoteData = $payload['data'];
             $devices = collect($remoteData['device_list'] ?? []);
-            $localBrandsByType = collect(array_keys(PhoneModel::DEVICE_TYPES))
-                ->mapWithKeys(fn (string $deviceType): array => [$deviceType => $this->findLocalBrand($selectedBrand['name'], $selectedBrand['key'], $deviceType)]);
-            $seriesOptionsByType = $localBrandsByType->map(fn (?Brand $brand) => $brand
-                ? PhoneSeries::query()->where('brand_id', $brand->id)->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
-                : collect());
-            $localSeries = $seriesOptionsByType->get('mobile', collect());
-            $localBrandIds = $localBrandsByType->filter()->pluck('id')->all();
-            $localModels = $localBrandIds !== []
-                ? PhoneModel::query()->whereIn('brand_id', $localBrandIds)->get(['name', 'name_en'])
+            $localBrand = $this->findLocalBrand($selectedBrand['name'], $selectedBrand['key'], $selectedDeviceType);
+            $localSeries = $localBrand
+                ? PhoneSeries::query()->where('brand_id', $localBrand->id)->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
                 : collect();
-            $selectedBrand['local_match_name'] = $localBrandsByType->get('mobile')?->name_en ?: $localBrandsByType->get('mobile')?->name;
+            $localModels = $localBrand
+                ? PhoneModel::query()->where('brand_id', $localBrand->id)->get(['name', 'name_en'])
+                : collect();
+            $selectedBrand['device_type'] = $selectedDeviceType;
+            $selectedBrand['local_match_name'] = $localBrand?->name_en ?: $localBrand?->name;
 
             $apiDevices = $devices
                 ->filter(fn ($device) => is_array($device) && isset($device['device_name'], $device['key']))
-                ->map(function (array $device) use ($localModels, $selectedBrand, $seriesOptionsByType): array {
+                ->map(function (array $device) use ($localModels, $localSeries, $selectedBrand, $selectedDeviceType): array {
                     $name = (string) $device['device_name'];
                     $remoteNames = [
                         $this->normalized($name),
@@ -144,9 +146,13 @@ class CatalogSyncController extends Controller
                         $this->normalized($localModel->name), $remoteNames, true,
                     ) || in_array($this->normalized($localModel->name_en), $remoteNames, true));
 
-                    $typeDetection = $this->detectDeviceType($name);
+                    $sourceDeviceType = $device['device_type'] ?? $device['type'] ?? null;
+                    $typeDetection = is_string($sourceDeviceType) && isset(PhoneModel::DEVICE_TYPES[$sourceDeviceType])
+                        ? ['type' => $sourceDeviceType, 'method' => 'source']
+                        : $this->detectDeviceType($name);
                     $detectedType = $typeDetection['type'];
-                    $detectedSeries = $this->detectSeries($selectedBrand['name'].' '.$name, $seriesOptionsByType->get($detectedType, collect()));
+                    $detectedSeries = $this->detectSeries($selectedBrand['name'].' '.$name, $localSeries);
+                    $inferredSeries = $detectedSeries ? null : $this->inferSeriesNames($name, $selectedDeviceType);
 
                     return [
                         'name' => $name,
@@ -157,11 +163,15 @@ class CatalogSyncController extends Controller
                         'device_type_detection_method' => $typeDetection['method'],
                         'detected_series_id' => $detectedSeries?->id,
                         'series_detection_failed' => $detectedSeries === null,
+                        'inferred_series_name_en' => $inferredSeries['name_en'] ?? null,
+                        'inferred_series_name_fa' => $inferredSeries['name_fa'] ?? null,
                     ];
-                })->values();
+                })
+                ->filter(fn (array $device): bool => $device['detected_device_type'] === $selectedDeviceType)
+                ->values();
             $page = max(1, (int) ($validated['page'] ?? 1));
             $selectedBrand['total_pages'] = max(1, (int) ($remoteData['total_page'] ?? 1));
-            $selectedBrand['local_exists'] = $localBrandIds !== [];
+            $selectedBrand['local_exists'] = (bool) $localBrand;
         }
 
         Log::info('Catalog sync request completed.', [
@@ -173,7 +183,7 @@ class CatalogSyncController extends Controller
             'page' => $validated['action'] === 'devices' ? $page : null,
         ]);
 
-        return view('admin.catalog.sync', compact('apiBrands', 'apiDevices', 'localSeries', 'seriesOptionsByType', 'selectedBrand', 'page'))
+        return view('admin.catalog.sync', compact('apiBrands', 'apiDevices', 'localSeries', 'selectedBrand', 'selectedDeviceType', 'page'))
             ->with('status', 'دادهٔ سرویس دریافت شد. این صفحه فقط پیش‌نمایش می‌دهد و چیزی در کاتالوگ ذخیره نکرده است.');
     }
 
@@ -184,6 +194,7 @@ class CatalogSyncController extends Controller
             'brand_id' => ['required', 'integer', 'min:1'],
             'brand_key' => ['required', 'string', 'max:100', 'regex:/^[a-zA-Z0-9 ._-]+$/'],
             'brand_name' => ['required', 'string', 'max:100'],
+            'catalog_device_type' => ['required', 'string', Rule::in(array_keys(PhoneModel::DEVICE_TYPES))],
             'page' => ['required', 'integer', 'between:1,1000'],
             'device_keys' => ['required', 'array', 'min:1', 'max:50'],
             'device_keys.*' => ['required', 'string', 'max:180', 'distinct'],
@@ -207,6 +218,9 @@ class CatalogSyncController extends Controller
                     $validator->errors()->add('device_keys', 'اطلاعات مدل انتخاب‌شده کامل نیست؛ پیش‌نمایش را دوباره دریافت کنید.');
 
                     continue;
+                }
+                if (($row['device_type'] ?? null) !== $request->input('catalog_device_type')) {
+                    $validator->errors()->add('model_data', 'نوع مدل با بخش همگام‌سازی فعال مطابقت ندارد؛ پیش‌نمایش را دوباره دریافت کنید.');
                 }
                 if (! filled($row['name_fa'] ?? null)) {
                     $validator->errors()->add('model_data', 'برای هر مدل انتخاب‌شده، نام فارسی را وارد کنید.');
@@ -416,14 +430,14 @@ class CatalogSyncController extends Controller
     private function detectDeviceType(string $modelName): array
     {
         $normalized = Str::lower($modelName);
-        if (preg_match('/\b(watch|band|smartwatch)\b/i', $normalized) === 1) {
+        if (preg_match('/\b(watch|band|smartwatch|forerunner|fenix|venu|instinct|amazfit|gtr|gts|bip)\b/i', $normalized) === 1) {
             return ['type' => 'smartwatch', 'method' => 'keyword'];
         }
-        if (preg_match('/\b(book|laptop|notebook)\b/i', $normalized) === 1) {
-            return ['type' => 'laptop', 'method' => 'keyword'];
-        }
-        if (preg_match('/\b(tab|tabs|pad|tablet|ipad)\b/i', $normalized) === 1) {
+        if (preg_match('/\b(tab|tabs|pad|tablet|ipad|matepad|surface\s+pro)\b/i', $normalized) === 1) {
             return ['type' => 'tablet', 'method' => 'keyword'];
+        }
+        if (preg_match('/\b(book|laptop|notebook|thinkpad|ideapad|zenbook|vivobook|expertbook|xps|inspiron|latitude|precision|pavilion|elitebook|probook|zbook|spectre|envy|omen|yoga|legion|swift|aspire|nitro|predator)\b|macbook/i', $normalized) === 1) {
+            return ['type' => 'laptop', 'method' => 'keyword'];
         }
 
         return ['type' => 'mobile', 'method' => 'default'];
@@ -445,8 +459,10 @@ class CatalogSyncController extends Controller
                     return true;
                 }
 
+                $rawName = Str::lower($name);
+
                 return strlen($normalizedName) >= 2
-                    && preg_match('/(?<![a-z0-9])'.preg_quote(Str::lower($name), '/').'(?![a-z0-9])/i', $modelName) === 1;
+                    && preg_match('/(?<![a-z0-9])'.preg_quote($rawName, '/').'(?=\d|[^a-z0-9]|$)/i', $modelName) === 1;
             });
         });
 
@@ -464,6 +480,71 @@ class CatalogSyncController extends Controller
         ) === $longestLength);
 
         return $longestMatches->count() === 1 ? $longestMatches->first() : null;
+    }
+
+    private function inferSeriesNames(string $modelName, string $deviceType): ?array
+    {
+        $rules = match ($deviceType) {
+            'mobile' => [
+                ['pattern' => '/\bGalaxy\s+(S|A|Z|M|F)\s*\d*/i', 'fa' => ['S' => 'اس', 'A' => 'آ', 'Z' => 'زد', 'M' => 'ام', 'F' => 'اف']],
+                ['pattern' => '/\bGalaxy\s+(Note|Fold|Flip)\b/i', 'fa' => ['Note' => 'نوت', 'Fold' => 'فولد', 'Flip' => 'فلیپ']],
+                ['pattern' => '/\biPhone\s+(SE|\d{1,2})\b/i', 'fa' => 'numeric_or_se'],
+                ['pattern' => '/\b(Redmi\s+Note|Redmi|POCO|Mi)\b/i', 'fa' => ['Redmi Note' => 'ردمی نوت', 'Redmi' => 'ردمی', 'POCO' => 'پوکو', 'Mi' => 'می']],
+            ],
+            'laptop' => [
+                ['pattern' => '/\b(MacBook\s+(?:Air|Pro))\b/i', 'fa' => ['MacBook Air' => 'مک‌بوک ایر', 'MacBook Pro' => 'مک‌بوک پرو']],
+                ['pattern' => '/\b(Galaxy\s+Book|ThinkPad|IdeaPad|Zenbook|Vivobook|ExpertBook|XPS|Inspiron|Latitude|Precision|Pavilion|EliteBook|ProBook|ZBook|Spectre|Envy|Omen|Yoga|Legion|Swift|Aspire|Nitro|Predator|Surface\s+Laptop|Surface\s+Pro)\b/i', 'fa' => [
+                    'Galaxy Book' => 'گلکسی بوک', 'ThinkPad' => 'تینک‌پد', 'IdeaPad' => 'آیدیاپد', 'Zenbook' => 'زن‌بوک', 'Vivobook' => 'ویووبوک', 'ExpertBook' => 'اکسپرت‌بوک',
+                    'XPS' => 'ایکس‌پی‌اس', 'Inspiron' => 'اینسپایرون', 'Latitude' => 'Latitude', 'Precision' => 'Precision', 'Pavilion' => 'پاولین', 'EliteBook' => 'الیت‌بوک',
+                    'ProBook' => 'پروبوک', 'ZBook' => 'زدبوک', 'Spectre' => 'اسپکتر', 'Envy' => 'Envy', 'Omen' => 'اومن', 'Yoga' => 'یوگا', 'Legion' => 'لژیون',
+                    'Swift' => 'سوئیفت', 'Aspire' => 'اسپایر', 'Nitro' => 'نیترو', 'Predator' => 'پردیتور', 'Surface Laptop' => 'سرفیس لپ‌تاپ', 'Surface Pro' => 'سرفیس پرو',
+                ]],
+            ],
+            'tablet' => [
+                ['pattern' => '/\bGalaxy\s+Tab\s+(S|A)\s*\d*/i', 'fa' => ['S' => 'اس', 'A' => 'آ']],
+                ['pattern' => '/\bGalaxy\s+Tab\s+(Active)\b/i', 'fa' => ['Active' => 'اکتیو']],
+                ['pattern' => '/\biPad(?:\s+(Pro|Air|mini))?\b/i', 'fa' => ['iPad' => 'آیپد', 'Pro' => 'پرو', 'Air' => 'ایر', 'mini' => 'مینی']],
+                ['pattern' => '/\b(MatePad|Redmi\s+Pad|Xiaomi\s+Pad|OnePlus\s+Pad|Pixel\s+Tablet|Lenovo\s+Tab)\b/i', 'fa' => ['MatePad' => 'میت‌پد', 'Redmi Pad' => 'ردمی پد', 'Xiaomi Pad' => 'شیائومی پد', 'OnePlus Pad' => 'وان‌پلاس پد', 'Pixel Tablet' => 'پیکسل تبلت', 'Lenovo Tab' => 'لنوو تب']],
+            ],
+            'smartwatch' => [
+                ['pattern' => '/\bApple\s+Watch\s+(Ultra|SE|Series\s*\d+)/i', 'fa' => ['Ultra' => 'اولترا', 'SE' => 'اس‌ای']],
+                ['pattern' => '/\bGalaxy\s+Watch\s+(Ultra|FE|Active|Classic|\d+)/i', 'fa' => ['Ultra' => 'اولترا', 'FE' => 'اف‌ای', 'Active' => 'اکتیو', 'Classic' => 'کلاسیک']],
+                ['pattern' => '/\b(Pixel\s+Watch|Watch\s+GT|Watch\s+Fit|Watch\s+Ultimate|Redmi\s+Watch|Amazfit\s+(?:GTR|GTS|Bip|T-Rex)|Forerunner|Fenix|Venu|Instinct)\b/i', 'fa' => [
+                    'Pixel Watch' => 'پیکسل واچ', 'Watch GT' => 'واچ جی‌تی', 'Watch Fit' => 'واچ فیت', 'Watch Ultimate' => 'واچ آلتیمیت', 'Redmi Watch' => 'ردمی واچ',
+                    'Amazfit GTR' => 'امیزفیت جی‌تی‌آر', 'Amazfit GTS' => 'امیزفیت جی‌تی‌اس', 'Amazfit Bip' => 'امیزفیت بیپ', 'Amazfit T-Rex' => 'امیزفیت تی‌رکس',
+                    'Forerunner' => 'فوررانر', 'Fenix' => 'فینیکس', 'Venu' => 'ونو', 'Instinct' => 'اینسینکت',
+                ]],
+            ],
+            default => [],
+        };
+
+        foreach ($rules as $rule) {
+            if (preg_match($rule['pattern'], $modelName, $match) !== 1) {
+                continue;
+            }
+
+            $seriesName = trim((string) $match[1]);
+            if (isset($rule['fa']) && $rule['fa'] === 'numeric_or_se') {
+                $seriesName = Str::upper($seriesName);
+                $seriesFa = $seriesName === 'SE' ? 'اس‌ای' : strtr($seriesName, ['0' => '۰', '1' => '۱', '2' => '۲', '3' => '۳', '4' => '۴', '5' => '۵', '6' => '۶', '7' => '۷', '8' => '۸', '9' => '۹']);
+            } elseif (is_array($rule['fa'])) {
+                $seriesFa = collect($rule['fa'])->first(fn (string $translation, string $key): bool => Str::lower($key) === Str::lower($seriesName));
+                $seriesFa ??= $seriesName;
+            } else {
+                $seriesFa = $seriesName;
+            }
+
+            if (preg_match('/^(?:Series\s*)?(\d+)$/i', $seriesName, $numberMatch) === 1) {
+                $persianDigits = ['0' => '۰', '1' => '۱', '2' => '۲', '3' => '۳', '4' => '۴', '5' => '۵', '6' => '۶', '7' => '۷', '8' => '۸', '9' => '۹'];
+                $seriesFa = (str_starts_with(Str::lower($seriesName), 'series') ? 'سری ' : '').strtr($numberMatch[1], $persianDigits);
+            }
+
+            return ['name_en' => $seriesName, 'name_fa' => $seriesFa];
+        }
+
+        // Keep uncertain names out of automatic creation. The administrator can
+        // still define the correct family manually in the preview row.
+        return null;
     }
 
     private function uniqueBrandSlug(string $name, string $deviceType): string
