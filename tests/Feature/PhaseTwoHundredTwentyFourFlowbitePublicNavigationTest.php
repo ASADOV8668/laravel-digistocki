@@ -24,6 +24,8 @@ class PhaseTwoHundredTwentyFourFlowbitePublicNavigationTest extends TestCase
         $this->assertStringContainsString("routeIs('notifications.*')", $topBar);
         $this->assertStringContainsString('MutationObserver(syncPublicDrawerToggle)', $javascript);
         $this->assertStringContainsString('window.addEventListener(\'pageshow\', resetPublicDrawer)', $javascript);
+        $this->assertStringContainsString('window.addEventListener(\'pagehide\', resetPublicDrawer)', $javascript);
+        $this->assertStringContainsString('publicDrawerToggle?.focus({ preventScroll: true })', $javascript);
         $this->assertStringContainsString("publicDrawer.classList.add('transition-none', 'translate-x-full')", $javascript);
         $this->assertStringContainsString('overflow-x: clip', $stylesheet);
         $this->assertStringContainsString('aria-current="page"', $bottomNav);
@@ -36,6 +38,9 @@ class PhaseTwoHundredTwentyFourFlowbitePublicNavigationTest extends TestCase
         $this->assertStringContainsString('--public-sidebar-edge-offset: max(0px, calc(50vw - 14rem))', $stylesheet);
         $this->assertStringContainsString('#public-sidebar.translate-x-full', $stylesheet);
         $this->assertStringContainsString('transform: translateX(calc(100% + var(--public-sidebar-edge-offset)))', $stylesheet);
+        $this->assertStringContainsString('@media (max-width: 448px)', $stylesheet);
+        $this->assertStringContainsString('#public-sidebar.translate-x-full { transform: translate3d(100%, 0, 0); }', $stylesheet);
+        $this->assertStringContainsString('#public-sidebar.translate-x-0 { transform: translate3d(0, 0, 0); }', $stylesheet);
         $this->assertStringContainsString('background: rgb(255 255 255 / 0.12)', $stylesheet);
         $this->assertStringContainsString('html.dark #public-sidebar', $stylesheet);
         $this->assertStringContainsString('background: rgb(2 6 23 / 0.28)', $stylesheet);

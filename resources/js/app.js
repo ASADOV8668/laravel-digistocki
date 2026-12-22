@@ -18,6 +18,9 @@ const publicDrawer = document.getElementById('public-sidebar');
 if (publicDrawer) {
     const publicDrawerToggle = document.querySelector('[data-drawer-show="public-sidebar"]');
     const resetPublicDrawer = () => {
+        if (publicDrawer.contains(document.activeElement)) {
+            publicDrawerToggle?.focus({ preventScroll: true });
+        }
         publicDrawer.classList.add('transition-none', 'translate-x-full');
         publicDrawer.classList.remove('translate-x-0');
         publicDrawer.setAttribute('aria-hidden', 'true');
@@ -30,9 +33,19 @@ if (publicDrawer) {
         requestAnimationFrame(() => publicDrawer.classList.remove('transition-none'));
     };
 
-    // Reset drawer state on normal loads and BFCache restores, including mobile navigation.
+    // Reset drawer state on loads, navigation away, and BFCache restores.
     resetPublicDrawer();
     window.addEventListener('pageshow', resetPublicDrawer);
+    window.addEventListener('pagehide', resetPublicDrawer);
+
+    // Return focus before Flowbite hides the focused close button inside the drawer.
+    document.addEventListener('click', (event) => {
+        const isDrawerClose = event.target.closest('[data-drawer-hide="public-sidebar"]');
+        const isDrawerBackdrop = event.target.matches('[drawer-backdrop]');
+        if ((isDrawerClose || isDrawerBackdrop) && publicDrawer.contains(document.activeElement)) {
+            publicDrawerToggle?.focus({ preventScroll: true });
+        }
+    }, true);
 
     const syncPublicDrawerToggle = () => {
         publicDrawerToggle?.setAttribute('aria-expanded', String(!publicDrawer.classList.contains('translate-x-full')));
