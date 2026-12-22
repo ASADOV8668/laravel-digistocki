@@ -422,7 +422,7 @@ class CatalogSyncController extends Controller
         if (preg_match('/\b(book|laptop|notebook)\b/i', $normalized) === 1) {
             return ['type' => 'laptop', 'method' => 'keyword'];
         }
-        if (preg_match('/\b(pad|tablet)\b/i', $normalized) === 1) {
+        if (preg_match('/\b(tab|tabs|pad|tablet|ipad)\b/i', $normalized) === 1) {
             return ['type' => 'tablet', 'method' => 'keyword'];
         }
 

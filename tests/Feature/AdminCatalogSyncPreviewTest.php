@@ -142,6 +142,39 @@ class AdminCatalogSyncPreviewTest extends TestCase
             ->assertSee('سری مربوط به مدل تعریف نشده است، لطفاً تعریف کنید.');
     }
 
+    public function test_galaxy_tab_models_are_detected_as_tablets_and_match_tablet_series(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $brand = Brand::create(['device_type' => 'tablet', 'name' => 'Samsung', 'name_en' => 'Samsung', 'slug' => 'samsung-tab-detection']);
+        $series = PhoneSeries::create([
+            'brand_id' => $brand->id,
+            'name' => 'Galaxy Tab',
+            'name_en' => 'Galaxy Tab',
+            'name_fa' => 'گلکسی تب',
+            'slug' => 'galaxy-tab-detection',
+            'is_active' => true,
+        ]);
+
+        $endpoint = config('services.gsmarena_catalog.endpoint');
+        Http::fake([$endpoint.'*' => Http::response([
+            'status' => 200,
+            'data' => [
+                'device_list' => [['device_name' => 'Galaxy Tab S12 Ultra', 'key' => 'samsung_galaxy_tab_s12_ultra-detect']],
+                'total_page' => 1,
+            ],
+        ])]);
+
+        $response = $this->actingAs($admin)->get(route('admin.catalog.sync.preview', [
+            'action' => 'devices', 'brand_id' => 9, 'brand_key' => 'samsung', 'brand_name' => 'Samsung', 'page' => 1,
+        ]))->assertOk();
+
+        $html = $response->getContent();
+        $row = collect(explode('<tr', $html))->first(fn (string $candidate): bool => str_contains($candidate, 'Galaxy Tab S12 Ultra'));
+        $this->assertNotNull($row);
+        $this->assertStringContainsString('value="tablet" selected', $row);
+        $this->assertStringContainsString('value="'.$series->id.'" data-series-device-type="tablet" selected', $row);
+    }
+
     public function test_catalog_records_are_added_only_after_admin_confirmation_and_only_for_revalidated_selections(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
