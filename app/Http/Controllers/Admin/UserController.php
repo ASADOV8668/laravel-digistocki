@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
-use App\Models\ListingImportParser;
 use App\Models\User;
 use App\Services\ListingArchiveService;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,11 +20,10 @@ class UserController extends Controller
     public function edit(User $user)
     {
         abort_if($user->isSeniorAdmin(), 403);
-        $importParsers = ListingImportParser::query()->where('is_active', true)->orderBy('title')->get();
         $firstName = $user->first_name ?? '';
         $lastName = $user->last_name ?? ($user->first_name === null ? $user->name : '');
 
-        return view('admin.users.edit', compact('user', 'importParsers', 'firstName', 'lastName'));
+        return view('admin.users.edit', compact('user', 'firstName', 'lastName'));
     }
 
     public function update(UpdateUserRequest $request, User $user)
@@ -53,11 +51,9 @@ class UserController extends Controller
         $user->forceFill([
             ...User::attributesForAdministrationRole($validated['role']),
             'is_active' => (bool) ($validated['is_active'] ?? false),
-            'can_post_listings' => (bool) ($validated['can_post_listings'] ?? false),
             'can_delete_attributes' => $request->user()->isSuperAdmin()
                 && $validated['role'] === 'technical'
                 && (bool) ($validated['can_delete_attributes'] ?? false),
-            'listing_import_parser_id' => $validated['listing_import_parser_id'] ?? null,
         ])->save();
 
         return redirect()->route('admin.users.index')->with('status', 'اطلاعات کاربر به‌روزرسانی شد.');
@@ -83,9 +79,7 @@ class UserController extends Controller
 
     public function create()
     {
-        $importParsers = ListingImportParser::query()->where('is_active', true)->orderBy('title')->get();
-
-        return view('admin.users.create', compact('importParsers'));
+        return view('admin.users.create');
     }
 
     public function store(StoreUserRequest $request)
@@ -103,11 +97,9 @@ class UserController extends Controller
         $user->forceFill([
             ...User::attributesForAdministrationRole($validated['role']),
             'is_active' => (bool) ($validated['is_active'] ?? false),
-            'can_post_listings' => (bool) ($validated['can_post_listings'] ?? false),
             'can_delete_attributes' => $request->user()->isSuperAdmin()
                 && $validated['role'] === 'technical'
                 && (bool) ($validated['can_delete_attributes'] ?? false),
-            'listing_import_parser_id' => $validated['listing_import_parser_id'] ?? null,
             'mobile_verified_at' => now(),
         ])->save();
 
@@ -123,7 +115,7 @@ class UserController extends Controller
             'user', 'admin', 'technical', 'accounting', 'super_admin',
         ], true) ? $role : null;
         $filter = $request->input('filter');
-        $filter = is_string($filter) && in_array($filter, ['active', 'admins', 'can_post', 'sellers', 'regular'], true) ? $filter : null;
+        $filter = is_string($filter) && in_array($filter, ['active', 'admins', 'sellers', 'regular'], true) ? $filter : null;
         $activeOnly = $request->input('active') === '1' || $filter === 'active';
         $sort = $request->input('sort', 'created_at');
         $sort = is_string($sort) && in_array($sort, ['name', 'created_at', 'listings'], true) ? $sort : 'created_at';
@@ -134,7 +126,6 @@ class UserController extends Controller
             'total' => User::query()->count(),
             'active' => User::query()->where('is_active', true)->count(),
             'admins' => User::query()->where(fn (Builder $query) => $query->whereIn('role', ['admin', 'super_admin'])->orWhereIn('department_role', ['technical', 'accounting']))->count(),
-            'can_post' => User::query()->where('can_post_listings', true)->count(),
             'sellers' => User::query()->whereHas('storefront')->count(),
             'regular' => User::query()->where('role', 'user')->whereDoesntHave('storefront')->count(),
         ];
@@ -163,7 +154,6 @@ class UserController extends Controller
             })
             ->when($filter === 'active', fn (Builder $query) => $query->where('is_active', true))
             ->when($filter === 'admins', fn (Builder $query) => $query->where(fn (Builder $admins) => $admins->whereIn('role', ['admin', 'super_admin'])->orWhereIn('department_role', ['technical', 'accounting'])))
-            ->when($filter === 'can_post', fn (Builder $query) => $query->where('can_post_listings', true))
             ->when($filter === 'sellers', fn (Builder $query) => $query->whereHas('storefront'))
             ->when($filter === 'regular', fn (Builder $query) => $query->where('role', 'user')->whereDoesntHave('storefront'))
             ->orderBy($sortColumn, $direction)
@@ -205,17 +195,6 @@ class UserController extends Controller
         }
 
         return back()->with('status', $message);
-    }
-
-    public function toggleListingPermission(Request $request, User $user): RedirectResponse|JsonResponse
-    {
-        abort_if($user->isSeniorAdmin(), 403);
-        $user->forceFill(['can_post_listings' => ! $user->can_post_listings])->save();
-        $message = $user->can_post_listings ? 'مجوز ثبت آگهی فعال شد.' : 'مجوز ثبت آگهی غیرفعال شد.';
-
-        return $request->expectsJson()
-            ? response()->json(['message' => $message, 'can_post_listings' => $user->can_post_listings])
-            : back()->with('status', $message);
     }
 
     public function toggleAttributeDeletePermission(Request $request, User $user): RedirectResponse|JsonResponse

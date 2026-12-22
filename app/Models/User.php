@@ -4,7 +4,6 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -21,7 +20,6 @@ class User extends Authenticatable implements HasMedia
     protected $attributes = [
         'role' => 'user',
         'is_active' => true,
-        'can_post_listings' => true,
         'can_delete_attributes' => false,
     ];
 
@@ -40,9 +38,7 @@ class User extends Authenticatable implements HasMedia
         'email',
         'password',
         'password_set_at',
-        'can_post_listings',
         'can_delete_attributes',
-        'listing_import_parser_id',
     ];
 
     public static function personalNameAttributes(?string $firstName, ?string $lastName, ?string $legacyName = null): array
@@ -170,23 +166,20 @@ class User extends Authenticatable implements HasMedia
         return $this->hasOne(SellerStore::class);
     }
 
-    public function listingImportParser(): BelongsTo
-    {
-        return $this->belongsTo(ListingImportParser::class);
-    }
-
     public function canImportListings(): bool
     {
+        $store = $this->storefront;
+
         return $this->is_active
-            && $this->can_post_listings
-            && $this->listingImportParser?->is_active === true;
+            && $store?->can_post_listings
+            && $store->listingImportParser?->is_active === true;
     }
 
     public function hasSellerListingAccess(): bool
     {
         $store = $this->storefront;
 
-        return $this->is_active && $this->can_post_listings
+        return $this->is_active && $store?->can_post_listings
             && $store?->isApproved() && ! $store->is_admin_disabled
             && (! $store->business_license_expires_at || ! $store->business_license_expires_at->isBefore(today()));
     }
@@ -214,7 +207,6 @@ class User extends Authenticatable implements HasMedia
             'is_active' => 'boolean',
             'is_senior_admin' => 'boolean',
             'support_operator' => 'boolean',
-            'can_post_listings' => 'boolean',
             'can_delete_attributes' => 'boolean',
             'password' => 'hashed',
             'password_set_at' => 'datetime',

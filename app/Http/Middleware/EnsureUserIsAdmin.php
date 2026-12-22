@@ -27,7 +27,7 @@ class EnsureUserIsAdmin
             $this->authorizeAccountManagement($actor, $target);
         }
         if ($target instanceof User && in_array($name, [
-            'admin.users.update', 'admin.users.destroy', 'admin.users.toggle-active', 'admin.users.toggle-listing-permission',
+            'admin.users.update', 'admin.users.destroy', 'admin.users.toggle-active',
             'admin.users.role.update', 'admin.users.toggle-role', 'admin.users.toggle-attribute-delete-permission',
         ], true)) {
             return DB::transaction(function () use ($name, $target, $route, $actor, $next, $request): Response {

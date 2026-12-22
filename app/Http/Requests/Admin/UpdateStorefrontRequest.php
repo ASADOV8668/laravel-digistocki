@@ -61,7 +61,7 @@ class UpdateStorefrontRequest extends FormRequest
             'listing_import_parser_id' => [
                 'sometimes', 'nullable', 'integer',
                 Rule::exists('listing_import_parsers', 'id')->where(fn ($query) => $query
-                    ->where(fn ($allowed) => $allowed->where('is_active', true)->orWhere('id', $user?->listing_import_parser_id))),
+                    ->where(fn ($allowed) => $allowed->where('is_active', true)->orWhere('id', $user?->storefront?->listing_import_parser_id))),
             ],
             'rejection_reason' => ['nullable', 'string', 'max:1000'],
             'first_name' => ['nullable', 'string', 'max:80'],

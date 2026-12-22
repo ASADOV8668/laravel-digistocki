@@ -153,7 +153,7 @@ class StorefrontController extends Controller
             'provinces' => Province::query()->orderBy('name')->get(['id', 'name']),
             'maxImageUploadMb' => $options->maxImageUploadMb(),
             'importParsers' => ListingImportParser::query()
-                ->where('is_active', true)->orWhere('id', $user->listing_import_parser_id)->orderBy('title')->get(),
+                ->where('is_active', true)->orWhere('id', $user->storefront?->listing_import_parser_id)->orderBy('title')->get(),
         ]);
     }
 
@@ -319,7 +319,7 @@ class StorefrontController extends Controller
             $store = $store ? tap($store)->update($payload) : SellerStore::create($payload);
             $permissions = array_intersect_key($validated, array_flip(['can_post_listings', 'listing_import_parser_id']));
             if ($permissions !== []) {
-                $user->update($permissions);
+                $store->update($permissions);
             }
 
             return $store;

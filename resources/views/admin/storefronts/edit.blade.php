@@ -260,8 +260,8 @@
                 <div>
                     <label for="admin-store-posting" class="mb-2 block text-sm font-bold text-slate-700">مجوز ثبت آگهی</label>
                     <select id="admin-store-posting" name="can_post_listings" class="w-full rounded-xl border-slate-200 text-sm focus:border-primary focus:ring-primary">
-                        <option value="1" @selected((bool) old('can_post_listings', $user->can_post_listings))>فعال</option>
-                        <option value="0" @selected(! old('can_post_listings', $user->can_post_listings))>غیرفعال</option>
+                        <option value="1" @selected((bool) old('can_post_listings', $store?->can_post_listings ?? true))>فعال</option>
+                        <option value="0" @selected(! old('can_post_listings', $store?->can_post_listings ?? true))>غیرفعال</option>
                     </select>
                 </div>
                 <div>
@@ -269,7 +269,7 @@
                     <select id="admin-store-import-parser" name="listing_import_parser_id" class="w-full rounded-xl border-slate-200 text-sm focus:border-primary focus:ring-primary">
                         <option value="">غیرفعال</option>
                         @foreach ($importParsers as $parser)
-                            <option value="{{ $parser->id }}" @selected((string) old('listing_import_parser_id', $user->listing_import_parser_id) === (string) $parser->id)>{{ $parser->title }}{{ $parser->is_active ? '' : ' (قالب غیرفعال)' }}</option>
+                            <option value="{{ $parser->id }}" @selected((string) old('listing_import_parser_id', $store?->listing_import_parser_id) === (string) $parser->id)>{{ $parser->title }}{{ $parser->is_active ? '' : ' (قالب غیرفعال)' }}</option>
                         @endforeach
                     </select>
                     <p class="mt-1 text-xs text-slate-500">انتخاب قالب، ایمپورت را برای فروشگاه تأییدشده‌ای که اجازهٔ ثبت آگهی دارد فعال می‌کند.</p>

@@ -13,7 +13,7 @@ class PhaseOneHundredThirtyTwoAdminUserCreationTest extends TestCase
 
     public function test_admin_can_create_a_user_with_role_and_password(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = User::factory()->create(['role' => 'super_admin']);
 
         $response = $this->actingAs($admin)->post(route('admin.users.store'), [
             'name' => 'کاربر مدیریت',
@@ -30,7 +30,7 @@ class PhaseOneHundredThirtyTwoAdminUserCreationTest extends TestCase
         $user = User::query()->where('mobile', '09123456789')->firstOrFail();
         $this->assertSame('admin', $user->role);
         $this->assertTrue($user->is_active);
-        $this->assertTrue($user->can_post_listings);
+        $this->assertNull($user->storefront);
         $this->assertTrue(Hash::check('secret-pass', $user->password));
         $this->assertSame('1234567890', $user->national_id);
     }

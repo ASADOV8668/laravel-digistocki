@@ -32,12 +32,11 @@ class PhaseTwoHundredFortyFiveAdminUserAjaxTest extends TestCase
 
         $this->actingAs($admin)
             ->patchJson('/admin/users/'.$user->id.'/toggle-listing-permission', [])
-            ->assertOk()
-            ->assertJson(['can_post_listings' => true]);
+            ->assertNotFound();
 
         $this->assertFalse($user->refresh()->is_active);
         $this->assertTrue($user->isAdmin());
-        $this->assertTrue($user->can_post_listings);
+        $this->assertNull($user->storefront);
     }
 
     public function test_admin_cannot_toggle_own_account_with_json(): void

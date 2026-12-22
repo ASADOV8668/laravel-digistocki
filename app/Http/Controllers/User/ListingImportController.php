@@ -28,7 +28,7 @@ class ListingImportController extends Controller
     public function create(Request $request, ListingRules $rules): View
     {
         $seller = $this->seller($request);
-        $parser = $seller?->listingImportParser;
+        $parser = $seller?->storefront?->listingImportParser;
         $colorOptions = Attribute::query()->where('slug', 'color')->value('options') ?? [];
         $adminImport = $request->routeIs('admin.listing-imports.test.*');
         $restriction = $adminImport && $seller ? $this->restriction($seller, $rules) : null;
@@ -69,7 +69,7 @@ class ListingImportController extends Controller
     public function preview(Request $request, ListingImportParserRegistry $registry, ListingRules $rules): RedirectResponse|View
     {
         $seller = $this->seller($request);
-        $parser = $seller?->listingImportParser;
+        $parser = $seller?->storefront?->listingImportParser;
         abort_unless($seller, 404);
         if ($request->routeIs('admin.listing-imports.test.*') && ($restriction = $this->restriction($seller, $rules))) {
             return $this->importPage($request, $seller)->withErrors(['seller' => $restriction])->withInput();
@@ -113,7 +113,7 @@ class ListingImportController extends Controller
     public function store(Request $request, ImportedListingService $service, ListingRules $rules, ImageService $imageService, ListingMediaService $mediaService): RedirectResponse
     {
         $seller = $this->seller($request);
-        $parser = $seller?->listingImportParser;
+        $parser = $seller?->storefront?->listingImportParser;
         $adminImport = $request->routeIs('admin.listing-imports.test.*');
         $token = $request->input('token');
         abort_unless(is_string($token) && preg_match('/\A[a-f0-9]{32}\z/', $token), 419);
@@ -230,7 +230,7 @@ class ListingImportController extends Controller
             return null;
         }
 
-        $seller = User::query()->with(['storefront', 'listingImportParser'])->findOrFail((int) $request->query('seller'));
+        $seller = User::query()->with('storefront.listingImportParser')->findOrFail((int) $request->query('seller'));
         abort_unless($seller->isUser() && $seller->isSeller(), 404);
 
         return $seller;

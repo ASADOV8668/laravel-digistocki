@@ -39,6 +39,8 @@ class SellerStore extends Model
         'is_admin_disabled',
         'approval_status',
         'listing_approval_mode',
+        'can_post_listings',
+        'listing_import_parser_id',
         'province_id',
         'city_id',
         'logo_path',
@@ -64,6 +66,7 @@ class SellerStore extends Model
     {
         return [
             'is_enabled' => 'boolean',
+            'can_post_listings' => 'boolean',
             'is_admin_disabled' => 'boolean',
             'business_license_expires_at' => 'date',
             'application_submitted_at' => 'datetime',
@@ -86,6 +89,11 @@ class SellerStore extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function listingImportParser(): BelongsTo
+    {
+        return $this->belongsTo(ListingImportParser::class);
     }
 
     public function province(): BelongsTo

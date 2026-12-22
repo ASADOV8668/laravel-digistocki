@@ -101,7 +101,7 @@ class PhaseElevenSystemSettingsTest extends TestCase
             'store_enabled' => 1,
             'can_post_listings' => 0,
         ])->assertSessionHasNoErrors()->assertRedirect();
-        $this->assertFalse($user->refresh()->can_post_listings);
+        $this->assertFalse($store->refresh()->can_post_listings);
         $this->actingAs($user)->get(route('listings.create'))->assertRedirect(route('home'))->assertSessionHas('status');
     }
 

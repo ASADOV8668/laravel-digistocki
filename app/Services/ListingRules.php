@@ -27,7 +27,7 @@ class ListingRules
 
         return $user->hasSellerListingAccess()
             && $user->is_active
-            && $user->can_post_listings
+            && $store?->can_post_listings
             && $store instanceof SellerStore
             && $store->isApproved()
             && ! $store->is_admin_disabled

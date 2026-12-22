@@ -118,7 +118,7 @@ TEXT
         $user = User::factory()->create(['can_post_listings' => true]);
         SellerStore::create(['user_id' => $user->id, 'slug' => 'import-black-image-'.$user->id, 'name' => 'فروشگاه رنگ', 'is_active' => true, 'approval_status' => 'approved']);
         $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
-        $user->forceFill(['listing_import_parser_id' => $parser->id])->save();
+        $user->storefront()->update(['listing_import_parser_id' => $parser->id]);
         $model = \App\Models\PhoneModel::query()->where('name_en', 'iPhone 15 Pro Max')->firstOrFail();
         $gallery = app(DefaultListingImage::class);
         Storage::disk('public')->put($gallery->path($model->id, 'مشکی'), 'catalog-image');
@@ -165,24 +165,22 @@ TEXT
         }
     }
 
-    public function test_admin_can_assign_an_import_parser_to_a_user_and_parser_menu_shows_sample(): void
+    public function test_admin_assigns_an_import_parser_to_a_store_and_parser_menu_shows_sample(): void
     {
         $this->seed(CatalogSeeder::class);
         $admin = User::factory()->create(['role' => 'admin']);
         $user = User::factory()->create();
         $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
 
-        $this->actingAs($admin)->put(route('admin.users.update', $user), [
-            'name' => $user->name,
-            'mobile' => '0912'.str_pad((string) $user->id, 7, '0', STR_PAD_LEFT),
-            'email' => $user->email,
-            'role' => 'user',
-            'is_active' => 1,
+        $store = SellerStore::create(['user_id' => $user->id, 'slug' => 'parser_store_'.$user->id, 'name' => 'Test', 'approval_status' => 'approved', 'logo_path' => 'stores/test-logo.jpg']);
+        $this->actingAs($admin)->put(route('admin.storefronts.update', $user), [
+            'name' => 'Test', 'slug' => 'parser_store_'.$user->id,
+            'approval_status' => 'approved', 'listing_approval_mode' => 'manual',
             'can_post_listings' => 1,
             'listing_import_parser_id' => $parser->id,
-        ])->assertRedirect();
+        ])->assertSessionHasNoErrors()->assertRedirect();
 
-        $this->assertDatabaseHas('users', ['id' => $user->id, 'listing_import_parser_id' => $parser->id]);
+        $this->assertDatabaseHas('seller_stores', ['id' => $store->id, 'listing_import_parser_id' => $parser->id]);
         $this->actingAs($admin)->get(route('admin.listing-imports.index', ['parser' => 'unified_price_list']))
             ->assertOk()
             ->assertSeeText('لیست قیمت یکپارچه')
@@ -281,7 +279,8 @@ TEXT
             ->assertSeeText('وضعیت فعال‌سازی')->assertSeeText('نات اکتیو')->assertSeeText('لیست کلمه‌ای (فارسی و انگلیسی)');
 
         $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
-        $user = User::factory()->create(['listing_import_parser_id' => $parser->id]);
+        $user = User::factory()->create();
+        SellerStore::create(['user_id' => $user->id, 'slug' => 'activation-import-'.$user->id, 'name' => 'Test', 'approval_status' => 'approved', 'listing_import_parser_id' => $parser->id]);
         $response = $this->actingAs($user)->post(route('listings.import.preview'), [
             'text' => "۱۴۰۵/۰۹/۰۵\n🟥iphone 18 promax 256GB CH NAT\n💰165/000m\n🟥iphone 18 promax 256GB CH native\n💰165/000m\n🟥iphone 18 promax 256GB CH نات اكتیو\n💰166/000m",
         ])->assertOk()->assertSee('۱۴۰۵/۰۹/۰۵');
@@ -357,8 +356,8 @@ TEXT
         $this->travelTo(Carbon::parse('2026-11-24 21:00:00', 'UTC'));
         $this->seed(CatalogSeeder::class);
         $parser = ListingImportParser::where('key', 'unified_price_list')->firstOrFail();
-        $seller = User::factory()->create(['listing_import_parser_id' => $parser->id, 'can_post_listings' => true]);
-        SellerStore::create(['user_id' => $seller->id, 'slug' => 'date-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true, 'approval_status' => 'approved']);
+        $seller = User::factory()->create();
+        SellerStore::create(['user_id' => $seller->id, 'slug' => 'date-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true, 'approval_status' => 'approved', 'listing_import_parser_id' => $parser->id]);
 
         $this->actingAs($seller)->get(route('listings.import.create'))
             ->assertOk()->assertSee('value="۱۴۰۵/۰۹/۰۴"', false);
@@ -385,8 +384,8 @@ TEXT
         $storage = Attribute::where('slug', 'storage')->firstOrFail();
         $storage->update(['type' => 'select', 'options' => ['256', '512', '2T', '1T']]);
         $parser = ListingImportParser::where('key', 'unified_price_list')->firstOrFail();
-        $seller = User::factory()->create(['listing_import_parser_id' => $parser->id, 'can_post_listings' => true]);
-        SellerStore::create(['user_id' => $seller->id, 'slug' => 'storage-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true, 'approval_status' => 'approved']);
+        $seller = User::factory()->create();
+        SellerStore::create(['user_id' => $seller->id, 'slug' => 'storage-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true, 'approval_status' => 'approved', 'listing_import_parser_id' => $parser->id]);
         $preview = $this->actingAs($seller)->post(route('listings.import.preview'), [
             'listing_date' => '2026-11-26',
             'text' => <<<'TEXT'
@@ -439,7 +438,7 @@ TEXT
         $user = User::factory()->create(['can_post_listings' => true]);
         SellerStore::create(['user_id' => $user->id, 'slug' => 'import-store-'.$user->id, 'name' => 'فروشگاه ایمپورت', 'is_active' => true, 'approval_status' => 'approved']);
         $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
-        $user->forceFill(['listing_import_parser_id' => $parser->id])->save();
+        $user->storefront()->update(['listing_import_parser_id' => $parser->id]);
         $text = "💙13Pro 256g CH 92Bt\n💰165/000m";
 
         $preview = $this->actingAs($user)->post(route('listings.import.preview'), [
@@ -474,14 +473,15 @@ TEXT
         $this->seed(CatalogSeeder::class);
         $admin = User::factory()->create(['role' => 'admin']);
         $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
-        $seller = User::factory()->create(['listing_import_parser_id' => $parser->id]);
-        $otherSeller = User::factory()->create(['listing_import_parser_id' => $parser->id]);
+        $seller = User::factory()->create();
+        $otherSeller = User::factory()->create();
         foreach ([$seller, $otherSeller] as $user) {
             SellerStore::create([
                 'user_id' => $user->id,
                 'slug' => 'admin-import-'.$user->id,
                 'name' => 'فروشگاه ایمپورت',
                 'approval_status' => 'approved',
+                'listing_import_parser_id' => $parser->id,
                 'listing_approval_mode' => SellerStore::LISTING_APPROVAL_FREE,
             ]);
         }
@@ -504,11 +504,11 @@ TEXT
         ];
 
         $this->post(route('admin.listing-imports.test.store', ['seller' => $otherSeller->id]), $data)->assertStatus(419);
-        $seller->update(['can_post_listings' => false]);
+        $seller->storefront()->update(['can_post_listings' => false]);
         $this->post(route('admin.listing-imports.test.store', $parameters), $data)
             ->assertRedirect(route('admin.listing-imports.test.create', $parameters))->assertSessionHasErrors('seller');
         $this->assertDatabaseCount('listings', 0);
-        $seller->update(['can_post_listings' => true]);
+        $seller->storefront()->update(['can_post_listings' => true]);
 
         $this->post(route('admin.listing-imports.test.store', $parameters), $data)
             ->assertRedirect(route('admin.listings.index'));
@@ -528,7 +528,7 @@ TEXT
         $user = User::factory()->create(['can_post_listings' => true]);
         SellerStore::create(['user_id' => $user->id, 'slug' => 'import-store-media-'.$user->id, 'name' => 'فروشگاه رسانه', 'is_active' => true, 'approval_status' => 'approved']);
         $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
-        $user->forceFill(['listing_import_parser_id' => $parser->id])->save();
+        $user->storefront()->update(['listing_import_parser_id' => $parser->id]);
         $parsed = app(ListingImportParserRegistry::class)->make($parser)->parse("💙13Pro 256g CH 92Bt\n💰165/000m");
         $source = $parsed['items'][0];
         $gallery = app(DefaultListingImage::class);

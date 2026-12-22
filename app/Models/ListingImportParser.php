@@ -17,8 +17,8 @@ class ListingImportParser extends Model
         return ['is_active' => 'boolean', 'symbol_map' => 'array'];
     }
 
-    public function users(): HasMany
+    public function sellerStores(): HasMany
     {
-        return $this->hasMany(User::class);
+        return $this->hasMany(SellerStore::class);
     }
 }

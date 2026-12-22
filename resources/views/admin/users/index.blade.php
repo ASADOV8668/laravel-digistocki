@@ -58,13 +58,6 @@
                         class="h-5 w-5" /></span><span><strong
                         class="block text-lg font-black text-slate-900">{{ number_format($userStats['admins']) }}</strong><span
                         class="text-[11px] font-bold text-slate-500">مدیر سیستم</span></span></a>
-            <a href="{{ $cardQuery ? route('admin.users.index', $cardQuery + ['filter' => 'can_post']) : route('admin.users.index', ['filter' => 'can_post']) }}"
-                @if ($filter === 'can_post') aria-current="true" @endif
-                @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-primary/30 focus-visible:ring-2 focus-visible:ring-primary', 'ring-2 ring-primary' => $filter === 'can_post'])><span
-                    class="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary"><x-heroicon-o-pencil-square
-                        class="h-5 w-5" /></span><span><strong
-                        class="block text-lg font-black text-slate-900">{{ number_format($userStats['can_post']) }}</strong><span
-                        class="text-[11px] font-bold text-slate-500">مجاز به ثبت آگهی</span></span></a>
             <a href="{{ route('admin.users.index', $cardQuery + ['filter' => 'sellers']) }}"
                 @if ($filter === 'sellers') aria-current="true" @endif
                 @class(['admin-card flex items-center gap-3 p-4 transition hover:ring-2 hover:ring-info/30 focus-visible:ring-2 focus-visible:ring-info', 'ring-2 ring-info' => $filter === 'sellers'])>
@@ -160,8 +153,7 @@
                                 <td class="px-5 py-4">
                                     <div class="flex max-w-[190px] flex-wrap gap-1.5"><span
                                             class="rounded-full px-2.5 py-1 text-[10px] font-black {{ $user->isAdmin() ? 'bg-accent/10 text-accent' : 'bg-slate-100 text-slate-600' }}">{{ $user->isSeniorAdmin() ? 'مدیر ارشد' : \App\Models\User::ADMINISTRABLE_ROLES[$user->administrationRole()] }}</span><span
-                                            class="rounded-full px-2.5 py-1 text-[10px] font-black {{ $user->is_active ? 'bg-success/10 text-success' : 'bg-error/10 text-error' }}">{{ $user->is_active ? 'فعال' : 'غیرفعال' }}</span><span
-                                            class="rounded-full px-2.5 py-1 text-[10px] font-black {{ $user->can_post_listings ? 'bg-info/10 text-info' : 'bg-warning/10 text-warning' }}">{{ $user->can_post_listings ? 'ثبت آگهی مجاز' : 'ثبت آگهی مسدود' }}</span>
+                                            class="rounded-full px-2.5 py-1 text-[10px] font-black {{ $user->is_active ? 'bg-success/10 text-success' : 'bg-error/10 text-error' }}">{{ $user->is_active ? 'فعال' : 'غیرفعال' }}</span>
                                     </div>
                                 </td>
                                 <td class="px-5 py-4">
@@ -180,10 +172,6 @@
                                             <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}">
                                                 @csrf @method('PATCH')<button
                                                     class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-200">{{ $user->is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی' }}</button>
-                                            </form>
-                                            <form method="POST" action="{{ route('admin.users.toggle-listing-permission', $user) }}">
-                                                @csrf @method('PATCH')<button
-                                                    class="rounded-lg bg-info/10 px-3 py-2 text-xs font-bold text-info transition hover:bg-info/20">{{ $user->can_post_listings ? 'بستن ثبت آگهی' : 'اجازه ثبت آگهی' }}</button>
                                             </form>
                                             @if (auth()->user()->isSuperAdmin() && $user->isTechnicalAdmin())
                                                 <form method="POST" action="{{ route('admin.users.toggle-attribute-delete-permission', $user) }}">
