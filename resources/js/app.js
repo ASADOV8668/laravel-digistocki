@@ -14,12 +14,26 @@ import './storefront-form';
 import './store-location-map';
 import './profile-current-password';
 
-// Keep the drawer invisible until Flowbite and the initial page state are ready.
-document.documentElement.classList.remove('drawer-pending');
-
 const publicDrawer = document.getElementById('public-sidebar');
 if (publicDrawer) {
     const publicDrawerToggle = document.querySelector('[data-drawer-show="public-sidebar"]');
+    const resetPublicDrawer = () => {
+        publicDrawer.classList.add('transition-none', 'translate-x-full');
+        publicDrawer.classList.remove('translate-x-0');
+        publicDrawer.setAttribute('aria-hidden', 'true');
+        publicDrawer.removeAttribute('aria-modal');
+        document.querySelectorAll('[drawer-backdrop]').forEach((backdrop) => backdrop.remove());
+        document.body.classList.remove('overflow-hidden');
+        document.documentElement.classList.remove('overflow-hidden');
+        publicDrawer.style.visibility = '';
+        publicDrawerToggle?.setAttribute('aria-expanded', 'false');
+        requestAnimationFrame(() => publicDrawer.classList.remove('transition-none'));
+    };
+
+    // Reset drawer state on normal loads and BFCache restores, including mobile navigation.
+    resetPublicDrawer();
+    window.addEventListener('pageshow', resetPublicDrawer);
+
     const syncPublicDrawerToggle = () => {
         publicDrawerToggle?.setAttribute('aria-expanded', String(!publicDrawer.classList.contains('translate-x-full')));
     };
@@ -34,8 +48,10 @@ if (publicDrawer) {
             publicDrawer.style.visibility = 'visible';
         }
     }, true);
-    window.addEventListener('load', () => { publicDrawer.style.visibility = ''; }, { once: true });
 }
+
+// Keep the drawer invisible until its initial closed state has been restored.
+document.documentElement.classList.remove('drawer-pending');
 
 window.Alpine = Alpine;
 window.passwordVisibility = () => ({
@@ -109,10 +125,12 @@ document.addEventListener('click', (event) => {
     if (!drawer || drawer.classList.contains('translate-x-full')) return;
 
     drawer.classList.add('transition-none', 'translate-x-full');
+    drawer.classList.remove('translate-x-0');
     drawer.setAttribute('aria-hidden', 'true');
     drawer.removeAttribute('aria-modal');
     document.querySelector('[drawer-backdrop]')?.remove();
     document.body.classList.remove('overflow-hidden');
+    document.documentElement.classList.remove('overflow-hidden');
 }, true);
 
 const publicThemeCookie = 'public_theme';

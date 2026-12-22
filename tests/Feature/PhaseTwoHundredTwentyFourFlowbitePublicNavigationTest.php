@@ -23,6 +23,9 @@ class PhaseTwoHundredTwentyFourFlowbitePublicNavigationTest extends TestCase
         $this->assertStringNotContainsString("routeIs('profile.*')", $topBar);
         $this->assertStringContainsString("routeIs('notifications.*')", $topBar);
         $this->assertStringContainsString('MutationObserver(syncPublicDrawerToggle)', $javascript);
+        $this->assertStringContainsString('window.addEventListener(\'pageshow\', resetPublicDrawer)', $javascript);
+        $this->assertStringContainsString("publicDrawer.classList.add('transition-none', 'translate-x-full')", $javascript);
+        $this->assertStringContainsString('overflow-x: clip', $stylesheet);
         $this->assertStringContainsString('aria-current="page"', $bottomNav);
         $this->assertStringContainsString('h-16 w-[calc(100%-1.5rem)]', $bottomNav);
         $this->assertStringContainsString('h-5 w-5 group-hover:text-primary', $bottomNav);
