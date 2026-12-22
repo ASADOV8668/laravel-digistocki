@@ -31,6 +31,10 @@ return [
         ],
     ],
 
+    'gsmarena_catalog' => [
+        'endpoint' => env('GSM_ARENA_CATALOG_ENDPOINT', 'https://script.google.com/macros/s/AKfycbxNu27V2Y2LuKUIQMK8lX1y0joB6YmG6hUwB1fNeVbgzEh22TcDGrOak03Fk3uBHmz-/exec'),
+    ],
+
     'bale' => [
         'listing_alerts' => env('BALE_LISTING_ALERTS', false),
         'token' => env('BALE_BOT_TOKEN'),

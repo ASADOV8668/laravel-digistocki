@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ProvinceDeletionRequestController;
 use App\Http\Controllers\Admin\AttributeController as AdminAttributeController;
 use App\Http\Controllers\Admin\BaleConnectionController;
 use App\Http\Controllers\Admin\BrandController as AdminBrandController;
+use App\Http\Controllers\Admin\CatalogSyncController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ListingController as AdminListingController;
 use App\Http\Controllers\Admin\ListingImportParserController as AdminListingImportParserController;
@@ -259,6 +260,9 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::patch('/phone-series/{phoneSeries}', [AdminPhoneSeriesController::class, 'update'])->name('admin.phone-series.update');
     Route::patch('/phone-series/{phoneSeries}/toggle', [AdminPhoneSeriesController::class, 'toggle'])->name('admin.phone-series.toggle');
     Route::get('/phone-models', [AdminPhoneModelController::class, 'index'])->name('admin.phone-models.index');
+    Route::get('/catalog/sync', [CatalogSyncController::class, 'index'])->name('admin.catalog.sync.index');
+    Route::post('/catalog/sync/preview', [CatalogSyncController::class, 'preview'])->name('admin.catalog.sync.preview')->middleware('throttle:20,1');
+    Route::post('/catalog/sync/import', [CatalogSyncController::class, 'importSelected'])->name('admin.catalog.sync.import')->middleware('throttle:10,1');
     Route::put('/phone-models/{phoneModel}/images', [\App\Http\Controllers\Admin\PhoneModelImageController::class, 'update'])->name('admin.phone-models.images.update');
     Route::delete('/phone-models/{phoneModel}/images', [\App\Http\Controllers\Admin\PhoneModelImageController::class, 'destroy'])->name('admin.phone-models.images.destroy');
     Route::post('/phone-models', [AdminPhoneModelController::class, 'store'])->name('admin.phone-models.store');

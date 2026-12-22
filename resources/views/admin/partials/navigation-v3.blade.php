@@ -34,6 +34,7 @@
         ['key' => 'catalog', 'title' => 'کاتالوگ محصولات', 'items' => collect(\App\Models\PhoneModel::DEVICE_TYPES)
             ->map(fn ($label, $type) => $catalogNavLink($label, $type))
             ->push($navLink('ویژگی‌های محصول', 'admin.attributes.index', 'admin.attributes.*'))
+            ->push($navLink('همگام‌سازی کاتالوگ', 'admin.catalog.sync.index', 'admin.catalog.sync.*'))
             ->push(['label' => 'فرهنگ واژگان', 'children' => array_map($navDev, ['فهرست واژگان', 'دسته‌بندی واژگان', 'ترجمه‌ها و مترادف‌ها', 'پیشنهادهای خودکار'])])
             ->values()->all()],
         ['key' => 'packages', 'title' => 'بسته‌های آگهی', 'items' => [$navLink('بسته‌ها و سهمیه آگهی', 'admin.listing-packages.index', 'admin.listing-packages.*'), $navDev('تمدید و انقضا')]],
