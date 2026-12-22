@@ -26,6 +26,8 @@ class PhaseTwoHundredTwentyFourFlowbitePublicNavigationTest extends TestCase
         $this->assertStringContainsString('window.addEventListener(\'pageshow\', resetPublicDrawer)', $javascript);
         $this->assertStringContainsString('window.addEventListener(\'pagehide\', resetPublicDrawer)', $javascript);
         $this->assertStringContainsString('publicDrawerToggle?.focus({ preventScroll: true })', $javascript);
+        $this->assertStringContainsString('!publicDrawer.contains(link)', $javascript);
+        $this->assertStringNotContainsString('Close the public drawer before navigating', $javascript);
         $this->assertStringContainsString("publicDrawer.classList.add('transition-none', 'translate-x-full')", $javascript);
         $this->assertStringContainsString('overflow-x: clip', $stylesheet);
         $this->assertStringContainsString('aria-current="page"', $bottomNav);

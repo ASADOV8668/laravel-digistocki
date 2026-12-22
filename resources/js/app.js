@@ -17,8 +17,8 @@ import './profile-current-password';
 const publicDrawer = document.getElementById('public-sidebar');
 if (publicDrawer) {
     const publicDrawerToggle = document.querySelector('[data-drawer-show="public-sidebar"]');
-    const resetPublicDrawer = () => {
-        if (publicDrawer.contains(document.activeElement)) {
+    const closePublicDrawer = ({ restoreFocus = false } = {}) => {
+        if (restoreFocus && publicDrawer.contains(document.activeElement)) {
             publicDrawerToggle?.focus({ preventScroll: true });
         }
         publicDrawer.classList.add('transition-none', 'translate-x-full');
@@ -32,19 +32,38 @@ if (publicDrawer) {
         publicDrawerToggle?.setAttribute('aria-expanded', 'false');
         requestAnimationFrame(() => publicDrawer.classList.remove('transition-none'));
     };
+    const resetPublicDrawer = () => closePublicDrawer();
 
     // Reset drawer state on loads, navigation away, and BFCache restores.
     resetPublicDrawer();
     window.addEventListener('pageshow', resetPublicDrawer);
     window.addEventListener('pagehide', resetPublicDrawer);
 
-    // Return focus before Flowbite hides the focused close button inside the drawer.
+    // Keep close, backdrop, and navigation state changes in one drawer controller.
     document.addEventListener('click', (event) => {
-        const isDrawerClose = event.target.closest('[data-drawer-hide="public-sidebar"]');
-        const isDrawerBackdrop = event.target.matches('[drawer-backdrop]');
-        if ((isDrawerClose || isDrawerBackdrop) && publicDrawer.contains(document.activeElement)) {
-            publicDrawerToggle?.focus({ preventScroll: true });
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+
+        if (target.closest('[data-drawer-show="public-sidebar"]')) {
+            publicDrawer.style.visibility = 'visible';
+            publicDrawerToggle?.setAttribute('aria-expanded', 'true');
+            return;
         }
+
+        const isDrawerClose = target.closest('[data-drawer-hide="public-sidebar"]');
+        const isDrawerBackdrop = target.closest('[drawer-backdrop]');
+        if (isDrawerClose || isDrawerBackdrop) {
+            closePublicDrawer({ restoreFocus: true });
+            return;
+        }
+
+        const link = target.closest('a[href]');
+        if (!link || !publicDrawer.contains(link) || link.target === '_blank' || event.defaultPrevented) return;
+
+        const destination = new URL(link.href, window.location.href);
+        if (destination.origin !== window.location.origin || (destination.hash && destination.pathname === window.location.pathname)) return;
+
+        closePublicDrawer({ restoreFocus: true });
     }, true);
 
     const syncPublicDrawerToggle = () => {
@@ -55,12 +74,6 @@ if (publicDrawer) {
         attributes: true,
         attributeFilter: ['class'],
     });
-
-    document.addEventListener('click', (event) => {
-        if (event.target.closest('[data-drawer-show="public-sidebar"]')) {
-            publicDrawer.style.visibility = 'visible';
-        }
-    }, true);
 }
 
 // Keep the drawer invisible until its initial closed state has been restored.
@@ -124,27 +137,6 @@ Alpine.store('listingCompare', {
 });
 window.__DIGISTOCKI_PUBLIC_ASSET_VERSION__ = '2026-11-10-media-picker-v2';
 window.refreshFlowbiteTooltips = () => initTooltips();
-
-// Close the public drawer before navigating so the outgoing page cannot flash
-// the hamburger menu while the next page is loading.
-document.addEventListener('click', (event) => {
-    const link = event.target.closest('a[href]');
-    if (!link || link.target === '_blank' || event.defaultPrevented) return;
-
-    const destination = new URL(link.href, window.location.href);
-    if (destination.origin !== window.location.origin || destination.hash && destination.pathname === window.location.pathname) return;
-
-    const drawer = document.getElementById('public-sidebar');
-    if (!drawer || drawer.classList.contains('translate-x-full')) return;
-
-    drawer.classList.add('transition-none', 'translate-x-full');
-    drawer.classList.remove('translate-x-0');
-    drawer.setAttribute('aria-hidden', 'true');
-    drawer.removeAttribute('aria-modal');
-    document.querySelector('[drawer-backdrop]')?.remove();
-    document.body.classList.remove('overflow-hidden');
-    document.documentElement.classList.remove('overflow-hidden');
-}, true);
 
 const publicThemeCookie = 'public_theme';
 const publicThemeMaxAge = 60 * 60 * 24 * 365;
