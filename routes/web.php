@@ -261,7 +261,7 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::patch('/phone-series/{phoneSeries}/toggle', [AdminPhoneSeriesController::class, 'toggle'])->name('admin.phone-series.toggle');
     Route::get('/phone-models', [AdminPhoneModelController::class, 'index'])->name('admin.phone-models.index');
     Route::get('/catalog/sync', [CatalogSyncController::class, 'index'])->name('admin.catalog.sync.index');
-    Route::post('/catalog/sync/preview', [CatalogSyncController::class, 'preview'])->name('admin.catalog.sync.preview')->middleware('throttle:20,1');
+    Route::get('/catalog/sync/preview', [CatalogSyncController::class, 'preview'])->name('admin.catalog.sync.preview')->middleware('throttle:20,1');
     Route::post('/catalog/sync/import', [CatalogSyncController::class, 'importSelected'])->name('admin.catalog.sync.import')->middleware('throttle:10,1');
     Route::put('/phone-models/{phoneModel}/images', [\App\Http\Controllers\Admin\PhoneModelImageController::class, 'update'])->name('admin.phone-models.images.update');
     Route::delete('/phone-models/{phoneModel}/images', [\App\Http\Controllers\Admin\PhoneModelImageController::class, 'destroy'])->name('admin.phone-models.images.destroy');

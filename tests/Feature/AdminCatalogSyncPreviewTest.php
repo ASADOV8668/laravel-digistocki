@@ -44,7 +44,7 @@ class AdminCatalogSyncPreviewTest extends TestCase
             ],
         ])]);
 
-        $this->actingAs($admin)->post(route('admin.catalog.sync.preview'), ['action' => 'brands'])
+        $this->actingAs($admin)->get(route('admin.catalog.sync.preview', ['action' => 'brands']))
             ->assertOk()
             ->assertSee('Xiaomi')
             ->assertSee('تطبیق با Xiaomi')
@@ -87,13 +87,13 @@ class AdminCatalogSyncPreviewTest extends TestCase
             ],
         ])]);
 
-        $this->actingAs($admin)->post(route('admin.catalog.sync.preview'), [
+        $this->actingAs($admin)->get(route('admin.catalog.sync.preview', [
             'action' => 'devices',
             'brand_id' => 80,
             'brand_key' => 'xiaomi',
             'brand_name' => 'Xiaomi',
             'page' => 1,
-        ])->assertOk()
+        ]))->assertOk()
             ->assertSee('14 Ultra')
             ->assertSee('Xiaomi 14 Ultra')
             ->assertSee('15 Ultra')
@@ -193,7 +193,7 @@ class AdminCatalogSyncPreviewTest extends TestCase
         Http::fake([$endpoint.'*' => Http::response(['error' => 'temporary upstream failure'], 503)]);
 
         $this->actingAs($admin)->from(route('admin.catalog.sync.index'))
-            ->post(route('admin.catalog.sync.preview'), ['action' => 'brands'])
+            ->get(route('admin.catalog.sync.preview', ['action' => 'brands']))
             ->assertRedirect(route('admin.catalog.sync.index'))
             ->assertSessionHas('error', 'سرویس کاتالوگ پاسخ قابل‌استفاده‌ای برنگرداند.');
 

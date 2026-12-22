@@ -20,8 +20,7 @@
             <div class="admin-card p-5">
                 <h3 class="mb-2 font-black text-slate-900">دریافت فهرست برندها</h3>
                 <p class="mb-4 text-sm text-slate-500">فهرست منبع را می‌گیرد و کنار هر برند، وضعیت تطبیق با برندهای گوشی موجود را نشان می‌دهد.</p>
-                <form method="POST" action="{{ route('admin.catalog.sync.preview') }}">
-                    @csrf
+                <form method="GET" action="{{ route('admin.catalog.sync.preview') }}">
                     <input type="hidden" name="action" value="brands">
                     <button class="rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-accent">دریافت برندها</button>
                 </form>
@@ -35,14 +34,12 @@
                         <h3 class="font-black text-slate-900">برندهای دریافت‌شده</h3>
                         <p class="mt-1 text-xs text-slate-500">{{ number_format($apiBrands->count()) }} برند، تطبیق بر اساس نام انگلیسی و نام نمایشی</p>
                     </div>
-                    <form method="POST" action="{{ route('admin.catalog.sync.preview') }}">
-                        @csrf
+                    <form method="GET" action="{{ route('admin.catalog.sync.preview') }}">
                         <input type="hidden" name="action" value="brands">
                         <button class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200">به‌روزرسانی فهرست</button>
                     </form>
                 </div>
-                <form method="POST" action="{{ route('admin.catalog.sync.preview') }}" class="grid gap-3 border-b border-slate-100 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                    @csrf
+                <form method="GET" action="{{ route('admin.catalog.sync.preview') }}" class="grid gap-3 border-b border-slate-100 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                     <input type="hidden" name="action" value="devices">
                     <input type="hidden" name="brand_key" id="catalog-sync-brand-key" value="{{ old('brand_key') }}">
                     <label class="block text-sm font-bold text-slate-700">
@@ -73,15 +70,13 @@
                     </div>
                     <div class="flex flex-wrap gap-2">
                         @if ($page > 1)
-                            <form method="POST" action="{{ route('admin.catalog.sync.preview') }}">
-                                @csrf
+                            <form method="GET" action="{{ route('admin.catalog.sync.preview') }}">
                                 <input type="hidden" name="action" value="devices"><input type="hidden" name="brand_id" value="{{ $selectedBrand['id'] }}"><input type="hidden" name="brand_name" value="{{ $selectedBrand['name'] }}"><input type="hidden" name="brand_key" value="{{ $selectedBrand['key'] }}"><input type="hidden" name="page" value="{{ $page - 1 }}">
                                 <button class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">صفحهٔ قبل</button>
                             </form>
                         @endif
                         @if ($page < $selectedBrand['total_pages'])
-                            <form method="POST" action="{{ route('admin.catalog.sync.preview') }}">
-                                @csrf
+                            <form method="GET" action="{{ route('admin.catalog.sync.preview') }}">
                                 <input type="hidden" name="action" value="devices"><input type="hidden" name="brand_id" value="{{ $selectedBrand['id'] }}"><input type="hidden" name="brand_name" value="{{ $selectedBrand['name'] }}"><input type="hidden" name="brand_key" value="{{ $selectedBrand['key'] }}"><input type="hidden" name="page" value="{{ $page + 1 }}">
                                 <button class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">صفحهٔ بعد</button>
                             </form>
