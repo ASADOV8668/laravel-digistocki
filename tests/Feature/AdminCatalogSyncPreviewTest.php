@@ -98,6 +98,7 @@ class AdminCatalogSyncPreviewTest extends TestCase
             ->assertSee('Xiaomi 14 Ultra')
             ->assertSee('15 Ultra')
             ->assertSee('نام فارسی')
+            ->assertSee('نوع کالای دیجیتال')
             ->assertSee('سری محصول')
             ->assertSee('تعریف سری جدید')
             ->assertSee('تأیید مدیر و افزودن انتخاب‌ها')
@@ -105,6 +106,40 @@ class AdminCatalogSyncPreviewTest extends TestCase
 
         $this->assertSame($brandCount, Brand::query()->count());
         $this->assertSame($modelCount, PhoneModel::query()->count());
+    }
+
+    public function test_model_preview_suggests_device_type_and_series_and_lists_series_by_type(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $mobileBrand = Brand::create(['device_type' => 'mobile', 'name' => 'Xiaomi', 'name_en' => 'Xiaomi', 'slug' => 'xiaomi-sync-detect-mobile']);
+        $laptopBrand = Brand::create(['device_type' => 'laptop', 'name' => 'Xiaomi', 'name_en' => 'Xiaomi', 'slug' => 'xiaomi-sync-detect-laptop']);
+        $tabletBrand = Brand::create(['device_type' => 'tablet', 'name' => 'Xiaomi', 'name_en' => 'Xiaomi', 'slug' => 'xiaomi-sync-detect-tablet']);
+        PhoneSeries::create(['brand_id' => $mobileBrand->id, 'name' => 'Xiaomi 15', 'name_en' => 'Xiaomi 15', 'name_fa' => 'شیائومی ۱۵', 'slug' => 'xiaomi-15-sync-detect', 'is_active' => true]);
+        PhoneSeries::create(['brand_id' => $laptopBrand->id, 'name' => 'Book', 'name_en' => 'Book', 'name_fa' => 'بوک', 'slug' => 'book-sync-detect', 'is_active' => true]);
+        PhoneSeries::create(['brand_id' => $tabletBrand->id, 'name' => 'Pad', 'name_en' => 'Pad', 'name_fa' => 'پد', 'slug' => 'pad-sync-detect', 'is_active' => true]);
+
+        $endpoint = config('services.gsmarena_catalog.endpoint');
+        Http::fake([$endpoint.'*' => Http::response([
+            'status' => 200,
+            'data' => [
+                'device_list' => [
+                    ['device_name' => '15 Ultra', 'key' => 'xiaomi_15_ultra-detect'],
+                    ['device_name' => 'Book Air 14', 'key' => 'xiaomi_book_air_14-detect'],
+                    ['device_name' => 'Pad 7', 'key' => 'xiaomi_pad_7-detect'],
+                    ['device_name' => 'Watch S4', 'key' => 'xiaomi_watch_s4-detect'],
+                ],
+                'total_page' => 1,
+            ],
+        ])]);
+
+        $this->actingAs($admin)->get(route('admin.catalog.sync.preview', [
+            'action' => 'devices', 'brand_id' => 80, 'brand_key' => 'xiaomi', 'brand_name' => 'Xiaomi', 'page' => 1,
+        ]))->assertOk()
+            ->assertSee('data-device-type-select', false)
+            ->assertSee('data-series-device-type="laptop"', false)
+            ->assertSee('data-series-device-type="tablet"', false)
+            ->assertSee('سری پیشنهادی به‌صورت خودکار تشخیص داده شد')
+            ->assertSee('سری مربوط به مدل تعریف نشده است، لطفاً تعریف کنید.');
     }
 
     public function test_catalog_records_are_added_only_after_admin_confirmation_and_only_for_revalidated_selections(): void
@@ -134,7 +169,7 @@ class AdminCatalogSyncPreviewTest extends TestCase
             'page' => 1,
             'device_keys' => ['xiaomi_16-1'],
             'model_data' => [
-                ['key' => 'xiaomi_16-1', 'name_fa' => 'شیائومی ۱۶', 'series_choice' => '__new__', 'new_series_name_en' => 'Xiaomi 16', 'new_series_name_fa' => 'شیائومی ۱۶'],
+                ['key' => 'xiaomi_16-1', 'device_type' => 'mobile', 'name_fa' => 'شیائومی ۱۶', 'series_choice' => '__new__', 'new_series_name_en' => 'Xiaomi 16', 'new_series_name_fa' => 'شیائومی ۱۶'],
             ],
         ];
 
@@ -175,7 +210,7 @@ class AdminCatalogSyncPreviewTest extends TestCase
                 'brand_key' => 'xiaomi',
                 'page' => 1,
                 'device_keys' => ['xiaomi_16-1'],
-                'model_data' => [['key' => 'xiaomi_16-1', 'name_fa' => '', 'series_choice' => '']],
+                'model_data' => [['key' => 'xiaomi_16-1', 'device_type' => 'mobile', 'name_fa' => '', 'series_choice' => '']],
             ])
             ->assertRedirect(route('admin.catalog.sync.index'))
             ->assertSessionHasErrors('model_data');
@@ -183,6 +218,48 @@ class AdminCatalogSyncPreviewTest extends TestCase
         $this->assertSame(0, Brand::query()->count());
         $this->assertSame(0, PhoneSeries::query()->count());
         $this->assertSame(0, PhoneModel::query()->count());
+    }
+
+    public function test_selected_device_type_creates_model_and_series_under_the_matching_type_brand(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $endpoint = config('services.gsmarena_catalog.endpoint');
+        Http::fake([$endpoint.'*' => function (Request $request) {
+            if ($request->method() === 'GET') {
+                return Http::response(['status' => 200, 'data' => [
+                    ['brand_id' => 80, 'brand_name' => 'Xiaomi', 'key' => 'xiaomi'],
+                ]]);
+            }
+
+            return Http::response(['status' => 200, 'data' => [
+                'total_page' => 1,
+                'device_list' => [['device_name' => 'Pad 7', 'key' => 'xiaomi_pad_7-1']],
+            ]]);
+        }]);
+
+        $this->actingAs($admin)->post(route('admin.catalog.sync.import'), [
+            'confirm_import' => '1',
+            'brand_id' => 80,
+            'brand_name' => 'Xiaomi',
+            'brand_key' => 'xiaomi',
+            'page' => 1,
+            'device_keys' => ['xiaomi_pad_7-1'],
+            'model_data' => [[
+                'key' => 'xiaomi_pad_7-1',
+                'device_type' => 'tablet',
+                'name_fa' => 'شیائومی پد ۷',
+                'series_choice' => '__new__',
+                'new_series_name_en' => 'Pad',
+                'new_series_name_fa' => 'پد',
+            ]],
+        ])->assertRedirect(route('admin.catalog.sync.index'))->assertSessionHas('status');
+
+        $brand = Brand::query()->where('device_type', 'tablet')->where('name_en', 'Xiaomi')->firstOrFail();
+        $series = PhoneSeries::query()->where('brand_id', $brand->id)->firstOrFail();
+        $model = PhoneModel::query()->where('brand_id', $brand->id)->firstOrFail();
+        $this->assertSame('tablet', $model->device_type);
+        $this->assertSame($brand->id, $series->brand_id);
+        $this->assertSame($series->id, $model->phone_series_id);
     }
 
     public function test_upstream_failure_is_reported_to_the_admin_and_logged_without_response_body(): void

@@ -24,6 +24,7 @@ class CatalogSyncController extends Controller
             'apiBrands' => collect(),
             'apiDevices' => collect(),
             'localSeries' => collect(),
+            'seriesOptionsByType' => collect(),
             'selectedBrand' => null,
             'page' => 1,
         ]);
@@ -85,11 +86,12 @@ class CatalogSyncController extends Controller
         $apiBrands = collect();
         $apiDevices = collect();
         $localSeries = collect();
+        $seriesOptionsByType = collect();
         $selectedBrand = null;
         $page = (int) ($validated['page'] ?? 1);
 
         if ($validated['action'] === 'brands') {
-            $localBrands = Brand::query()->where('device_type', 'mobile')->get(['name', 'name_en']);
+            $localBrands = Brand::query()->get(['device_type', 'name', 'name_en']);
 
             $apiBrands = collect($payload['data'])
                 ->filter(fn ($brand) => is_array($brand) && isset($brand['brand_id'], $brand['brand_name']))
@@ -106,7 +108,7 @@ class CatalogSyncController extends Controller
                         'name' => $name,
                         'key' => $key,
                         'device_count' => (int) ($brand['device_count'] ?? 0),
-                        'matched_name' => $match?->name_en ?: $match?->name,
+                        'matched_name' => $match ? (($match->name_en ?: $match->name).' · '.(PhoneModel::DEVICE_TYPES[$match->device_type] ?? $match->device_type)) : null,
                     ];
                 })->values();
         } else {
@@ -117,22 +119,21 @@ class CatalogSyncController extends Controller
             ];
             $remoteData = $payload['data'];
             $devices = collect($remoteData['device_list'] ?? []);
-            $brandNames = [$this->normalized($selectedBrand['name']), $this->normalized($selectedBrand['key'])];
-            $localBrand = Brand::query()->where('device_type', 'mobile')->get()->first(
-                fn (Brand $brand): bool => in_array($this->normalized($brand->name), $brandNames, true)
-                    || in_array($this->normalized($brand->name_en), $brandNames, true),
-            );
-            $localSeries = $localBrand
-                ? PhoneSeries::query()->where('brand_id', $localBrand->id)->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
+            $localBrandsByType = collect(array_keys(PhoneModel::DEVICE_TYPES))
+                ->mapWithKeys(fn (string $deviceType): array => [$deviceType => $this->findLocalBrand($selectedBrand['name'], $selectedBrand['key'], $deviceType)]);
+            $seriesOptionsByType = $localBrandsByType->map(fn (?Brand $brand) => $brand
+                ? PhoneSeries::query()->where('brand_id', $brand->id)->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
+                : collect());
+            $localSeries = $seriesOptionsByType->get('mobile', collect());
+            $localBrandIds = $localBrandsByType->filter()->pluck('id')->all();
+            $localModels = $localBrandIds !== []
+                ? PhoneModel::query()->whereIn('brand_id', $localBrandIds)->get(['name', 'name_en'])
                 : collect();
-            $localModels = $localBrand
-                ? PhoneModel::query()->where('brand_id', $localBrand->id)->get(['name', 'name_en'])
-                : collect();
-            $selectedBrand['local_match_name'] = $localBrand?->name_en ?: $localBrand?->name;
+            $selectedBrand['local_match_name'] = $localBrandsByType->get('mobile')?->name_en ?: $localBrandsByType->get('mobile')?->name;
 
             $apiDevices = $devices
                 ->filter(fn ($device) => is_array($device) && isset($device['device_name'], $device['key']))
-                ->map(function (array $device) use ($localModels, $selectedBrand): array {
+                ->map(function (array $device) use ($localModels, $selectedBrand, $seriesOptionsByType): array {
                     $name = (string) $device['device_name'];
                     $remoteNames = [
                         $this->normalized($name),
@@ -143,16 +144,24 @@ class CatalogSyncController extends Controller
                         $this->normalized($localModel->name), $remoteNames, true,
                     ) || in_array($this->normalized($localModel->name_en), $remoteNames, true));
 
+                    $typeDetection = $this->detectDeviceType($name);
+                    $detectedType = $typeDetection['type'];
+                    $detectedSeries = $this->detectSeries($selectedBrand['name'].' '.$name, $seriesOptionsByType->get($detectedType, collect()));
+
                     return [
                         'name' => $name,
                         'key' => (string) $device['key'],
                         'image' => isset($device['device_image']) && is_string($device['device_image']) ? $device['device_image'] : null,
                         'matched_name' => $match?->name_en ?: ($match?->name),
+                        'detected_device_type' => $detectedType,
+                        'device_type_detection_method' => $typeDetection['method'],
+                        'detected_series_id' => $detectedSeries?->id,
+                        'series_detection_failed' => $detectedSeries === null,
                     ];
                 })->values();
             $page = max(1, (int) ($validated['page'] ?? 1));
             $selectedBrand['total_pages'] = max(1, (int) ($remoteData['total_page'] ?? 1));
-            $selectedBrand['local_exists'] = (bool) $localBrand;
+            $selectedBrand['local_exists'] = $localBrandIds !== [];
         }
 
         Log::info('Catalog sync request completed.', [
@@ -164,7 +173,7 @@ class CatalogSyncController extends Controller
             'page' => $validated['action'] === 'devices' ? $page : null,
         ]);
 
-        return view('admin.catalog.sync', compact('apiBrands', 'apiDevices', 'localSeries', 'selectedBrand', 'page'))
+        return view('admin.catalog.sync', compact('apiBrands', 'apiDevices', 'localSeries', 'seriesOptionsByType', 'selectedBrand', 'page'))
             ->with('status', 'دادهٔ سرویس دریافت شد. این صفحه فقط پیش‌نمایش می‌دهد و چیزی در کاتالوگ ذخیره نکرده است.');
     }
 
@@ -180,6 +189,7 @@ class CatalogSyncController extends Controller
             'device_keys.*' => ['required', 'string', 'max:180', 'distinct'],
             'model_data' => ['required', 'array'],
             'model_data.*.key' => ['required', 'string', 'max:180'],
+            'model_data.*.device_type' => ['required', Rule::in(array_keys(PhoneModel::DEVICE_TYPES))],
             'model_data.*.name_fa' => ['nullable', 'string', 'max:100'],
             'model_data.*.series_choice' => ['nullable', 'string', 'max:30'],
             'model_data.*.new_series_name_en' => ['nullable', 'string', 'max:100'],
@@ -271,30 +281,7 @@ class CatalogSyncController extends Controller
 
         try {
             $result = DB::transaction(function () use ($remoteName, $remoteKey, $selectedDevices, $selectedData): array {
-                $brand = Brand::query()->where('device_type', 'mobile')->get()->first(
-                    fn (Brand $localBrand): bool => in_array(
-                        $this->normalized($localBrand->name),
-                        [$this->normalized($remoteName), $this->normalized($remoteKey)],
-                        true,
-                    ) || in_array(
-                        $this->normalized($localBrand->name_en),
-                        [$this->normalized($remoteName), $this->normalized($remoteKey)],
-                        true,
-                    ),
-                );
-                $brandCreated = false;
-
-                if (! $brand) {
-                    $brand = Brand::create([
-                        'device_type' => 'mobile',
-                        'name' => $remoteName,
-                        'name_en' => $remoteName,
-                        'slug' => $this->uniqueBrandSlug($remoteName),
-                        'is_active' => true,
-                    ]);
-                    $brandCreated = true;
-                }
-
+                $brandsCreated = 0;
                 $created = 0;
                 $skipped = 0;
                 foreach ($selectedDevices as $device) {
@@ -303,6 +290,20 @@ class CatalogSyncController extends Controller
                         $skipped++;
 
                         continue;
+                    }
+
+                    $modelData = $selectedData->get($device['key']);
+                    $deviceType = (string) $modelData['device_type'];
+                    $brand = $this->findLocalBrand($remoteName, $remoteKey, $deviceType);
+                    if (! $brand) {
+                        $brand = Brand::create([
+                            'device_type' => $deviceType,
+                            'name' => $remoteName,
+                            'name_en' => $remoteName,
+                            'slug' => $this->uniqueBrandSlug($remoteName, $deviceType),
+                            'is_active' => true,
+                        ]);
+                        $brandsCreated++;
                     }
 
                     $remoteNames = [
@@ -321,7 +322,6 @@ class CatalogSyncController extends Controller
                         continue;
                     }
 
-                    $modelData = $selectedData->get($device['key']);
                     $seriesChoice = (string) $modelData['series_choice'];
                     if ($seriesChoice === '__new__') {
                         $seriesNameEn = trim((string) $modelData['new_series_name_en']);
@@ -350,7 +350,7 @@ class CatalogSyncController extends Controller
                     PhoneModel::create([
                         'brand_id' => $brand->id,
                         'phone_series_id' => $series->id,
-                        'device_type' => 'mobile',
+                        'device_type' => $deviceType,
                         'name' => $name,
                         'name_en' => $name,
                         'name_fa' => trim((string) $modelData['name_fa']),
@@ -360,7 +360,7 @@ class CatalogSyncController extends Controller
                     $created++;
                 }
 
-                return ['brand_created' => $brandCreated, 'models_created' => $created, 'models_skipped' => $skipped];
+                return ['brands_created' => $brandsCreated, 'models_created' => $created, 'models_skipped' => $skipped];
             });
         } catch (ValidationException $exception) {
             return back()->withInput()->withErrors($exception->errors());
@@ -377,7 +377,7 @@ class CatalogSyncController extends Controller
 
         Log::notice('Catalog sync import approved by administrator.', [
             'admin_user_id' => $request->user()?->id,
-            'brand_created' => $result['brand_created'],
+            'brands_created' => $result['brands_created'],
             'models_created' => $result['models_created'],
             'models_skipped' => $result['models_skipped'],
             'duration_ms' => $this->durationMs($startedAt),
@@ -385,7 +385,7 @@ class CatalogSyncController extends Controller
 
         return redirect()->route('admin.catalog.sync.index')->with('status', sprintf(
             'ثبت مدیر انجام شد. %s برند و %s مدل با نام فارسی و سری تأییدشده اضافه شد؛ %s مدل تکراری یا نامعتبر رد شد.',
-            number_format($result['brand_created'] ? 1 : 0),
+            number_format($result['brands_created']),
             number_format($result['models_created']),
             number_format($result['models_skipped']),
         ));
@@ -403,9 +403,75 @@ class CatalogSyncController extends Controller
         return preg_replace('/[^a-z0-9]+/u', '', Str::lower(strtr(trim((string) $value), $digits))) ?? '';
     }
 
-    private function uniqueBrandSlug(string $name): string
+    private function findLocalBrand(string $name, string $key, string $deviceType): ?Brand
+    {
+        $normalizedNames = [$this->normalized($name), $this->normalized($key)];
+
+        return Brand::query()->where('device_type', $deviceType)->get()->first(
+            fn (Brand $brand): bool => in_array($this->normalized($brand->name), $normalizedNames, true)
+                || in_array($this->normalized($brand->name_en), $normalizedNames, true),
+        );
+    }
+
+    private function detectDeviceType(string $modelName): array
+    {
+        $normalized = Str::lower($modelName);
+        if (preg_match('/\b(watch|band|smartwatch)\b/i', $normalized) === 1) {
+            return ['type' => 'smartwatch', 'method' => 'keyword'];
+        }
+        if (preg_match('/\b(book|laptop|notebook)\b/i', $normalized) === 1) {
+            return ['type' => 'laptop', 'method' => 'keyword'];
+        }
+        if (preg_match('/\b(pad|tablet)\b/i', $normalized) === 1) {
+            return ['type' => 'tablet', 'method' => 'keyword'];
+        }
+
+        return ['type' => 'mobile', 'method' => 'default'];
+    }
+
+    private function detectSeries(string $modelName, $seriesOptions): ?PhoneSeries
+    {
+        $normalizedModel = $this->normalized($modelName);
+        $matches = collect($seriesOptions)->filter(function (PhoneSeries $series) use ($normalizedModel, $modelName): bool {
+            $names = [$series->name_en, $series->name];
+
+            return collect($names)->contains(function (?string $name) use ($normalizedModel, $modelName): bool {
+                $normalizedName = $this->normalized($name);
+
+                if ($normalizedName === '') {
+                    return false;
+                }
+                if (strlen($normalizedName) >= 4 && str_contains($normalizedModel, $normalizedName)) {
+                    return true;
+                }
+
+                return strlen($normalizedName) >= 2
+                    && preg_match('/(?<![a-z0-9])'.preg_quote(Str::lower($name), '/').'(?![a-z0-9])/i', $modelName) === 1;
+            });
+        });
+
+        if ($matches->isEmpty()) {
+            return null;
+        }
+
+        $longestLength = $matches->map(fn (PhoneSeries $series): int => max(
+            strlen($this->normalized($series->name_en)),
+            strlen($this->normalized($series->name)),
+        ))->max();
+        $longestMatches = $matches->filter(fn (PhoneSeries $series): bool => max(
+            strlen($this->normalized($series->name_en)),
+            strlen($this->normalized($series->name)),
+        ) === $longestLength);
+
+        return $longestMatches->count() === 1 ? $longestMatches->first() : null;
+    }
+
+    private function uniqueBrandSlug(string $name, string $deviceType): string
     {
         $base = Str::slug($name) ?: 'brand';
+        if ($deviceType !== 'mobile') {
+            $base .= '-'.$deviceType;
+        }
         $slug = $base;
         $suffix = 2;
         while (Brand::query()->where('slug', $slug)->exists()) {

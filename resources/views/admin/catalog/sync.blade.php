@@ -91,7 +91,7 @@
                     <input type="hidden" name="page" value="{{ $page }}">
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[700px] text-right text-sm">
-                            <thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="px-4 py-3">افزودن</th><th class="px-5 py-3">مدل</th><th class="px-5 py-3">شناسهٔ منبع</th><th class="px-5 py-3">تطبیق محلی</th><th class="px-5 py-3">نام فارسی و سری برای مدل جدید</th></tr></thead>
+                            <thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="px-4 py-3">افزودن</th><th class="px-5 py-3">مدل</th><th class="px-5 py-3">شناسهٔ منبع</th><th class="px-5 py-3">تطبیق محلی</th><th class="px-5 py-3">نوع کالا، نام فارسی و سری</th></tr></thead>
                             <tbody class="divide-y divide-slate-100">
                                 @forelse ($apiDevices as $index => $device)
                                     <tr>
@@ -108,19 +108,34 @@
                                         <td class="px-5 py-3">
                                             @unless ($device['matched_name'])
                                                 <input type="hidden" name="model_data[{{ $index }}][key]" value="{{ $device['key'] }}">
-                                                <div class="min-w-64 space-y-2">
+                                                <div class="min-w-72 space-y-2">
+                                                    <label class="block text-xs font-bold text-slate-600">نوع کالای دیجیتال
+                                                        <select name="model_data[{{ $index }}][device_type]" data-device-type-select class="mt-1 block w-full rounded-lg border-slate-200 text-sm">
+                                                            @foreach (\App\Models\PhoneModel::DEVICE_TYPES as $type => $typeLabel)
+                                                                <option value="{{ $type }}" @selected((string) old('model_data.'.$index.'.device_type', $device['detected_device_type']) === $type)>{{ $typeLabel }}{{ $type === $device['detected_device_type'] ? ' · تشخیص خودکار' : '' }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </label>
+                                                    <p class="text-xs text-slate-500">پیشنهاد نوع: {{ \App\Models\PhoneModel::DEVICE_TYPES[$device['detected_device_type']] }}@if ($device['device_type_detection_method'] === 'default') · پیش‌فرض سامانه است، لطفاً نوع را بررسی کنید @else · بر اساس واژهٔ مدل @endif</p>
                                                     <label class="block text-xs font-bold text-slate-600">نام فارسی
                                                         <input type="text" name="model_data[{{ $index }}][name_fa]" value="{{ old('model_data.'.$index.'.name_fa') }}" maxlength="100" placeholder="مثلاً شیائومی ۱۶ اولترا" class="mt-1 block w-full rounded-lg border-slate-200 text-sm" autocomplete="off">
                                                     </label>
                                                     <label class="block text-xs font-bold text-slate-600">سری محصول
-                                                        <select name="model_data[{{ $index }}][series_choice]" class="mt-1 block w-full rounded-lg border-slate-200 text-sm">
+                                                        <select name="model_data[{{ $index }}][series_choice]" data-series-select class="mt-1 block w-full rounded-lg border-slate-200 text-sm">
                                                             <option value="">انتخاب سری</option>
-                                                            @foreach ($localSeries as $series)
-                                                                <option value="{{ $series->id }}" @selected((string) old('model_data.'.$index.'.series_choice') === (string) $series->id)>{{ $series->name_fa ?: $series->name_en ?: $series->name }}</option>
+                                                            @foreach ($seriesOptionsByType as $seriesType => $seriesItems)
+                                                                @foreach ($seriesItems as $series)
+                                                                    <option value="{{ $series->id }}" data-series-device-type="{{ $seriesType }}" @selected((string) old('model_data.'.$index.'.series_choice', $seriesType === $device['detected_device_type'] ? $device['detected_series_id'] : '') === (string) $series->id)>{{ $series->name_fa ?: $series->name_en ?: $series->name }} · {{ \App\Models\PhoneModel::DEVICE_TYPES[$seriesType] }}</option>
+                                                                @endforeach
                                                             @endforeach
                                                             <option value="__new__" @selected(old('model_data.'.$index.'.series_choice') === '__new__')>تعریف سری جدید</option>
                                                         </select>
                                                     </label>
+                                                    @if ($device['series_detection_failed'])
+                                                        <p class="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">سری مربوط به مدل تعریف نشده است، لطفاً تعریف کنید.</p>
+                                                    @else
+                                                        <p class="text-xs text-emerald-700">سری پیشنهادی به‌صورت خودکار تشخیص داده شد؛ لطفاً آن را بررسی کنید.</p>
+                                                    @endif
                                                     <details class="rounded-lg border border-slate-200 p-2" @if (old('model_data.'.$index.'.series_choice') === '__new__') open @endif>
                                                         <summary class="cursor-pointer text-xs font-bold text-slate-600">نام سری جدید (در صورت انتخاب)</summary>
                                                         <input type="text" name="model_data[{{ $index }}][new_series_name_en]" value="{{ old('model_data.'.$index.'.new_series_name_en') }}" maxlength="100" placeholder="نام انگلیسی سری" class="mt-2 block w-full rounded-lg border-slate-200 text-sm" autocomplete="off">
@@ -153,4 +168,27 @@
             </div>
         @endif
     </section>
+    <script>
+        document.querySelectorAll('[data-device-type-select]').forEach((typeSelect) => {
+            const row = typeSelect.closest('tr');
+            const seriesSelect = row?.querySelector('[data-series-select]');
+            if (!seriesSelect) return;
+
+            const filterSeries = () => {
+                const selectedType = typeSelect.value;
+                let currentIsAvailable = false;
+                Array.from(seriesSelect.options).forEach((option) => {
+                    const optionType = option.dataset.seriesDeviceType;
+                    const available = !optionType || optionType === selectedType;
+                    option.hidden = !available;
+                    option.disabled = !available;
+                    if (available && option.value === seriesSelect.value) currentIsAvailable = true;
+                });
+                if (!currentIsAvailable) seriesSelect.value = '';
+            };
+
+            typeSelect.addEventListener('change', filterSeries);
+            filterSeries();
+        });
+    </script>
 </x-admin-layout>
