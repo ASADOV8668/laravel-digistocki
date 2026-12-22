@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesStorefrontCoordinates;
+use App\Models\StoreTermsVersion;
 use App\Services\SystemOptions;
 use App\Support\PersianDate;
 use App\Support\PersianDigits;
@@ -12,6 +14,8 @@ use Illuminate\Validation\Rule;
 
 class UpdateStorefrontRequest extends FormRequest
 {
+    use ValidatesStorefrontCoordinates;
+
     public function authorize(): bool
     {
         return $this->user()?->is_active ?? false;
@@ -41,13 +45,18 @@ class UpdateStorefrontRequest extends FormRequest
             'remove_business_license' => $this->boolean('remove_business_license'),
             'remove_exterior_image' => $this->boolean('remove_exterior_image'),
         ]);
+        foreach (['latitude', 'longitude'] as $coordinate) {
+            if ($this->exists($coordinate)) {
+                $this->merge([$coordinate => $this->englishDigits($this->input($coordinate))]);
+            }
+        }
     }
 
     public function rules(): array
     {
         $store = $this->user()?->storefront;
         $needsTerms = ! $store || $store->isRejected();
-        $terms = $needsTerms ? \App\Models\StoreTermsVersion::current() : null;
+        $terms = $needsTerms ? StoreTermsVersion::current() : null;
         $currentYear = (int) PersianDate::format(now(), 'Y');
         $slugRules = ['string', 'min:3', 'max:80', 'regex:/^[a-z0-9]+(?:[_.][a-z0-9]+)*\z/'];
 
@@ -76,6 +85,7 @@ class UpdateStorefrontRequest extends FormRequest
             'province_id' => ['required', 'integer', 'exists:provinces,id'],
             'city_id' => ['required', 'integer', Rule::exists('cities', 'id')->where(fn ($query) => $query->where('province_id', $this->input('province_id')))],
             'address' => ['required', 'string', 'max:1000'],
+            ...$this->storefrontCoordinateRules(),
             'logo' => [Rule::requiredIf(fn (): bool => (! $store?->logo_path || $this->boolean('remove_logo')) && ! $this->hasFile('logo_camera')), 'file', 'mimes:jpg,jpeg,png,webp,heic,heif', 'max:'.(app(SystemOptions::class)->maxImageUploadMb() * 1024)],
             'logo_camera' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,heic,heif', 'max:'.(app(SystemOptions::class)->maxImageUploadMb() * 1024)],
             'business_license' => [Rule::requiredIf(fn (): bool => (! $store?->business_license_path || $this->boolean('remove_business_license')) && ! $this->hasFile('business_license_camera')), 'file', 'mimes:jpg,jpeg,png,webp,heic,heif', 'max:'.(app(SystemOptions::class)->maxImageUploadMb() * 1024)],
@@ -98,6 +108,7 @@ class UpdateStorefrontRequest extends FormRequest
     protected function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
+            $this->validateStorefrontCoordinates($validator);
             $store = $this->user()?->storefront;
             if ($store && ! $store->isRejected() && filled($this->input('slug')) && $this->input('slug') !== $store->slug) {
                 $validator->errors()->add('slug', 'آدرس فروشگاه پس از ایجاد قابل تغییر نیست و فقط مدیریت می‌تواند آن را تغییر دهد.');

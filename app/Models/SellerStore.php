@@ -46,6 +46,8 @@ class SellerStore extends Model
         'logo_path',
         'exterior_image_path',
         'address',
+        'latitude',
+        'longitude',
         'contact_phone',
         'business_license_number',
         'business_license_expires_at',
@@ -72,6 +74,8 @@ class SellerStore extends Model
             'application_submitted_at' => 'datetime',
             'approved_at' => 'datetime',
             'sort_order' => 'integer',
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
         ];
     }
 

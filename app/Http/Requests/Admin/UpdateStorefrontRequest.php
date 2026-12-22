@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Http\Requests\Concerns\ValidatesStorefrontCoordinates;
 use App\Models\SellerStore;
 use App\Services\SystemOptions;
 use App\Support\PersianDate;
@@ -9,10 +10,13 @@ use App\Support\PersianDigits;
 use App\Support\SocialHandle;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 
 class UpdateStorefrontRequest extends FormRequest
 {
+    use ValidatesStorefrontCoordinates;
+
     public function authorize(): bool
     {
         return $this->user()?->canAccessAdminArea('storefronts') ?? false;
@@ -44,6 +48,11 @@ class UpdateStorefrontRequest extends FormRequest
             'remove_business_license' => $this->boolean('remove_business_license'),
             'remove_exterior_image' => $this->boolean('remove_exterior_image'),
         ]);
+        foreach (['latitude', 'longitude'] as $coordinate) {
+            if ($this->exists($coordinate)) {
+                $this->merge([$coordinate => $this->englishDigits($this->input($coordinate))]);
+            }
+        }
     }
 
     public function rules(): array
@@ -89,6 +98,7 @@ class UpdateStorefrontRequest extends FormRequest
             'remove_business_license' => ['nullable', 'boolean'],
             'remove_exterior_image' => ['nullable', 'boolean'],
             'address' => ['nullable', 'string', 'max:1000'],
+            ...$this->storefrontCoordinateRules(),
             'contact_phone' => ['nullable', 'string', 'regex:/^09\d{9}$/'],
             'instagram_url' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9._+\-]+$/'],
             'telegram_url' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9._+\-]+$/'],
@@ -106,6 +116,7 @@ class UpdateStorefrontRequest extends FormRequest
         }
 
         $validator->after(function (Validator $validator): void {
+            $this->validateStorefrontCoordinates($validator);
             $this->validateDistinctImages($validator);
 
             $nationalId = (string) $this->input('national_id');
@@ -138,7 +149,7 @@ class UpdateStorefrontRequest extends FormRequest
         foreach (['logo', 'business_license', 'exterior_image'] as $field) {
             $input = $this->hasFile($field.'_camera') ? $field.'_camera' : $field;
             $file = $this->file($input);
-            if (! $file instanceof \Illuminate\Http\UploadedFile || ! $file->isValid() || $validator->errors()->has($input)) {
+            if (! $file instanceof UploadedFile || ! $file->isValid() || $validator->errors()->has($input)) {
                 continue;
             }
 
@@ -148,6 +159,7 @@ class UpdateStorefrontRequest extends FormRequest
             }
             if (isset($seen[$hash])) {
                 $validator->errors()->add($input, 'برای لوگو، جواز کسب و سردر فروشگاه تصویر جداگانه انتخاب کنید. یک تصویر در چند بخش انتخاب شده است.');
+
                 return;
             }
 

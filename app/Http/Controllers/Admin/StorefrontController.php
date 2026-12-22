@@ -150,7 +150,7 @@ class StorefrontController extends Controller
         return view('admin.storefronts.edit', [
             'user' => $user,
             'store' => $user->storefront,
-            'provinces' => Province::query()->orderBy('name')->get(['id', 'name']),
+            'provinces' => Province::query()->orderBy('name')->get(['id', 'name', 'latitude', 'longitude']),
             'maxImageUploadMb' => $options->maxImageUploadMb(),
             'importParsers' => ListingImportParser::query()
                 ->where('is_active', true)->orWhere('id', $user->storefront?->listing_import_parser_id)->orderBy('title')->get(),
@@ -241,7 +241,7 @@ class StorefrontController extends Controller
         return back()->with('status', $message);
     }
 
-    public function update(UpdateStorefrontRequest $request, User $user, ImageService $imageService): RedirectResponse|\Illuminate\Http\JsonResponse
+    public function update(UpdateStorefrontRequest $request, User $user, ImageService $imageService): RedirectResponse|JsonResponse
     {
         $store = $user->storefront;
         $previousApprovalStatus = $store?->approval_status;
@@ -300,6 +300,8 @@ class StorefrontController extends Controller
             'logo_path' => $logoPath,
             'exterior_image_path' => $exteriorImagePath,
             'address' => $validated['address'] ?? $store?->address,
+            'latitude' => $request->boolean('remove_location') ? null : ($validated['latitude'] ?? $store?->latitude),
+            'longitude' => $request->boolean('remove_location') ? null : ($validated['longitude'] ?? $store?->longitude),
             'contact_phone' => $validated['contact_phone'] ?? $store?->contact_phone ?? $user->mobile,
             'business_license_number' => $validated['business_license_number'] ?? $store?->business_license_number,
             'business_license_expires_at' => filled($validated['business_license_expires_at'] ?? null) ? PersianDate::parseDate($validated['business_license_expires_at'])?->toDateString() : $store?->business_license_expires_at,
@@ -315,7 +317,7 @@ class StorefrontController extends Controller
             'rejection_reason' => $validated['approval_status'] === 'rejected' ? $validated['rejection_reason'] : null,
         ];
 
-        $store = DB::transaction(function () use ($user, $store, $payload, $validated): SellerStore {
+        $store = DB::transaction(function () use ($store, $payload, $validated): SellerStore {
             $store = $store ? tap($store)->update($payload) : SellerStore::create($payload);
             $permissions = array_intersect_key($validated, array_flip(['can_post_listings', 'listing_import_parser_id']));
             if ($permissions !== []) {

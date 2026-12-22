@@ -40,7 +40,7 @@ class AdminLocationTest extends TestCase
             ->assertSee('شهر ویرایش‌شده');
 
         $this->getJson(route('locations.provinces.cities', $province))
-            ->assertExactJson([['id' => $city->id, 'name' => 'شهر ویرایش‌شده', 'province_id' => $province->id]]);
+            ->assertExactJson([['id' => $city->id, 'name' => 'شهر ویرایش‌شده', 'province_id' => $province->id, 'latitude' => null, 'longitude' => null]]);
     }
 
     public function test_deletion_requires_a_different_senior_admin_and_keeps_audit_history(): void

@@ -12,17 +12,19 @@ use App\Models\Listing;
 use App\Models\ListingAttributeValue;
 use App\Models\PhoneModel;
 use App\Models\SellerStore;
+use App\Models\StoreTermsAcceptance;
+use App\Models\StoreTermsVersion;
 use App\Models\User;
 use App\Notifications\PendingStorefrontNotification;
 use App\Services\ImageService;
 use App\Services\ListingFilterOptionService;
-use App\Services\SearchSuggestionRanker;
 use App\Services\SearchIntentApplier;
 use App\Services\SearchQueryExpander;
+use App\Services\SearchSuggestionRanker;
 use App\Services\SystemOptions;
+use App\Support\LocationPreference;
 use App\Support\PersianDate;
 use App\Support\PersianSearch;
-use App\Support\LocationPreference;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -508,9 +510,9 @@ class StorefrontController extends Controller
     {
         return view('storefront.edit', [
             'store' => $request->user()->storefront,
-            'provinces' => Province::query()->orderBy('name')->get(['id', 'name']),
+            'provinces' => Province::query()->orderBy('name')->get(['id', 'name', 'latitude', 'longitude']),
             'maxImageUploadMb' => $options->maxImageUploadMb(),
-            'storeTerms' => \App\Models\StoreTermsVersion::current(),
+            'storeTerms' => StoreTermsVersion::current(),
         ]);
     }
 
@@ -574,6 +576,8 @@ class StorefrontController extends Controller
             'logo_path' => $logoPath,
             'exterior_image_path' => $exteriorImagePath,
             'address' => $validated['address'],
+            'latitude' => $request->boolean('remove_location') ? null : ($validated['latitude'] ?? $store?->latitude),
+            'longitude' => $request->boolean('remove_location') ? null : ($validated['longitude'] ?? $store?->longitude),
             'contact_phone' => $validated['contact_phone'],
             'business_license_number' => $validated['business_license_number'],
             'business_license_expires_at' => PersianDate::parseDate($validated['business_license_expires_at'])?->toDateString(),
@@ -602,7 +606,7 @@ class StorefrontController extends Controller
                 $store->update($payload);
             }
             if ($needsAcceptance) {
-                \App\Models\StoreTermsAcceptance::firstOrCreate(
+                StoreTermsAcceptance::firstOrCreate(
                     ['user_id' => $user->id, 'store_terms_version_id' => $validated['terms_version_id']],
                     ['accepted_at' => now()],
                 );
@@ -623,6 +627,7 @@ class StorefrontController extends Controller
         $status = $store->isApproved() ? 'اطلاعات فروشگاه شما ذخیره شد.' : 'درخواست فروشگاه شما ثبت شد و پس از بررسی مدیریت اعلام نتیجه خواهد شد.';
         if ($request->expectsJson()) {
             $request->session()->flash('status', $status);
+
             return response()->json(['redirect' => route('storefront.edit')]);
         }
 

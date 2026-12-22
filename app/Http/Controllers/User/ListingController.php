@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Notifications\PendingListingNotification;
 use App\Search\SearchIntent;
 use App\Services\ContactOtpService;
+use App\Services\DefaultListingImage;
 use App\Services\ImageService;
 use App\Services\ListingAttributeOptionRegistrar;
 use App\Services\ListingFilterOptionService;
@@ -27,9 +28,9 @@ use App\Services\ListingRules;
 use App\Services\LocationResolver;
 use App\Services\NaturalListingSearch;
 use App\Services\NotificationReadService;
-use App\Services\SearchIntentApplier;
-use App\Services\SearchDictionaryLearner;
 use App\Services\SearchAnalytics;
+use App\Services\SearchDictionaryLearner;
+use App\Services\SearchIntentApplier;
 use App\Services\SearchQueryExpander;
 use App\Services\SearchSuggestionRanker;
 use App\Services\SystemOptions;
@@ -83,7 +84,7 @@ class ListingController extends Controller
             'meta' => $listing->brand->name.' · '.($listing->phoneModel->name_fa ?: $listing->phoneModel->name),
             'url' => route('listings.show', $listing),
             'image' => ($listing->primaryImage ?? $listing->images->first())?->displayUrl(true)
-                ?: (app(\App\Services\DefaultListingImage::class)->forListing($listing) ?? asset('images/listing-placeholder.svg')),
+                ?: (app(DefaultListingImage::class)->forListing($listing) ?? asset('images/listing-placeholder.svg')),
         ])->values());
     }
 
@@ -133,6 +134,7 @@ class ListingController extends Controller
             ->where(function (Builder $query) use ($likes, $intentModelIds): void {
                 if ($intentModelIds->isNotEmpty()) {
                     $query->whereIn('id', $intentModelIds);
+
                     return;
                 }
                 $this->whereAnyLike($query, ['name', 'name_fa', 'name_en'], $likes);
@@ -582,7 +584,7 @@ class ListingController extends Controller
 
     public function cities(Province $province)
     {
-        return response()->json($province->cities()->orderBy('name')->get(['id', 'name', 'province_id']));
+        return response()->json($province->cities()->orderBy('name')->get(['id', 'name', 'province_id', 'latitude', 'longitude']));
     }
 
     public function locationSearch(Request $request): JsonResponse
@@ -1616,8 +1618,7 @@ class ListingController extends Controller
 
         // Numeric specifications other than storage need context. Showing a
         // bare battery percentage beside a model looks like another model number.
-        $attributes = $attributes->filter(fn (Attribute $attribute): bool =>
-            ! in_array($attribute->type, [AttributeType::Integer, AttributeType::Decimal], true)
+        $attributes = $attributes->filter(fn (Attribute $attribute): bool => ! in_array($attribute->type, [AttributeType::Integer, AttributeType::Decimal], true)
             || $attribute->slug === 'storage'
             || PersianSearch::hasAttributeContext($rawTerm, $attribute->name, $attribute->slug)
             || ($attribute->unit === '%' && str_contains($rawTerm, '%'))

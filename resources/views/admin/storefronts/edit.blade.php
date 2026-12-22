@@ -124,7 +124,7 @@
                         class="w-full rounded-xl border-slate-200 text-sm">
                         <option value="">انتخاب استان</option>
                         @foreach ($provinces as $province)
-                            <option value="{{ $province->id }}">{{ $province->name }}</option>
+                            <option value="{{ $province->id }}" data-latitude="{{ $province->latitude }}" data-longitude="{{ $province->longitude }}">{{ $province->name }}</option>
                         @endforeach
                     </select></div>
                 <div x-data="{ cityQuery: '' }" x-init="$watch('provinceId', () => cityQuery = '')">
@@ -137,7 +137,7 @@
                         class="w-full rounded-xl border-slate-200 text-sm disabled:bg-slate-100">
                         <option value="">انتخاب شهر</option><template x-for="city in cities"
                             :key="city.id">
-                            <option :value="city.id" x-text="city.name"></option>
+                            <option :value="city.id" :data-latitude="city.latitude" :data-longitude="city.longitude" x-text="city.name"></option>
                         </template>
                     </select>
                     <p x-show="citiesLoading" class="mt-1 text-[11px] text-slate-400">در حال دریافت شهرها...</p>
@@ -151,6 +151,9 @@
                     <p class="mt-1 text-xs font-bold text-error" role="alert">{{ $message }}</p>
                 @enderror
             </div>
+            @if (config('maps.storefront_location_enabled'))
+                @include('components.store-location-map-picker', ['store' => $store, 'editable' => true, 'adminForm' => true])
+            @endif
             <div class="grid gap-4 sm:grid-cols-2">
                 <div><label for="admin-store-logo" class="mb-2 block text-sm font-bold text-slate-700">لوگوی
                         فروشگاه <span class="text-error">*</span></label><input id="admin-store-logo" name="logo" type="file"

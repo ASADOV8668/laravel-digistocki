@@ -158,6 +158,11 @@
                         @endforeach
                     </div>
                 @endauth
+                @if (config('maps.storefront_location_enabled') && $store->latitude !== null && $store->longitude !== null)
+                    <div class="mt-4">
+                        @include('components.store-location-map-picker', ['store' => $store, 'editable' => false])
+                    </div>
+                @endif
             </div>
         </div>
 
