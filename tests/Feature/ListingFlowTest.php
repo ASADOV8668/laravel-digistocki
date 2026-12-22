@@ -8,8 +8,10 @@ use App\Models\Brand;
 use App\Models\Listing;
 use App\Models\PhoneModel;
 use App\Models\User;
+use App\Services\DefaultListingImage;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Support\BuildsListingAttributePayload;
 use Tests\TestCase;
@@ -61,6 +63,37 @@ class ListingFlowTest extends TestCase
         $this->assertSame(ListingStatus::Pending, $listing->status);
         $this->assertSame(32000000, $listing->price);
         $this->assertSame(256, $listing->attributeValues()->firstOrFail()->value_integer);
+    }
+
+    public function test_authenticated_user_listing_uses_catalog_default_image_when_no_image_is_uploaded(): void
+    {
+        Storage::fake('public');
+        [$user, $brand, $model] = $this->context();
+        $gallery = app(DefaultListingImage::class);
+        Storage::disk('public')->put(
+            $gallery->path($model->id, ''),
+            file_get_contents(public_path('images/brands/apple.webp')),
+        );
+
+        $response = $this->actingAs($user)->post(route('listings.store'), [
+            'brand_id' => $brand->id,
+            'phone_model_id' => $model->id,
+            'title' => 'آگهی با تصویر پیش‌فرض کاتالوگ',
+            'price' => '۳۲۰۰۰۰۰۰',
+            'attributes' => $this->requiredAttributeValues($model),
+        ]);
+
+        $response->assertRedirect();
+        $listing = Listing::query()->where('title', 'آگهی با تصویر پیش‌فرض کاتالوگ')->firstOrFail();
+        $this->assertDatabaseHas('listing_images', [
+            'listing_id' => $listing->id,
+            'is_primary' => true,
+        ]);
+        $this->assertDatabaseHas('media', [
+            'name' => 'catalog-default-image',
+            'collection_name' => 'listing-images',
+            'model_id' => $user->id,
+        ]);
     }
 
     public function test_listing_store_validates_required_fields_and_model_brand_consistency(): void

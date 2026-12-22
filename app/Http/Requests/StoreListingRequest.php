@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Attribute;
 use App\Models\Brand;
 use App\Models\Listing;
 use App\Models\PhoneModel;

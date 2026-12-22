@@ -1155,9 +1155,26 @@ class ListingController extends Controller
 
                 $this->saveAttributeValues($listing, $model, (array) ($validated['attributes'] ?? []));
                 $uploads = (array) ($validated['images'] ?? []);
-                $this->storeImages($listing, $uploads, $imageService, $mediaService, $storedFiles, $createdMedia, $validated['primary_image_index'] ?? null, $validated['primary_image_id'] ?? null, (array) ($validated['media_ids'] ?? []), $validated['media_primary_id'] ?? null);
-                if ($uploads === [] && empty($validated['media_ids'] ?? []) && $request->integer('clone')) {
+                $mediaIds = (array) ($validated['media_ids'] ?? []);
+                $this->storeImages($listing, $uploads, $imageService, $mediaService, $storedFiles, $createdMedia, $validated['primary_image_index'] ?? null, $validated['primary_image_id'] ?? null, $mediaIds, $validated['media_primary_id'] ?? null);
+                if ($uploads === [] && $mediaIds === [] && $request->integer('clone')) {
                     $this->cloneImages($listing, $request->integer('clone'), $options, $mediaService, $storedFiles);
+                }
+
+                if ($uploads === [] && $mediaIds === [] && ! $listing->images()->exists()) {
+                    $colorAttributeId = Attribute::query()->where('slug', 'color')->value('id');
+                    $color = $colorAttributeId ? ($validated['attributes'][$colorAttributeId] ?? null) : null;
+                    $sourcePath = app(DefaultListingImage::class)->sourcePath(
+                        $model->id,
+                        is_string($color) ? $color : '',
+                        $model->slug,
+                    );
+
+                    if ($sourcePath !== null) {
+                        $media = $mediaService->createFromDefault($request->user(), $sourcePath);
+                        $createdMedia[] = $media;
+                        $mediaService->attachToListing($listing, $media, true, 0);
+                    }
                 }
 
                 return $listing;
