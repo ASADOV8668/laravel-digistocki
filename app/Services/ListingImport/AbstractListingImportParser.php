@@ -31,6 +31,32 @@ abstract class AbstractListingImportParser implements ListingImportParser
 
     private array $termAttributes = [];
 
+    /** @var array<string, Collection> */
+    private array $namedTerms = [];
+
+    /** Resolve a configured text alias using the same value as its catalog option. */
+    protected function namedTermValue(string $text, string $attributeSlug, bool $heading = false): ?string
+    {
+        $this->namedTerms[$attributeSlug] ??= ListingImportTerm::query()
+            ->whereHas('attribute', fn ($query) => $query->where('slug', $attributeSlug)->where('is_active', true))
+            ->whereNotNull('attribute_value')->get()
+            ->filter(fn (ListingImportTerm $term): bool => preg_match('/^[\p{L}\p{M}][\p{L}\p{M}\h\x{200C}_-]*$/u', trim($term->emoji)) === 1)
+            ->sortByDesc(fn (ListingImportTerm $term): int => mb_strlen($term->emoji));
+
+        $text = $this->normalizeTermText($text);
+        if ($heading) {
+            $text = preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $text) ?? $text;
+        }
+        foreach ($this->namedTerms[$attributeSlug] as $term) {
+            $source = trim($this->normalizeTermText($term->emoji));
+            if ($heading ? $text === $source : $this->containsTerm($text, $source)) {
+                return $term->attribute_value;
+            }
+        }
+
+        return null;
+    }
+
     protected const COLORS = [
         '💙' => 'آبی', '🩵' => 'آبی', '🔵' => 'آبی', '🟦' => 'آبی', '🔷' => 'آبی', '🔹' => 'آبی',
         '💚' => 'سبز', '🟢' => 'سبز', '🟩' => 'سبز',

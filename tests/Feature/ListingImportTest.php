@@ -23,10 +23,66 @@ class ListingImportTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_legacy_import_templates_are_removed_and_store_assignments_are_preserved(): void
+    {
+        $this->assertDatabaseMissing('listing_import_parsers', ['key' => 'at_kala']);
+        $this->assertDatabaseMissing('listing_import_parsers', ['key' => 'bamatel']);
+        $this->assertDatabaseMissing('listing_import_parsers', ['key' => 'fratel']);
+        $unified = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
+        $legacy = ListingImportParser::create([
+            'key' => 'at_kala', 'title' => 'آت کالا', 'class_name' => $unified->class_name, 'is_active' => false,
+        ]);
+        $user = User::factory()->create();
+        $store = SellerStore::create([
+            'user_id' => $user->id, 'slug' => 'legacy_test', 'name' => 'Test',
+            'approval_status' => 'approved', 'listing_import_parser_id' => $legacy->id,
+        ]);
+        $migration = require database_path('migrations/2026_12_23_000100_remove_legacy_listing_import_parsers.php');
+        $migration->up();
+        $this->assertDatabaseMissing('listing_import_parsers', ['id' => $legacy->id]);
+        $this->assertSame($unified->id, $store->fresh()->listing_import_parser_id);
+    }
+
+    public function test_configured_registration_aliases_work_as_headers_and_item_details(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $statusId = Attribute::query()->where('slug', 'registration_status')->value('id');
+        ListingImportTerm::create([
+            'emoji' => 'شرکتی', 'meaning' => 'رجیستر شرکتی',
+            'attribute_id' => $statusId, 'attribute_value' => 'رجیستر شرکتی',
+        ]);
+        $parser = app(ListingImportParserRegistry::class)->make(
+            ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail()
+        );
+
+        foreach ([
+            "شرکتی\n15 Pro 256g ZAA\n💰225/000m\n16 Pro 256g ZAA\n💰230/000m",
+            "15 Pro 256g ZAA شرکتی\n💰225/000m",
+            "15 Pro 256g ZAA\nشرکتی\n💰225/000m",
+        ] as $text) {
+            $rows = $parser->parse($text)['items'];
+            $this->assertNotEmpty($rows);
+            foreach ($rows as $row) {
+                $this->assertSame('رجیستر شرکتی', $row['attributes'][$statusId] ?? null);
+                $this->assertTrue($row['registered']);
+            }
+        }
+
+        $custom = new \App\Services\ListingImport\Parsers\PatternParser('{model} | {price} | {registration}');
+        $rows = $custom->parse("شرکتی\niPhone 15 Pro | 225000 | شرکتی")['items'];
+        $this->assertCount(1, $rows);
+        $this->assertSame('رجیستر شرکتی', $rows[0]['attributes'][$statusId] ?? null);
+        $this->assertTrue($rows[0]['registered']);
+        $headerOnly = new \App\Services\ListingImport\Parsers\PatternParser('{model} | {price}');
+        $rows = $headerOnly->parse("شرکتی\niPhone 15 Pro | 225000\niPhone 16 Pro | 230000")['items'];
+        $this->assertCount(2, $rows);
+        $this->assertSame('رجیستر شرکتی', $rows[1]['attributes'][$statusId] ?? null);
+    }
+
     public function test_at_kala_parser_extracts_rows_and_removes_exact_duplicates(): void
     {
         $this->seed(CatalogSeeder::class);
-        $parser = ListingImportParser::query()->where('key', 'at_kala')->firstOrFail();
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
         $text = "💙13Pro 256g CH 92Bt\n💰165/000m\n💙13Pro 256g CH 92Bt\n💰165/000m\n🖤13Pro 256g CH 95Bt\n💰165/000m";
 
         $result = app(ListingImportParserRegistry::class)->make($parser)->parse($text);
@@ -207,7 +263,7 @@ TEXT
     public function test_price_rows_inherit_model_storage_and_activation_from_their_group(): void
     {
         $this->seed(CatalogSeeder::class);
-        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'at_kala')->firstOrFail());
+        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'unified_price_list')->firstOrFail());
         $storage = Attribute::where('slug', 'storage')->value('id');
         $rows = $parser->parse(<<<'TEXT'
 iPhone 18 Pro
@@ -306,7 +362,7 @@ TEXT
         $this->post($route, ['bulk_mode' => 'colors', 'bulk_lines' => "🟡=Blue\ninvalid"])->assertSessionHasErrors('bulk_lines');
         $this->assertSame(['Yellow', 'Gold'], $term->fresh()->color_candidates);
 
-        $parser = ListingImportParser::query()->where('key', 'at_kala')->firstOrFail();
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
         $registry = app(ListingImportParserRegistry::class);
         $colorId = Attribute::query()->where('slug', 'color')->value('id');
         $result = $registry->make($parser)->parse("🟡13Pro 256g CH 92Bt\n💰165/000m\n🟡13Pro 256g CH 92Bt gold\n💰166/000m\n13Pro 256g CH 92Bt GLD\n💰167/000m");
@@ -327,7 +383,7 @@ TEXT
         $colorId = Attribute::query()->where('slug', 'color')->value('id');
         ListingImportTerm::create(['emoji' => '🖤', 'meaning' => 'رنگ', 'attribute_id' => $colorId, 'attribute_value' => 'مشکی', 'color_candidates' => ['Graphite', 'خاکستری']]);
         ListingImportTerm::create(['emoji' => '🩶', 'meaning' => 'رنگ', 'color_candidates' => ['مشکی', 'خاکستری']]);
-        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'at_kala')->firstOrFail());
+        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'unified_price_list')->firstOrFail());
 
         $rows = $parser->parse("🖤13Pro 256g CH 92Bt\n💰165/000m\n🩶13Pro 256g CH 95Bt\n💰165/000m")['items'];
 
@@ -343,7 +399,7 @@ TEXT
             'emoji' => '🩷', 'meaning' => 'رنگ', 'attribute_id' => $colorId,
             'attribute_value' => 'صورتی', 'color_candidates' => ['قرمز', 'صورتی'],
         ]);
-        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'at_kala')->firstOrFail());
+        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'unified_price_list')->firstOrFail());
 
         $row = $parser->parse("🩷13Pro 256g CH 92Bt\n💰165/000m")['items'][0];
 

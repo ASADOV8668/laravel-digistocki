@@ -49,10 +49,19 @@ class PatternParser extends AbstractListingImportParser
     public function parse(string $text, ?string $defaultDate = null): array
     {
         $text = $this->clean($text);
-        preg_match_all($this->expression(), $text, $matches, PREG_SET_ORDER);
+        preg_match_all($this->expression(), $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
         $rows = [];
+        $offset = 0;
+        $inheritedStatus = null;
 
-        foreach ($matches as $match) {
+        foreach ($matches as $captured) {
+            $start = $captured[0][1];
+            $between = substr($text, $offset, $start - $offset);
+            foreach (preg_split('/\R/u', $between) ?: [] as $line) {
+                $inheritedStatus = $this->namedTermValue($line, 'registration_status', true) ?? $inheritedStatus;
+            }
+            $offset = $start + strlen($captured[0][0]);
+            $match = array_map(fn (array $value): string => $value[0], $captured);
             $price = (int) preg_replace('/\D/', '', $match['price']);
             $markerText = preg_replace('/(?<=\d) +(?=(?:گیگ(?:ابایت)?|ترابایت|gb?|tb?|bt|[%٪])(?![\pL\pN]))/iu', '', $match['markers'] ?? '');
             $markers = preg_split('/\s+/u', trim($markerText), -1, PREG_SPLIT_NO_EMPTY);
@@ -64,10 +73,17 @@ class PatternParser extends AbstractListingImportParser
             if ($registration !== null) {
                 $extra['registered'] = $registration === '1';
             }
-            $details = RegistrationStatus::detect($match['registration'] ?? $match[0]);
+            $registrationText = $match['registration'] ?? ($match['markers'] ?? $match[0]);
+            $details = RegistrationStatus::detect($registrationText);
+            $configuredStatus = $details === RegistrationStatus::UNREGISTERED
+                ? null : $this->namedTermValue($registrationText, 'registration_status');
+            if ($configuredStatus === null && $registration === null && $details === RegistrationStatus::UNKNOWN) {
+                $configuredStatus = $inheritedStatus;
+            }
+            $details = $configuredStatus ?? $details;
             $extra['registered'] ??= RegistrationStatus::registered($details);
-            $extra['registration_status'] = RegistrationStatus::registered($details) === $extra['registered']
-                ? $details : RegistrationStatus::fromBoolean($extra['registered']);
+            $extra['registration_status'] = $configuredStatus ?? (RegistrationStatus::registered($details) === $extra['registered']
+                ? $details : RegistrationStatus::fromBoolean($extra['registered']));
 
             $color = $this->field('color', $match, $markers);
             foreach (isset($match['color']) ? [$match['color']] : $markers as $marker) {

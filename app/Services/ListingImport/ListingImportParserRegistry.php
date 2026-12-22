@@ -8,12 +8,6 @@ use App\Services\ListingImport\Parsers\UnifiedParser;
 
 class ListingImportParserRegistry
 {
-    private const LEGACY_PARSER_CLASSES = [
-        'App\\Services\\ListingImport\\Parsers\\AtKalaParser',
-        'App\\Services\\ListingImport\\Parsers\\BamaTelParser',
-        'App\\Services\\ListingImport\\Parsers\\FratelParser',
-    ];
-
     public function make(ListingImportParserModel $parser): ListingImportParser
     {
         $class = $parser->class_name;
@@ -21,7 +15,7 @@ class ListingImportParserRegistry
             return new PatternParser($parser->pattern, $parser->symbol_map ?? []);
         }
 
-        if (in_array($class, [...self::LEGACY_PARSER_CLASSES, UnifiedParser::class], true)) {
+        if ($class === UnifiedParser::class) {
             return new UnifiedParser(($parser->symbol_map ?? [])['color'] ?? []);
         }
 

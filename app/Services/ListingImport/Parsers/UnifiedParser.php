@@ -238,14 +238,20 @@ class UnifiedParser extends AbstractListingImportParser
             }
 
             $price = null;
+            $itemRegistration = $lineRegistrationStatus;
             $battery = filled($match['battery'] ?? null) ? (int) $match['battery'] : null;
             $rawLines = [$line];
             for ($j = $i + 1; $j < count($lines); $j++) {
                 if (preg_match(self::ATKALA_PRODUCT, $lines[$j])) {
                     break;
                 }
-                if ($this->registrationStatus($lines[$j]) !== null) {
-                    break;
+                if (($status = $this->registrationStatus($lines[$j])) !== null) {
+                    if ($price !== null) {
+                        break;
+                    }
+                    $itemRegistration = $status;
+                    $rawLines[] = $lines[$j];
+                    continue;
                 }
                 if (($linePrice = $this->linePrice($lines[$j])) !== null) {
                     $price = $linePrice;
@@ -257,7 +263,7 @@ class UnifiedParser extends AbstractListingImportParser
                 }
             }
 
-            $registrationStatus = $lineRegistrationStatus ?? $inheritedRegistrationStatus;
+            $registrationStatus = $itemRegistration ?? $inheritedRegistrationStatus;
             $modelText = 'iphone '.$match['model'].' '.$match['storage'].' '.$match['part'];
             $colorSymbols = $this->colorSymbolsInLine($line);
             $colors = $colorSymbols === []
@@ -456,6 +462,11 @@ class UnifiedParser extends AbstractListingImportParser
             return $this->configuredRegistrationOption(['مصوبه'], 'مصوبه');
         }
         $detected = RegistrationStatus::detect($text);
+        // Explicit negative phrases take precedence over a shorter configured alias.
+        if ($detected !== RegistrationStatus::UNREGISTERED
+            && ($configured = $this->namedTermValue($text, 'registration_status')) !== null) {
+            return $configured;
+        }
         if ($detected !== RegistrationStatus::UNKNOWN) {
             return match ($detected) {
                 RegistrationStatus::UNREGISTERED => $this->configuredRegistrationOption(['بدون رجیستر', 'رجیستر نشده', 'رجیستر ندارد'], $detected),
