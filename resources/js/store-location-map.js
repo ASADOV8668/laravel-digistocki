@@ -1,3 +1,7 @@
+import markerIconUrl from 'leaflet/dist/images/marker-icon.png';
+import markerIconRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png';
+import markerShadowUrl from 'leaflet/dist/images/marker-shadow.png';
+
 const iranCenter = [32.4, 53.7];
 const iranBounds = [[23.0, 43.0], [41.0, 65.0]];
 const outsideIranMessage = 'موقعیت انتخاب‌شده خارج از محدوده ایران است. لطفاً محل فروشگاه را داخل ایران انتخاب کنید.';
@@ -126,6 +130,11 @@ window.storeLocationMap = (options = {}) => ({
                 import('leaflet'),
                 import('leaflet/dist/leaflet.css'),
             ]);
+            L.Icon.Default.mergeOptions({
+                iconUrl: markerIconUrl,
+                iconRetinaUrl: markerIconRetinaUrl,
+                shadowUrl: markerShadowUrl,
+            });
             this.leaflet = L;
         }
         if (!this.boundary) {
