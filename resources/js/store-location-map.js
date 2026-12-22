@@ -49,6 +49,8 @@ window.storeLocationMap = (options = {}) => ({
     pendingLatitude: null,
     pendingLongitude: null,
     pendingValid: false,
+    resolvingLocation: false,
+    locationResolutionMessage: '',
     locating: false,
     message: '',
     boundaryError: '',
@@ -89,6 +91,7 @@ window.storeLocationMap = (options = {}) => ({
         this.message = '';
         this.boundaryError = '';
         this.tileError = '';
+        this.locationResolutionMessage = '';
         const start = this.initialCoordinates();
         this.pendingLatitude = start[0];
         this.pendingLongitude = start[1];
@@ -231,12 +234,45 @@ window.storeLocationMap = (options = {}) => ({
         }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
     },
 
-    confirm() {
-        if (!this.editable || !this.pendingValid) return;
+    async confirm() {
+        if (!this.editable || !this.pendingValid || this.resolvingLocation) return;
         this.latitude = Number(this.pendingLatitude).toFixed(7);
         this.longitude = Number(this.pendingLongitude).toFixed(7);
         this.removeLocation = false;
-        this.$refs.dialog.close();
+        this.resolvingLocation = true;
+
+        try {
+            const response = await fetch(`${this.options.reverseUrl}?latitude=${encodeURIComponent(this.latitude)}&longitude=${encodeURIComponent(this.longitude)}`, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            if (!response.ok) throw new Error('location_not_resolved');
+            const location = await response.json();
+            const locationRoot = this.$root.closest('form')?.querySelector('[x-data^="storefrontLocation"]');
+            if (!locationRoot) throw new Error('location_fields_unavailable');
+
+            const fieldsUpdated = await new Promise(resolve => {
+                const timeout = window.setTimeout(() => resolve(false), 12000);
+                locationRoot.dispatchEvent(new CustomEvent('storefront:map-location-selected', {
+                    detail: {
+                        provinceId: location.province_id,
+                        cityId: location.city_id,
+                        complete: (result) => {
+                            window.clearTimeout(timeout);
+                            resolve(result);
+                        },
+                    },
+                }));
+            });
+            this.locationResolutionMessage = fieldsUpdated
+                ? `نزدیک‌ترین تطبیق: استان ${location.province_name}، شهر ${location.city_name} (${location.distance_km} کیلومتر تا مرکز شهر). فیلدها قابل ویرایش‌اند.`
+                : 'موقعیت روی نقشه ثبت شد، اما فیلد استان و شهر به‌روزرسانی نشد. آن‌ها را دستی انتخاب کنید.';
+        } catch {
+            this.locationResolutionMessage = 'موقعیت روی نقشه ثبت شد، اما تطبیق استان و شهر در دسترس نبود. استان و شهر را دستی انتخاب یا ویرایش کنید.';
+        } finally {
+            this.resolvingLocation = false;
+            this.$refs.dialog.close();
+        }
     },
 
     clear() {

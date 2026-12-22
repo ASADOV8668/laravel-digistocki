@@ -13,9 +13,33 @@ window.storefrontLocation = (citiesEndpoint, initialProvinceId = '', initialCity
     cities: [],
     citiesLoading: false,
     citiesController: null,
+    mapLocationHandler: null,
 
     init() {
         if (this.provinceId) this.loadCities(false);
+        this.mapLocationHandler = (event) => this.applyMapLocation(event);
+        this.$root.addEventListener('storefront:map-location-selected', this.mapLocationHandler);
+    },
+
+    destroy() {
+        this.citiesController?.abort();
+        this.$root.removeEventListener('storefront:map-location-selected', this.mapLocationHandler);
+    },
+
+    async applyMapLocation(event) {
+        const provinceId = String(event.detail?.provinceId || '');
+        const cityId = String(event.detail?.cityId || '');
+        if (!provinceId || !cityId) {
+            event.detail?.complete?.(false);
+            return;
+        }
+
+        this.provinceId = provinceId;
+        this.cityId = '';
+        await this.loadCities(false);
+        const cityExistsInProvince = this.cities.some((city) => String(city.id) === cityId);
+        if (cityExistsInProvince) this.cityId = cityId;
+        event.detail?.complete?.(cityExistsInProvince);
     },
 
     async loadCities(resetCity = true) {

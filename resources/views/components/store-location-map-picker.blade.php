@@ -9,6 +9,7 @@
         'longitude' => $initialLongitude,
         'boundaryUrl' => asset('data/iran-country-boundary.geojson'),
         'tileUrl' => config('maps.tile_url'),
+        'reverseUrl' => route('locations.reverse'),
     ];
 @endphp
 
@@ -37,6 +38,7 @@
     @if ($editable)
         @error('latitude')<p class="mt-2 text-xs font-bold text-error" role="alert">{{ $message }}</p>@enderror
         @error('longitude')<p class="mt-2 text-xs font-bold text-error" role="alert">{{ $message }}</p>@enderror
+        <p x-show="locationResolutionMessage" x-cloak x-text="locationResolutionMessage" role="status" class="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-6 text-slate-600 dark:bg-slate-800 dark:text-slate-300"></p>
     @endif
 
     <dialog x-ref="dialog" @cancel.prevent="cancel()" @close="dialogOpen = false" class="store-location-map-dialog fixed inset-0 m-auto max-h-[92dvh] w-[min(100vw-1rem,56rem)] max-w-none overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-neutral shadow-2xl backdrop:bg-slate-950/60 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
@@ -65,7 +67,7 @@
             <footer class="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white p-3 sm:flex-row sm:justify-end dark:border-slate-700 dark:bg-slate-900">
                 <button type="button" @click="cancel()" class="min-h-11 rounded-xl border border-slate-200 px-5 text-sm font-bold dark:border-slate-700">{{ $editable ? 'انصراف' : 'بستن' }}</button>
                 @if ($editable)
-                    <button type="button" @click="confirm()" :disabled="!pendingValid" class="min-h-11 rounded-xl bg-primary px-5 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50">تأیید موقعیت</button>
+                    <button type="button" @click="confirm()" :disabled="!pendingValid || resolvingLocation" class="min-h-11 rounded-xl bg-primary px-5 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50" x-text="resolvingLocation ? 'در حال تکمیل استان و شهر…' : 'تأیید موقعیت'"></button>
                 @endif
             </footer>
         </div>
