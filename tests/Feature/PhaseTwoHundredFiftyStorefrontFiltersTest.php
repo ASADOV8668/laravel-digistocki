@@ -29,6 +29,16 @@ class PhaseTwoHundredFiftyStorefrontFiltersTest extends TestCase
         $this->seed(CatalogSeeder::class);
     }
 
+    public function test_storefront_directory_sort_controls_are_temporarily_hidden_while_sorting_stays_supported(): void
+    {
+        $this->get(route('storefront.index', ['sort' => 'oldest']))
+            ->assertOk()
+            ->assertDontSee('storefront-directory-sort', false)
+            ->assertDontSee('فیلتر فروشگاه‌ها')
+            ->assertSee('id="storefront-search"', false)
+            ->assertViewHas('sort', 'oldest');
+    }
+
     public function test_storefront_filter_page_excludes_location_filters_and_uses_store_price_bounds(): void
     {
         [$store, $brand, $model] = $this->storeContext('bounded-store');
