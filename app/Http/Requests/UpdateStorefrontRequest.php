@@ -35,6 +35,7 @@ class UpdateStorefrontRequest extends FormRequest
             'contact_phone' => $this->englishDigits($this->user()?->mobile),
             'business_license_expires_at' => $expiry,
             'store_enabled' => $this->boolean('store_enabled'),
+            'remove_location' => $this->boolean('remove_location'),
             'instagram_url' => SocialHandle::normalize($this->input('instagram_url')),
             'telegram_url' => SocialHandle::normalize($this->input('telegram_url')),
             ...($this->exists('telegram_channel') ? ['telegram_channel' => $this->normalizeTelegramChannel($this->input('telegram_channel'))] : []),

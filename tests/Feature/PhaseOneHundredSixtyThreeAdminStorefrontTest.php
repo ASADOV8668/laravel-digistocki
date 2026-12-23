@@ -26,6 +26,8 @@ class PhaseOneHundredSixtyThreeAdminStorefrontTest extends TestCase
             'contact_phone' => '09120003333',
             'telegram_channel' => 'https://t.me/AdminShopNews',
             'telegram_bot_authorized' => 1,
+            'latitude' => '36.2605',
+            'longitude' => '59.6168',
             'logo' => UploadedFile::fake()->createWithContent('logo.png', file_get_contents(public_path('images/logo-192.png'))),
             'business_license' => UploadedFile::fake()->createWithContent('license.png', file_get_contents(public_path('images/brand-default.png'))),
         ])->assertSessionHasNoErrors()->assertRedirect(route('admin.storefronts.index'));
@@ -41,11 +43,14 @@ class PhaseOneHundredSixtyThreeAdminStorefrontTest extends TestCase
             'store_enabled' => 1,
             'name' => 'غرفه تغییر یافته',
             'slug' => 'renamed_shop',
+            'remove_location' => 'false',
         ])->assertRedirect();
 
         $this->assertSame('renamed_shop', $store->refresh()->slug);
         $this->assertSame('adminshopnews', $store->telegram_channel);
         $this->assertTrue($store->telegram_bot_authorized, 'Omitted checkbox data in legacy submissions should preserve the current setting.');
+        $this->assertSame('36.2605000', (string) $store->refresh()->latitude);
+        $this->assertSame('59.6168000', (string) $store->longitude);
     }
 
     public function test_regular_user_cannot_manage_storefronts(): void

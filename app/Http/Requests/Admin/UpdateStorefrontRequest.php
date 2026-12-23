@@ -34,6 +34,7 @@ class UpdateStorefrontRequest extends FormRequest
             'slug' => $this->normalizeSlug($this->input('slug')),
             'store_enabled' => $this->boolean('store_enabled'),
             'admin_disabled' => $this->boolean('admin_disabled'),
+            'remove_location' => $this->boolean('remove_location'),
             'national_id' => $this->englishDigits($this->input('national_id')),
             'contact_phone' => $this->englishDigits($this->input('contact_phone')),
             'business_license_expires_at' => $expiry,
