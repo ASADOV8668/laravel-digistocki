@@ -19,13 +19,15 @@ python3.11 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
 python main.py --authorize
-python main.py
+python bot.py
 ```
 
 `--authorize` is an interactive one-time step. A cron invocation must use an
 already-authorized session and a persistent session path. Verify Telerun's
 secure session provisioning and persistent-volume behavior before scheduling.
 Schedule `python main.py` every two hours only after that verification.
+On platforms that start a selected Python file from a Run button, select
+`bot.py` as the entry point.
 
 The queue has a unique `(channel_id, message_id)` key. Pending messages are
 retained on network/API errors and retried on later scheduled runs. Site
