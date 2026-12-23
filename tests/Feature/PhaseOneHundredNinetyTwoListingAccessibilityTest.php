@@ -24,4 +24,19 @@ class PhaseOneHundredNinetyTwoListingAccessibilityTest extends TestCase
         $this->assertStringContainsString('aria-atomic="false"', $view);
         $this->assertStringContainsString('decoding="async"', $card);
     }
+
+    public function test_listing_cards_include_accessible_image_gallery_controls(): void
+    {
+        $card = file_get_contents(resource_path('views/components/listing-card.blade.php'));
+        $script = file_get_contents(resource_path('js/app.js'));
+
+        $this->assertStringContainsString('data-listing-card-gallery', $card);
+        $this->assertStringContainsString('data-listing-gallery-prev', $card);
+        $this->assertStringContainsString('data-listing-gallery-next', $card);
+        $this->assertStringContainsString('تصویر قبلی آگهی', $card);
+        $this->assertStringContainsString('تصویر بعدی آگهی', $card);
+        $this->assertStringContainsString('images.length > 1', $card);
+        $this->assertStringContainsString('window.listingCardGallery =', $script);
+        $this->assertStringContainsString('this.index = (this.index + direction + this.images.length) % this.images.length;', $script);
+    }
 }

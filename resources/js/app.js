@@ -3122,6 +3122,21 @@ window.favoriteToggle = (endpoint, initialFavorited = false, authenticated = fal
     },
 });
 
+window.listingCardGallery = (images = [], fallbackImage = '') => ({
+    images: Array.isArray(images) ? images : [],
+    fallbackImage,
+    index: 0,
+
+    get currentImage() {
+        return this.images[this.index] || this.fallbackImage;
+    },
+
+    move(direction) {
+        if (this.images.length < 2) return;
+        this.index = (this.index + direction + this.images.length) % this.images.length;
+    },
+});
+
 const showDashboardNotification = (title, message, tone = 'info') => {
     window.dispatchEvent(new CustomEvent('show-notification', { detail: { title, message, tone } }));
 };

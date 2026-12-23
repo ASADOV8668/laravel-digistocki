@@ -3,6 +3,10 @@
     $listingView = 'list';
     $isList = true;
     $image = $listing->primaryImage ?? $listing->images->first();
+    $cardImages = $listing->images;
+    if ($image) {
+        $cardImages = collect([$image])->merge($cardImages->reject(fn ($cardImage) => $cardImage->is($image)))->values();
+    }
     $defaultImage = $image ? null : app(\App\Services\DefaultListingImage::class)->forListing($listing);
     $imageUrl = $image?->displayUrl(! $isList) ?: ($defaultImage ?? asset('images/listing-placeholder.svg'));
     $storefront = $listing->user?->storefront;
@@ -45,13 +49,32 @@
 <article x-data="favoriteToggle('{{ route('listings.favorite.toggle', $listing) }}', {{ $isFavorited ? 'true' : 'false' }}, {{ auth()->check() ? 'true' : 'false' }})"
     dir="rtl"
     class="group {{ $isList ? 'listing-card--list flex min-h-[152px] flex-row items-center' : 'listing-card--grid' }} overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/5">
-    <div class="relative shrink-0 overflow-hidden {{ $isList ? 'flex h-32 w-[40%] basis-[40%] items-center justify-center bg-transparent p-0 pr-1' : 'h-32 w-full bg-slate-100' }}">
-        <a href="{{ route('listings.show', ['listing' => $listing, 'search_id' => request()->attributes->get('search_analytics_id')]) }}" data-search-result-event data-search-id="{{ request()->attributes->get('search_analytics_id', '') }}" data-listing-id="{{ $listing->id }}" data-event-url="{{ route('search.analytics.events.store') }}" class="{{ $isList ? 'flex h-full w-full items-center justify-center overflow-hidden rounded-2xl' : 'block overflow-hidden' }}">
-            <img src="{{ $imageUrl }}"
-                alt="{{ $image || $defaultImage ? $listing->title : 'تصویر پیش‌فرض آگهی موبایل' }}"
-                class="h-full {{ $isList ? 'w-[99%] rounded-2xl object-cover' : 'w-full object-cover transition duration-500 group-hover:scale-105' }}" loading="lazy"
-                decoding="async">
-        </a>
+    <div x-data="listingCardGallery(@js($cardImages->map(fn ($cardImage) => $cardImage->displayUrl(! $isList))->values()->all()), @js($imageUrl))"
+        data-listing-card-gallery aria-label="تصاویر آگهی {{ $listing->title }}"
+        class="relative shrink-0 overflow-hidden {{ $isList ? 'flex h-32 w-[40%] basis-[40%] items-center justify-center bg-transparent p-0 pr-1' : 'h-32 w-full bg-slate-100' }}">
+        @if ($cardImages->isNotEmpty())
+            <a href="{{ route('listings.show', ['listing' => $listing, 'search_id' => request()->attributes->get('search_analytics_id')]) }}" data-search-result-event data-search-id="{{ request()->attributes->get('search_analytics_id', '') }}" data-listing-id="{{ $listing->id }}" data-event-url="{{ route('search.analytics.events.store') }}" class="{{ $isList ? 'flex h-full w-full items-center justify-center overflow-hidden rounded-2xl' : 'block h-full w-full overflow-hidden' }}">
+                <img src="{{ $imageUrl }}" :src="currentImage" alt="{{ $listing->title }}"
+                    class="h-full {{ $isList ? 'w-[99%] rounded-2xl object-cover' : 'w-full object-cover transition duration-500 group-hover:scale-105' }}" loading="lazy" decoding="async">
+            </a>
+        @else
+            <a href="{{ route('listings.show', ['listing' => $listing, 'search_id' => request()->attributes->get('search_analytics_id')]) }}" data-search-result-event data-search-id="{{ request()->attributes->get('search_analytics_id', '') }}" data-listing-id="{{ $listing->id }}" data-event-url="{{ route('search.analytics.events.store') }}" class="{{ $isList ? 'flex h-full w-full items-center justify-center overflow-hidden rounded-2xl' : 'block h-full w-full overflow-hidden' }}">
+                <img src="{{ $imageUrl }}" alt="{{ $defaultImage ? 'تصویر پیش‌فرض آگهی موبایل' : $listing->title }}"
+                    class="h-full {{ $isList ? 'w-[99%] rounded-2xl object-cover' : 'w-full object-cover transition duration-500 group-hover:scale-105' }}" loading="lazy" decoding="async">
+            </a>
+        @endif
+        @if ($cardImages->count() > 1)
+            <button type="button" data-listing-gallery-prev @click.stop.prevent="move(-1)" aria-label="تصویر قبلی آگهی {{ $listing->title }}"
+                x-cloak x-show="images.length > 1" :disabled="images.length < 2"
+                class="absolute right-1 top-1/2 z-20 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-white/80 text-slate-700 shadow backdrop-blur transition hover:bg-white focus:outline-none focus:ring-2 focus:ring-primary">
+                <x-heroicon-o-chevron-right class="h-4 w-4" />
+            </button>
+            <button type="button" data-listing-gallery-next @click.stop.prevent="move(1)" aria-label="تصویر بعدی آگهی {{ $listing->title }}"
+                x-cloak x-show="images.length > 1" :disabled="images.length < 2"
+                class="absolute left-1 top-1/2 z-20 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-white/70 bg-white/80 text-slate-700 shadow backdrop-blur transition hover:bg-white focus:outline-none focus:ring-2 focus:ring-primary">
+                <x-heroicon-o-chevron-left class="h-4 w-4" />
+            </button>
+        @endif
         <button type="button" @click.stop.prevent="toggle" :aria-pressed="favorited.toString()"
             :aria-label="favorited ? 'حذف آگهی از علاقه‌مندی‌ها' : 'افزودن آگهی به علاقه‌مندی‌ها'"
             class="absolute left-1 bottom-12 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/50 shadow-sm transition hover:text-red-600 focus:outline-none focus:ring-4 focus:ring-primary/20"
