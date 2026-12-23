@@ -1,10 +1,44 @@
-"""Telerun-friendly entry point. The platform can start this file directly."""
+"""Telerun worker that polls configured Telegram channels periodically."""
 
-from main import main
+from __future__ import annotations
 
-BUILD_MARKER = "telerun-reader-session-config-v2"
+import asyncio
+import os
+from collections.abc import Awaitable, Callable
+
+BUILD_MARKER = "telerun-reader-session-config-v3-30m-worker"
+DEFAULT_INTERVAL_SECONDS = 30 * 60
+
+
+async def run_worker(
+    interval_seconds: int = DEFAULT_INTERVAL_SECONDS,
+    poll: Callable[[], Awaitable[None]] | None = None,
+    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+) -> None:
+    if interval_seconds < 1:
+        raise ValueError("POLL_INTERVAL_SECONDS must be a positive integer")
+
+    print(
+        f"DIGISTOCKI_BUILD={BUILD_MARKER}; polling every {interval_seconds} seconds",
+        flush=True,
+    )
+    if poll is None:
+        from main import run as poll
+
+    while True:
+        try:
+            await poll()
+        except Exception as exc:
+            # Keep the worker alive for the next scheduled attempt without
+            # leaking credentials that may appear in exception details.
+            print(f"Poll cycle failed ({type(exc).__name__}); retrying after interval.", flush=True)
+        await sleep(interval_seconds)
+
+
+def main() -> None:
+    interval_seconds = int(os.getenv("POLL_INTERVAL_SECONDS", str(DEFAULT_INTERVAL_SECONDS)))
+    asyncio.run(run_worker(interval_seconds=interval_seconds))
 
 
 if __name__ == "__main__":
-    print(f"DIGISTOCKI_BUILD={BUILD_MARKER}", flush=True)
     main()
