@@ -7,7 +7,7 @@ class TelerunEntrypointTests(unittest.TestCase):
         source = (Path(__file__).resolve().parents[1] / "bot.py").read_text(encoding="utf-8")
         marker_line = 'f"DIGISTOCKI_BUILD={BUILD_MARKER}; polling every {interval_seconds} seconds"'
 
-        self.assertIn('BUILD_MARKER = "telerun-reader-session-config-v3-30m-worker"', source)
+        self.assertIn('BUILD_MARKER = "telerun-reader-session-config-v4-5m-six-channels"', source)
         self.assertIn(marker_line, source)
         self.assertLess(source.index(marker_line), source.index("        await poll()"))
 

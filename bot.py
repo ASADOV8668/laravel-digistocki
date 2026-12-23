@@ -6,8 +6,8 @@ import asyncio
 import os
 from collections.abc import Awaitable, Callable
 
-BUILD_MARKER = "telerun-reader-session-config-v3-30m-worker"
-DEFAULT_INTERVAL_SECONDS = 30 * 60
+BUILD_MARKER = "telerun-reader-session-config-v4-5m-six-channels"
+DEFAULT_INTERVAL_SECONDS = 5 * 60
 
 
 async def run_worker(

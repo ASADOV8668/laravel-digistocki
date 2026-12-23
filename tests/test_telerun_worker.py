@@ -11,7 +11,7 @@ class StopAfterFirstSleep(Exception):
 
 
 class TelerunWorkerTests(unittest.IsolatedAsyncioTestCase):
-    async def test_polls_immediately_then_waits_thirty_minutes(self):
+    async def test_polls_immediately_then_waits_five_minutes(self):
         calls = []
 
         async def poll():

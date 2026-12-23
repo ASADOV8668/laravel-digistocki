@@ -1,9 +1,11 @@
 # DigiStocki Telegram price reader
 
-Python 3.11 + Telethon, designed as a one-shot polling job for a scheduler.
-It reads new posts from comma-separated public channels, stores them durably
-in SQLite with per-channel cursors, and exits. On first encounter with a
-channel it records the latest message ID and deliberately skips old posts.
+Python 3.11 + Telethon worker for Telerun. When started, it polls the configured
+public channels immediately and then every five minutes by default. It stays
+alive until the user stops the Telerun process. The interval can be changed
+with `POLL_INTERVAL_SECONDS`. Messages are stored durably in SQLite with
+per-channel cursors. On first encounter with a channel it records the latest
+message ID and deliberately skips old posts.
 
 ## Configure
 
@@ -34,10 +36,8 @@ On the Windows machine where the existing local session lives, run
 the existing session and copies the session string directly to the clipboard
 without printing it. Paste it only into Telerun's secret value field, then
 clear the clipboard. It will not request a new Telegram login code.
-Schedule `python main.py` every two hours only after session authentication and
-persistent SQLite behavior have been verified.
-On platforms that start a selected Python file from a Run button, select
-`bot.py` as the entry point.
+Select `bot.py` as Telerun's entry point. Start or stop the worker manually in
+Telerun. The default polling interval is five minutes.
 
 The queue has a unique `(channel_id, message_id)` key. Pending messages are
 retained on network/API errors and retried on later scheduled runs. Site
