@@ -66,8 +66,6 @@ class Config:
             raise RuntimeError("TELEGRAM_BACKFILL_LIMIT must be an integer from 0 to 10")
         if backfill_limit and not backfill_channel:
             raise RuntimeError("Set TELEGRAM_BACKFILL_CHANNEL when enabling a backfill limit")
-        if backfill_channel and backfill_channel.lower() not in {channel.lower() for channel in channels}:
-            raise RuntimeError("TELEGRAM_BACKFILL_CHANNEL must also be listed in TELEGRAM_CHANNELS")
         if backfill_channel and not backfill_channel.replace("_", "").isalnum():
             raise RuntimeError(f"Invalid backfill channel username: {backfill_channel}")
         api_url = os.getenv("DIGISTOCKI_API_URL", "").strip() or None

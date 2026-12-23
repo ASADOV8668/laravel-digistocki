@@ -22,9 +22,14 @@ async def run(authorize_only: bool = False) -> None:
         if authorize_only:
             print(f"Telegram session saved at configured persistent path: {config.session_path}")
             return
+        channels = config.channels
+        if config.backfill_channel and config.backfill_channel.lower() not in {
+            channel.lower() for channel in channels
+        }:
+            channels = (*channels, config.backfill_channel)
         count = await poll_channels(
             client,
-            config.channels,
+            channels,
             store,
             backfill_channel=config.backfill_channel,
             backfill_limit=config.backfill_limit,
