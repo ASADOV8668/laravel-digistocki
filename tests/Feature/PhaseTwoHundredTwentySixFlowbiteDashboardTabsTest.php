@@ -37,4 +37,16 @@ class PhaseTwoHundredTwentySixFlowbiteDashboardTabsTest extends TestCase
         $this->assertStringContainsString('html.dark .seller-dashboard .seller-dashboard-filter-control {', $stylesheet);
         $this->assertStringContainsString('color-scheme: dark;', $stylesheet);
     }
+
+    public function test_store_actions_are_icon_only_and_accessibly_labeled(): void
+    {
+        $dashboard = file_get_contents(resource_path('views/dashboard.blade.php'));
+
+        $this->assertStringContainsString('aria-label="مشاهده فروشگاه" title="مشاهده فروشگاه"', $dashboard);
+        $this->assertStringContainsString('aria-label="اشتراک‌گذاری فروشگاه" title="اشتراک‌گذاری فروشگاه"', $dashboard);
+        $this->assertStringContainsString('aria-label="ویرایش اطلاعات فروشگاه" title="ویرایش اطلاعات فروشگاه"', $dashboard);
+        $this->assertStringContainsString('<x-heroicon-o-eye class="h-5 w-5" />', $dashboard);
+        $this->assertStringContainsString('<x-heroicon-o-share class="h-5 w-5" />', $dashboard);
+        $this->assertStringContainsString('<x-heroicon-o-pencil-square class="h-5 w-5" />', $dashboard);
+    }
 }

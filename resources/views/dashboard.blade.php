@@ -58,18 +58,24 @@
                 <div class="mt-4 flex flex-wrap gap-2">
                     @if ($store->isPubliclyEnabled())
                         <a href="{{ route('storefront.show', ['sellerStore' => $store->slug]) }}"
-                            class="seller-dashboard-glass-action rounded-lg px-4 py-2.5 text-xs font-black">مشاهده فروشگاه</a>
+                            aria-label="مشاهده فروشگاه" title="مشاهده فروشگاه"
+                            class="seller-dashboard-glass-action inline-flex h-10 w-10 items-center justify-center rounded-xl">
+                            <x-heroicon-o-eye class="h-5 w-5" />
+                        </a>
                         <div x-data="shareLink(@js(route('storefront.show', ['sellerStore' => $store->slug])))">
                             <button type="button" @click="share()"
-                                class="seller-dashboard-glass-action inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition">
-                                <x-heroicon-o-share class="h-4 w-4" />
-                                <span x-text="copied ? 'لینک کپی شد' : 'اشتراک‌گذاری فروشگاه'">اشتراک‌گذاری فروشگاه</span>
+                                aria-label="اشتراک‌گذاری فروشگاه" title="اشتراک‌گذاری فروشگاه"
+                                class="seller-dashboard-glass-action inline-flex h-10 w-10 items-center justify-center rounded-xl">
+                                <x-heroicon-o-share class="h-5 w-5" />
+                                <span class="sr-only" aria-live="polite" x-text="copied ? 'لینک کپی شد' : 'اشتراک‌گذاری فروشگاه'">اشتراک‌گذاری فروشگاه</span>
                             </button>
                         </div>
                     @endif
                     <a href="{{ route('storefront.edit') }}"
-                        class="seller-dashboard-glass-action rounded-lg px-4 py-2.5 text-xs font-bold">
-                        ویرایش اطلاعات</a>
+                        aria-label="ویرایش اطلاعات فروشگاه" title="ویرایش اطلاعات فروشگاه"
+                        class="seller-dashboard-glass-action inline-flex h-10 w-10 items-center justify-center rounded-xl">
+                        <x-heroicon-o-pencil-square class="h-5 w-5" />
+                    </a>
                 </div>
             </div>
         @else
