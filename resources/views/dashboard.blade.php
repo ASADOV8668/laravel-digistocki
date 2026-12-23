@@ -188,21 +188,22 @@
             @forelse ($listings as $listing)
                 <article data-listing-card="{{ $listing->id }}"
                     class="seller-dashboard-glass rounded-lg p-3">
-                    <div class="flex gap-2.5"><label class="pt-1"><input type="checkbox" name="listing_ids[]"
+                    <div class="flex items-start gap-3"><label class="mt-1 shrink-0 rounded-md p-1"><input type="checkbox" name="listing_ids[]"
                                 value="{{ $listing->id }}" form="bulk-listings-form" x-model="selectedIds"
                                 class="h-5 w-5 rounded border-slate-300 text-primary focus:ring-primary/30"><span
                                 class="sr-only">انتخاب {{ $listing->title }}</span></label>
                         @if ($listing->primaryImage)
                             <img src="{{ $listing->primaryImage->displayUrl(true) }}"
-                                alt="{{ $listing->title }}" class="h-16 w-16 shrink-0 rounded-lg object-cover"
+                                alt="{{ $listing->title }}" class="h-14 w-14 shrink-0 rounded-lg object-cover"
                             loading="lazy" decoding="async">@else<img
                                 src="{{ asset('images/listing-placeholder.svg') }}" alt="تصویر پیش‌فرض آگهی"
-                                class="h-16 w-16 shrink-0 rounded-lg object-cover" loading="lazy" decoding="async">
+                                class="h-14 w-14 shrink-0 rounded-lg object-cover" loading="lazy" decoding="async">
                         @endif
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-start justify-between gap-2">
-                                <h2 class="truncate font-black text-neutral">{{ $listing->title }}</h2><span
+                            <div class="flex min-w-0 flex-col items-start gap-1">
+                                <span
                                     class="shrink-0 rounded-full px-2 py-1 text-[10px] font-bold {{ $listing->is_user_disabled ? 'bg-slate-200 text-slate-500' : 'bg-slate-100 text-slate-600' }}">{{ $listing->is_user_disabled ? 'غیرفعال' : $listing->status->label() }}</span>
+                                <h2 class="seller-dashboard-listing-title max-w-full truncate text-xs font-bold text-neutral">{{ $listing->title }}</h2>
                             </div>
                             <p class="mt-2 text-xs text-slate-500">{{ $listing->brand->name }} ·
                                 {{ $listing->phoneModel->name }}</p>
