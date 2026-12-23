@@ -63,6 +63,22 @@ class TelegramReaderTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(store.cursor(9001), 77)
             self.assertEqual(client.iter_calls, [{"limit": 1, "reverse": True}])
 
+    async def test_unavailable_channel_does_not_block_later_channels(self):
+        class PartiallyUnavailableClient(FakeClient):
+            async def get_entity(self, channel):
+                if channel == "unavailable":
+                    raise ValueError("channel cannot be resolved")
+                return self.entity
+
+        with tempfile.TemporaryDirectory() as folder:
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            client = PartiallyUnavailableClient()
+
+            count = await poll_channels(client, ("unavailable", "digistocki"), store)
+
+            self.assertEqual(count, 0)
+            self.assertEqual(store.cursor(9001), 77)
+
 
 if __name__ == "__main__":
     unittest.main()
