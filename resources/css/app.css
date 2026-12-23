@@ -256,6 +256,34 @@
     html.dark .seller-dashboard .seller-dashboard-glass-action {
         color: #f8fafc;
     }
+    .seller-dashboard .seller-dashboard-filter-control {
+        min-width: 0;
+        border: 1px solid var(--ds-glass-border);
+        background: var(--ds-glass-bg-strong);
+        color: #1e293b;
+        box-shadow: inset 0 1px 2px rgb(255 255 255 / 0.55), 0 2px 8px rgb(15 23 42 / 0.045);
+        color-scheme: light;
+    }
+    .seller-dashboard .seller-dashboard-filter-control::placeholder { color: #64748b; opacity: 1; }
+    .seller-dashboard .seller-dashboard-filter-control:focus {
+        border-color: rgb(235 7 63 / 0.48);
+        outline: none;
+        box-shadow: 0 0 0 3px rgb(235 7 63 / 0.12), var(--ds-glass-inner-shadow);
+    }
+    .seller-dashboard .seller-dashboard-filter-control option { background: white; color: #1e293b; }
+    html.dark .seller-dashboard .seller-dashboard-filter-control {
+        border-color: var(--ds-glass-border);
+        background: var(--ds-glass-bg-strong);
+        color: #f8fafc;
+        box-shadow: inset 0 1px 2px rgb(255 255 255 / 0.08), 0 2px 8px rgb(0 0 0 / 0.12);
+        color-scheme: dark;
+    }
+    html.dark .seller-dashboard .seller-dashboard-filter-control::placeholder { color: #94a3b8; }
+    html.dark .seller-dashboard .seller-dashboard-filter-control:focus {
+        border-color: rgb(255 107 136 / 0.55);
+        box-shadow: 0 0 0 3px rgb(255 107 136 / 0.15), var(--ds-glass-inner-shadow);
+    }
+    html.dark .seller-dashboard .seller-dashboard-filter-control option { background: #0f172a; color: #f8fafc; }
     @media (prefers-reduced-motion: reduce) {
         .seller-dashboard .seller-dashboard-glass,
         .seller-dashboard .seller-dashboard-glass-action { transition: none; }

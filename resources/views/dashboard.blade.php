@@ -100,14 +100,14 @@
         <form method="GET" action="{{ route('dashboard') }}"
             class="seller-dashboard-glass grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
             <input name="q" value="{{ $filters['q'] }}" placeholder="عنوان، مدل یا ویژگی"
-                class="rounded-lg border-slate-200 text-sm focus:border-primary focus:ring-primary/30"><select
-                name="brand_id" class="rounded-lg border-slate-200 text-sm">
+                class="seller-dashboard-filter-control rounded-lg text-sm"><select
+                name="brand_id" class="seller-dashboard-filter-control rounded-lg text-sm">
                 <option value="">همه برندها</option>
                 @foreach ($brands as $brand)
                     <option value="{{ $brand->id }}" @selected((string) $filters['brand_id'] === (string) $brand->id)>{{ $brand->name }}</option>
                 @endforeach
             </select>
-            <select name="phone_model_id" class="rounded-lg border-slate-200 text-sm">
+            <select name="phone_model_id" class="seller-dashboard-filter-control rounded-lg text-sm">
                 <option value="">همه مدل‌ها</option>
                 @foreach ($modelBrands as $brand)
                     @foreach ($brand->phoneModels as $model)
@@ -128,7 +128,7 @@
             <div class="rounded-lg border border-slate-100 bg-slate-50 p-2">
                 <label for="dashboard-per-page" class="mb-2 block text-[11px] font-bold text-slate-500">تعداد نمایش در صفحه</label>
                 <select id="dashboard-per-page" name="per_page" onchange="this.form.submit()"
-                    class="w-full rounded-lg border-slate-200 bg-white text-sm focus:border-primary focus:ring-primary/30">
+                    class="seller-dashboard-filter-control w-full rounded-lg text-sm">
                     @foreach ([10, 25, 50, 100, 250, 500] as $pageSize)
                         <option value="{{ $pageSize }}" @selected($perPage === $pageSize)>{{ \App\Support\PersianNumber::digits($pageSize) }} آگهی</option>
                     @endforeach

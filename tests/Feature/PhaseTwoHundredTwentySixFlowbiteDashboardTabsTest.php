@@ -28,10 +28,13 @@ class PhaseTwoHundredTwentySixFlowbiteDashboardTabsTest extends TestCase
         $this->assertStringContainsString('class="seller-dashboard ', $dashboard);
         $this->assertStringContainsString('seller-dashboard-glass', $dashboard);
         $this->assertStringContainsString('seller-dashboard-glass-action', $dashboard);
+        $this->assertStringContainsString('seller-dashboard-filter-control', $dashboard);
         $this->assertStringContainsString('.seller-dashboard .seller-dashboard-glass {', $stylesheet);
         $this->assertStringContainsString("@import './admin/design-tokens.css';", $stylesheet);
         $this->assertStringContainsString('background: var(--ds-glass-bg-strong);', $stylesheet);
         $this->assertStringContainsString('box-shadow: var(--ds-glass-shadow), var(--ds-glass-inner-shadow);', $stylesheet);
         $this->assertStringContainsString('--ds-glass-bg-strong: rgba(15, 23, 42, 0.72);', $glassTokens);
+        $this->assertStringContainsString('html.dark .seller-dashboard .seller-dashboard-filter-control {', $stylesheet);
+        $this->assertStringContainsString('color-scheme: dark;', $stylesheet);
     }
 }
