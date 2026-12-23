@@ -6,7 +6,7 @@ import asyncio
 import os
 from collections.abc import Awaitable, Callable
 
-BUILD_MARKER = "telerun-reader-session-config-v4-5m-six-channels"
+BUILD_MARKER = "telerun-reader-session-config-v5-limited-backfill"
 DEFAULT_INTERVAL_SECONDS = 5 * 60
 
 

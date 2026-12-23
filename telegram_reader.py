@@ -30,7 +30,13 @@ async def authorize(client: TelegramClient, phone: str | None) -> None:
     client.session.save()
 
 
-async def poll_channels(client: TelegramClient, channels: tuple[str, ...], store: MessageStore) -> int:
+async def poll_channels(
+    client: TelegramClient,
+    channels: tuple[str, ...],
+    store: MessageStore,
+    backfill_channel: str | None = None,
+    backfill_limit: int = 0,
+) -> int:
     total = 0
     for channel in channels:
         entity = await client.get_entity(channel)
@@ -40,6 +46,27 @@ async def poll_channels(client: TelegramClient, channels: tuple[str, ...], store
         latest_id = int(latest[0].id) if latest else 0
         cursor = store.cursor(channel_id)
         if cursor is None:
+            if backfill_limit and backfill_channel and username.lower() == backfill_channel.lower():
+                added = 0
+                async for message in client.iter_messages(entity, limit=backfill_limit, reverse=True):
+                    when = message.date
+                    if when.tzinfo is None:
+                        when = when.replace(tzinfo=timezone.utc)
+                    else:
+                        when = when.astimezone(timezone.utc)
+                    item = {
+                        "channel_id": channel_id,
+                        "channel_username": username,
+                        "message_id": int(message.id),
+                        "published_at": when.isoformat(timespec="seconds"),
+                        "text": message.message or "",
+                    }
+                    added += int(store.add(item))
+                if added == 0:
+                    store.initialize_cursor(channel_id, latest_id)
+                print(f"@{username}: backfill test stored {added} message(s), limit {backfill_limit}.")
+                total += added
+                continue
             store.initialize_cursor(channel_id, latest_id)
             print(f"Initialized @{username} at message {latest_id}; old posts skipped.")
             continue

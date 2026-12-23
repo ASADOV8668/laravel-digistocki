@@ -22,7 +22,13 @@ async def run(authorize_only: bool = False) -> None:
         if authorize_only:
             print(f"Telegram session saved at configured persistent path: {config.session_path}")
             return
-        count = await poll_channels(client, config.channels, store)
+        count = await poll_channels(
+            client,
+            config.channels,
+            store,
+            backfill_channel=config.backfill_channel,
+            backfill_limit=config.backfill_limit,
+        )
         sent = deliver_pending(store, config.api_url, config.api_token)
         print(f"Run complete: {count} new message(s), {sent} delivered, {store.queued_count()} queued.")
     finally:
