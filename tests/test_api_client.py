@@ -1,7 +1,10 @@
 import json
+import io
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from urllib.error import HTTPError
 from pathlib import Path
 from unittest.mock import patch
 
@@ -97,6 +100,17 @@ class ApiClientTests(unittest.TestCase):
             channels = resolve_channels("https://example.test/price-channels", "secret")
 
         self.assertEqual(channels, ())
+
+    def test_registry_http_error_logs_status_without_response_body(self):
+        error = HTTPError("https://example.test/price-channels", 401, "Unauthorized", {}, None)
+        with patch("api_client.urlopen", side_effect=error):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                channels = resolve_channels("https://example.test/price-channels", "secret")
+
+        self.assertEqual(channels, ())
+        self.assertIn("HTTP 401", output.getvalue())
+        self.assertNotIn("secret", output.getvalue())
 
     def test_missing_registry_does_not_fall_back_to_test_channels(self):
         self.assertEqual(resolve_channels(None, None), ())

@@ -43,6 +43,19 @@ def resolve_channels(
 
     try:
         channels = fetch_authorized_channels(registry_url, token)
+    except HTTPError as exc:
+        # HTTPError subclasses URLError, so catch it first to distinguish an
+        # authentication/configuration response from a network failure. Never
+        # include response bodies or request headers because they can contain
+        # sensitive information.
+        print(f"Store channel sync failed (HTTP {exc.code}); no Telegram channels will be polled this run.")
+        return ()
+    except URLError as exc:
+        print(
+            "Store channel sync failed (network error: "
+            f"{type(exc.reason).__name__}); no Telegram channels will be polled this run."
+        )
+        return ()
     except Exception as exc:
         print(f"Store channel sync failed ({type(exc).__name__}); no Telegram channels will be polled this run.")
         return ()
