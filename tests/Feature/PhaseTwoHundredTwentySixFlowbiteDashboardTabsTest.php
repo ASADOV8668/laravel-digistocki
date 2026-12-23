@@ -56,6 +56,12 @@ class PhaseTwoHundredTwentySixFlowbiteDashboardTabsTest extends TestCase
 
         $this->assertStringContainsString('class="seller-dashboard-status-list space-y-2"', $dashboard);
         $this->assertStringContainsString('seller-dashboard-status-row flex items-center justify-between', $dashboard);
+        $this->assertStringContainsString("'heroicon-o-clock'", $dashboard);
+        $this->assertStringContainsString("'heroicon-o-check-circle'", $dashboard);
+        $this->assertStringContainsString("'heroicon-o-x-circle'", $dashboard);
+        $this->assertStringContainsString("'heroicon-o-banknotes'", $dashboard);
+        $this->assertStringContainsString("'heroicon-o-calendar-days'", $dashboard);
+        $this->assertStringContainsString('items-center gap-3', $dashboard);
         $this->assertStringContainsString('text-xl font-black leading-none {{ $color }}', $dashboard);
         $this->assertStringNotContainsString('grid grid-cols-2 gap-3 sm:grid-cols-3', $dashboard);
     }

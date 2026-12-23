@@ -86,11 +86,11 @@
                         بده.</small></span><x-heroicon-o-building-storefront class="h-7 w-7" /></a>
         @endif
         <div class="seller-dashboard-status-list space-y-2">
-            @foreach (['pending' => ['در انتظار', 'text-warning', 'bg-warning/10'], 'approved' => ['تأییدشده', 'text-success', 'bg-success/10'], 'rejected' => ['ردشده', 'text-error', 'bg-error/10'], 'sold' => ['فروخته‌شده', 'text-info', 'bg-info/10'], 'expired' => ['منقضی‌شده', 'text-slate-500', 'bg-slate-100']] as $key => [$label, $color, $background])
+            @foreach (['pending' => ['در انتظار', 'text-warning', 'bg-warning/10', 'heroicon-o-clock'], 'approved' => ['تأییدشده', 'text-success', 'bg-success/10', 'heroicon-o-check-circle'], 'rejected' => ['ردشده', 'text-error', 'bg-error/10', 'heroicon-o-x-circle'], 'sold' => ['فروخته‌شده', 'text-info', 'bg-info/10', 'heroicon-o-banknotes'], 'expired' => ['منقضی‌شده', 'text-slate-500', 'bg-slate-100', 'heroicon-o-calendar-days']] as $key => [$label, $color, $background, $icon])
                 <a href="{{ route('dashboard', array_merge(request()->query(), ['status' => $key])) }}"
                     class="seller-dashboard-glass seller-dashboard-status-row flex items-center justify-between gap-3 rounded-xl px-3 py-2 transition hover:-translate-y-0.5">
-                    <span class="flex min-w-0 items-center gap-2.5">
-                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $background }} {{ $color }}"><x-heroicon-o-chart-bar class="h-4 w-4" /></span>
+                    <span class="flex min-w-0 items-center gap-3">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {{ $background }} {{ $color }}"><x-dynamic-component :component="$icon" class="h-4 w-4" /></span>
                         <span class="truncate text-xs font-bold text-slate-500">{{ $label }}</span>
                     </span>
                     <span class="text-xl font-black leading-none {{ $color }}">{{ number_format($counts->get($key, 0)) }}</span>
