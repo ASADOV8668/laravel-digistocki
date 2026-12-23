@@ -26,6 +26,7 @@
             $navLink('ایمپورت آگهی', 'admin.listing-imports.index', 'admin.listing-imports.index'),
             $navLink('اصطلاحات ایمپورت', 'admin.listing-imports.terms.index', 'admin.listing-imports.terms.*'),
             auth()->user()->canAccessAdminArea('listing-imports') ? $navLink('تست ایمپورت آگهی', 'admin.listing-imports.test.create', 'admin.listing-imports.test.*') : null,
+            auth()->user()->canAccessAdminArea('listing-imports') ? $navLink('ایمپورت خودکار آگهی', 'admin.listing-imports.automatic.index', 'admin.listing-imports.automatic.*') : null,
             auth()->user()->isSeniorAdmin() ? $navLink('کنترل اولویت‌ها', 'admin.priority-modules.edit', 'admin.priority-modules.*') : null,
             $navDev('قوانین انتشار و سهمیه فروشگاه‌ها'),
             $navLink('گزارش‌های تخلف', 'admin.reports.index', 'admin.reports.*'),

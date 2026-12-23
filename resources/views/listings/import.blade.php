@@ -24,6 +24,9 @@
         @endif
         @if ($adminImport)
             <form method="GET" action="{{ route('admin.listing-imports.test.create') }}" class="flex min-w-0 flex-col items-stretch gap-3 rounded-lg bg-white p-4 shadow-sm sm:flex-row sm:items-end sm:p-5">
+                @if (isset($telegramMessage) && $telegramMessage)
+                    <input type="hidden" name="telegram_message" value="{{ $telegramMessage->id }}">
+                @endif
                 <div class="min-w-0 w-full flex-1">
                     <label for="import-seller" class="mb-2 block text-sm font-bold">فروشنده</label>
                     <select id="import-seller" name="seller" required class="block w-full max-w-full min-w-0 rounded-lg border-slate-200 text-sm">
@@ -48,9 +51,13 @@
             </div>
             <form method="POST" action="{{ $previewUrl }}" class="space-y-5 rounded-lg bg-white p-5 shadow-sm dark:bg-slate-900">
                 @csrf
+                @if ($adminImport && isset($telegramMessage) && $telegramMessage)
+                    <input type="hidden" name="telegram_message_id" value="{{ $telegramMessage->id }}">
+                    <div class="rounded-lg border border-info/20 bg-info/5 p-3 text-sm font-bold text-info">پیام از کانال {{ '@'.$telegramMessage->channel_username }} · شناسه {{ $telegramMessage->message_id }}. متن اصلی پیام از صف دریافت می‌شود.</div>
+                @endif
                 <div>
                     <label for="import-text" class="mb-2 block text-sm font-bold text-neutral dark:text-slate-100">متن موجودی</label>
-                    <textarea id="import-text" name="text" rows="16" dir="auto" required class="w-full rounded-lg border-slate-200 text-sm leading-7 focus:border-primary focus:ring-primary dark:border-slate-700 dark:bg-slate-800" placeholder="متن آگهی را اینجا Paste کنید...">{{ old('text') }}</textarea>
+                    <textarea id="import-text" name="text" rows="16" dir="auto" required class="w-full rounded-lg border-slate-200 text-sm leading-7 focus:border-primary focus:ring-primary dark:border-slate-700 dark:bg-slate-800" placeholder="متن آگهی را اینجا Paste کنید...">{{ old('text', isset($telegramMessage) && $telegramMessage ? $telegramMessage->text : '') }}</textarea>
                 </div>
                 <div class="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
                     <div>

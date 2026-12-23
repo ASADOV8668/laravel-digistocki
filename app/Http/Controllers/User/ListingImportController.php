@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Attribute;
 use App\Models\ListingImportParser;
 use App\Models\PhoneModel;
+use App\Models\TelegramPriceMessage;
 use App\Models\User;
 use App\Notifications\PendingListingNotification;
 use App\Services\ImageService;
@@ -62,8 +63,13 @@ class ListingImportController extends Controller
         $sellers = $adminImport ? User::query()->with('storefront')
             ->where('role', 'user')->whereHas('storefront', fn ($query) => $query->where('approval_status', 'approved'))
             ->orderBy('name')->get() : collect();
+        $telegramMessage = null;
+        if ($adminImport && $request->filled('telegram_message')) {
+            $telegramMessage = TelegramPriceMessage::query()->findOrFail((int) $request->query('telegram_message'));
+            abort_unless(in_array($telegramMessage->status, ['new', 'previewing'], true), 409);
+        }
 
-        return view('listings.import', compact('parser', 'colorOptions', 'seller', 'restriction', 'sellers'));
+        return view('listings.import', compact('parser', 'colorOptions', 'seller', 'restriction', 'sellers', 'telegramMessage'));
     }
 
     public function preview(Request $request, ListingImportParserRegistry $registry, ListingRules $rules): RedirectResponse|View
@@ -75,7 +81,18 @@ class ListingImportController extends Controller
             return $this->importPage($request, $seller)->withErrors(['seller' => $restriction])->withInput();
         }
         abort_unless($parser?->is_active, 403);
-        $validated = $request->validate(['text' => ['required', 'string', 'min:10', 'max:200000'], 'listing_date' => ['nullable', 'string']]);
+        $validated = $request->validate([
+            'text' => ['required', 'string', 'min:10', 'max:200000'],
+            'listing_date' => ['nullable', 'string'],
+            'telegram_message_id' => ['nullable', 'integer', 'exists:telegram_price_messages,id'],
+        ]);
+        $telegramMessage = null;
+        if ($request->routeIs('admin.listing-imports.test.*') && filled($validated['telegram_message_id'] ?? null)) {
+            $telegramMessage = TelegramPriceMessage::query()->findOrFail((int) $validated['telegram_message_id']);
+            abort_unless(in_array($telegramMessage->status, ['new', 'previewing'], true), 409);
+            $validated['text'] = $telegramMessage->text;
+            $telegramMessage->update(['status' => 'previewing']);
+        }
         $inputDate = $validated['listing_date'] ?? null;
         $listingDate = $inputDate === null ? today('Asia/Tehran')->toDateString() : $this->parseImportDate($inputDate);
         if ($listingDate === null) {
@@ -98,6 +115,7 @@ class ListingImportController extends Controller
             'parser_id' => $parser->id,
             'rows' => $rows,
             'date' => $listingDate,
+            'telegram_message_id' => $telegramMessage?->id,
         ]);
 
         return view('listings.import-preview', [
@@ -137,8 +155,14 @@ class ListingImportController extends Controller
 
         $created = 0;
         $createdListings = [];
+        $telegramMessage = null;
         DB::beginTransaction();
         try {
+            $telegramMessageId = $adminImport ? ($preview['telegram_message_id'] ?? null) : null;
+            if (is_numeric($telegramMessageId)) {
+                $telegramMessage = TelegramPriceMessage::query()->lockForUpdate()->findOrFail((int) $telegramMessageId);
+                abort_unless($telegramMessage->status === 'previewing', 409);
+            }
             foreach ($rows as $index => $submitted) {
                 if (! is_array($submitted) || ! filter_var($submitted['enabled'] ?? true, FILTER_VALIDATE_BOOLEAN)) {
                     continue;
@@ -199,6 +223,14 @@ class ListingImportController extends Controller
             }
             if ($adminImport && $created === 0) {
                 throw ValidationException::withMessages(['rows' => 'حداقل یک ردیف قابل ثبت انتخاب کنید.']);
+            }
+            if ($telegramMessage && $createdListings !== []) {
+                $telegramMessage->forceFill([
+                    'status' => 'imported',
+                    'reviewed_by' => $request->user()->id,
+                    'reviewed_at' => now(),
+                    'listing_ids' => collect($createdListings)->pluck('id')->values()->all(),
+                ])->save();
             }
             DB::commit();
         } catch (\Throwable $exception) {

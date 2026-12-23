@@ -47,6 +47,11 @@ return [
         'technical_admin_id' => env('BALE_TECHNICAL_ADMIN_ID'),
     ],
 
+    'telegram_price_reader' => [
+        'token' => env('TELEGRAM_PRICE_READER_TOKEN'),
+        'channels' => array_values(array_filter(array_map('trim', explode(',', env('TELEGRAM_PRICE_READER_CHANNELS', 'bamatelll,stokatkala,faratel545,parsimobilebaneh,tstmobile,shahabstore14'))))),
+    ],
+
     'sms' => [
         'url' => env('SMS_API_URL', 'https://edge.ippanel.com/v1/api/send'),
         'authorization' => env('SMS_AUTHORIZATION', env('SMS_API_TOKEN')),

@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\SearchManagementController;
 use App\Http\Controllers\Admin\StorefrontController as AdminStorefrontController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\BaleWebhookController;
+use App\Http\Controllers\TelegramPriceMessageIngestController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\User\ChatController;
@@ -40,6 +41,8 @@ Route::post('/integrations/bale/{secret}', BaleWebhookController::class)
     ->where('secret', '[a-f0-9]{64}')
     ->withoutMiddleware('web')
     ->name('bale.webhook');
+Route::post('/integrations/telegram/price-messages', TelegramPriceMessageIngestController::class)
+    ->withoutMiddleware('web')->middleware('throttle:60,1')->name('integrations.telegram.price-messages.store');
 
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
@@ -194,6 +197,9 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::get('/listing-imports/test', [ListingImportController::class, 'create'])->name('admin.listing-imports.test.create');
     Route::post('/listing-imports/test/preview', [ListingImportController::class, 'preview'])->name('admin.listing-imports.test.preview');
     Route::post('/listing-imports/test/store', [ListingImportController::class, 'store'])->name('admin.listing-imports.test.store');
+    Route::get('/listing-imports/automatic', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'index'])->name('admin.listing-imports.automatic.index');
+    Route::post('/listing-imports/automatic/{telegramPriceMessage}/preview', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'preview'])->whereNumber('telegramPriceMessage')->name('admin.listing-imports.automatic.preview');
+    Route::patch('/listing-imports/automatic/{telegramPriceMessage}/dismiss', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'dismiss'])->whereNumber('telegramPriceMessage')->name('admin.listing-imports.automatic.dismiss');
     Route::get('/listing-imports', [AdminListingImportParserController::class, 'index'])->name('admin.listing-imports.index');
     Route::get('/listing-imports/create', [AdminListingImportParserController::class, 'create'])->name('admin.listing-imports.create');
     Route::post('/listing-imports', [AdminListingImportParserController::class, 'store'])->name('admin.listing-imports.store');

@@ -10,6 +10,7 @@ use App\Models\ListingImportParser;
 use App\Models\ListingImportTerm;
 use App\Models\ModelAttribute;
 use App\Models\SellerStore;
+use App\Models\TelegramPriceMessage;
 use App\Models\User;
 use App\Services\ListingImport\ListingImportParserRegistry;
 use Carbon\Carbon;
@@ -575,6 +576,57 @@ TEXT
             'published_at' => null,
         ]);
         $this->assertDatabaseHas('listing_images', ['media_id' => $media->id]);
+    }
+
+    public function test_telegram_message_is_reviewed_in_import_preview_then_sent_to_listing_review(): void
+    {
+        Storage::fake('public');
+        $this->seed(CatalogSeeder::class);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seller = User::factory()->create();
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
+        SellerStore::create([
+            'user_id' => $seller->id,
+            'slug' => 'telegram-import-'.$seller->id,
+            'name' => 'فروشگاه تلگرام',
+            'approval_status' => 'approved',
+            'listing_import_parser_id' => $parser->id,
+            'listing_approval_mode' => SellerStore::LISTING_APPROVAL_FREE,
+        ]);
+        $message = TelegramPriceMessage::create([
+            'channel_id' => 987654,
+            'channel_username' => 'pricechannel',
+            'message_id' => 321,
+            'message_date' => now(),
+            'text' => "💙13Pro 256g CH 92Bt\n💰165/000m",
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.listing-imports.automatic.index'))
+            ->assertOk()->assertSee('@pricechannel')->assertSee('باز کردن پیش‌نمایش');
+        $this->post(route('admin.listing-imports.automatic.preview', $message), ['seller' => $seller->id])
+            ->assertRedirect(route('admin.listing-imports.test.create', ['seller' => $seller->id, 'telegram_message' => $message->id]));
+        $this->get(route('admin.listing-imports.test.create', ['seller' => $seller->id, 'telegram_message' => $message->id]))
+            ->assertOk()->assertSee('telegram_message_id')->assertSee('متن اصلی پیام');
+
+        $preview = $this->post(route('admin.listing-imports.test.preview', ['seller' => $seller->id]), [
+            'text' => 'متن دستکاری‌شده و نادیده گرفته می‌شود',
+            'telegram_message_id' => $message->id,
+        ])->assertOk()->assertSee('function listingImportPreview', false);
+        $media = $seller->addMedia(UploadedFile::fake()->create('telegram-phone.jpg', 100, 'image/jpeg'))
+            ->toMediaCollection('listing-images', 'public');
+        $this->post(route('admin.listing-imports.test.store', ['seller' => $seller->id]), [
+            'token' => $preview->viewData('token'),
+            'listing_date' => $preview->viewData('listingDate'),
+            'rows' => [['enabled' => 1]],
+            'media_ids' => [$media->id],
+        ])->assertRedirect(route('admin.listings.index'));
+
+        $this->assertDatabaseHas('telegram_price_messages', [
+            'id' => $message->id,
+            'status' => 'imported',
+            'reviewed_by' => $admin->id,
+        ]);
+        $this->assertDatabaseHas('listings', ['user_id' => $seller->id, 'status' => 'pending', 'published_at' => null]);
     }
 
     public function test_preview_prefills_catalog_image_as_editable_default(): void
