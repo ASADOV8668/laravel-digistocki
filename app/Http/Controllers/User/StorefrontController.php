@@ -584,6 +584,7 @@ class StorefrontController extends Controller
             'business_license_path' => $businessLicensePath,
             'instagram_url' => $validated['instagram_url'] ?? null,
             'telegram_url' => $validated['telegram_url'] ?? null,
+            'telegram_channel' => $request->exists('telegram_channel') ? ($validated['telegram_channel'] ?? null) : $store?->telegram_channel,
             'whatsapp_url' => $validated['whatsapp_url'] ?? null,
             'bale_url' => $validated['bale_url'] ?? null,
             'rubika_url' => $validated['rubika_url'] ?? null,

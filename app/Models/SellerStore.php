@@ -54,6 +54,7 @@ class SellerStore extends Model
         'business_license_path',
         'instagram_url',
         'telegram_url',
+        'telegram_channel',
         'whatsapp_url',
         'bale_url',
         'rubika_url',

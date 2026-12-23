@@ -41,6 +41,7 @@ class UpdateStorefrontRequest extends FormRequest
             'listing_approval_mode' => $this->input('listing_approval_mode') ?: ($this->route('user')?->storefront?->listing_approval_mode ?? SellerStore::LISTING_APPROVAL_MANUAL),
             'instagram_url' => SocialHandle::normalize($this->input('instagram_url')),
             'telegram_url' => SocialHandle::normalize($this->input('telegram_url')),
+            ...($this->exists('telegram_channel') ? ['telegram_channel' => $this->normalizeTelegramChannel($this->input('telegram_channel'))] : []),
             'whatsapp_url' => SocialHandle::normalize($this->input('whatsapp_url')),
             'bale_url' => SocialHandle::normalize($this->input('bale_url')),
             'rubika_url' => SocialHandle::normalize($this->input('rubika_url')),
@@ -102,6 +103,7 @@ class UpdateStorefrontRequest extends FormRequest
             'contact_phone' => ['nullable', 'string', 'regex:/^09\d{9}$/'],
             'instagram_url' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9._+\-]+$/'],
             'telegram_url' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9._+\-]+$/'],
+            'telegram_channel' => ['nullable', 'string', 'max:32', 'regex:/^[A-Za-z][A-Za-z0-9_]{4,31}$/', Rule::unique('seller_stores', 'telegram_channel')->ignore($store?->id)],
             'whatsapp_url' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9._+\-]+$/'],
             'bale_url' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9._+\-]+$/'],
             'rubika_url' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9._+\-]+$/'],
@@ -175,6 +177,8 @@ class UpdateStorefrontRequest extends FormRequest
             'national_id.regex' => 'کد ملی باید دقیقاً ۱۰ رقم باشد.',
             'instagram_url.regex' => 'نام کاربری اینستاگرام باید فقط شامل حروف انگلیسی، عدد، نقطه، زیرخط یا خط تیره باشد.',
             'telegram_url.regex' => 'نام کاربری تلگرام باید فقط شامل حروف انگلیسی، عدد، نقطه، زیرخط یا خط تیره باشد.',
+            'telegram_channel.regex' => 'شناسه کانال تلگرام باید ۵ تا ۳۲ حرف انگلیسی، عدد یا زیرخط باشد و با حرف انگلیسی شروع شود.',
+            'telegram_channel.unique' => 'این کانال تلگرام قبلاً برای فروشگاه دیگری ثبت شده است.',
             'whatsapp_url.regex' => 'شناسه واتساپ باید فقط شامل حروف انگلیسی، عدد، نقطه، زیرخط یا خط تیره باشد.',
             'bale_url.regex' => 'نام کاربری بله باید فقط شامل حروف انگلیسی، عدد، نقطه، زیرخط یا خط تیره باشد.',
             'rubika_url.regex' => 'نام کاربری روبیکا باید فقط شامل حروف انگلیسی، عدد، نقطه، زیرخط یا خط تیره باشد.',
@@ -206,6 +210,19 @@ class UpdateStorefrontRequest extends FormRequest
     private function englishDigits(mixed $value): ?string
     {
         return $value === null ? null : PersianDigits::toEnglish((string) $value);
+    }
+
+    private function normalizeTelegramChannel(mixed $value): ?string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+
+        $value = preg_replace('#^https?://(?:www\\.)?t\\.me/#i', '', $value) ?? $value;
+        $value = preg_replace('#^t\\.me/#i', '', $value) ?? $value;
+
+        return strtolower(trim($value, "@/ \t\n\r\0\x0B"));
     }
 
     private function normalizeSlug(mixed $value): ?string

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SellerStore;
 use App\Models\TelegramPriceMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,17 @@ class TelegramPriceMessageIngestController extends Controller
             'messages.*.text' => ['required', 'string', 'min:1', 'max:200000'],
         ]);
 
-        $allowedChannels = array_map('strtolower', (array) config('services.telegram_price_reader.channels', []));
+        $registeredChannels = SellerStore::query()
+            ->where('approval_status', 'approved')
+            ->where('is_enabled', true)
+            ->where('is_admin_disabled', false)
+            ->whereNotNull('telegram_channel')
+            ->pluck('telegram_channel')
+            ->all();
+        $allowedChannels = array_map('strtolower', array_unique(array_merge(
+            (array) config('services.telegram_price_reader.channels', []),
+            $registeredChannels,
+        )));
         foreach ($validated['messages'] as $message) {
             abort_unless(in_array(strtolower(ltrim($message['channel_username'], '@')), $allowedChannels, true), 403, 'Telegram channel is not allowed.');
         }

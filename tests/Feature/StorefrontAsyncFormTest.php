@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\SellerStore;
 use App\Models\User;
+use App\Support\PersianDate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -41,7 +42,7 @@ class StorefrontAsyncFormTest extends TestCase
             'accept_terms' => 1, 'terms_version_id' => $this->publishStoreTerms()->id,
             'first_name' => 'کاربر', 'last_name' => 'آزمایش', 'national_id' => '0067123457',
             'name' => 'فروشگاه آزمایشی', 'slug' => 'new_store', 'business_license_number' => 'LIC-TEST',
-            'business_license_expires_at' => \App\Support\PersianDate::format(now()->addYear()),
+            'business_license_expires_at' => PersianDate::format(now()->addYear()),
             'province_id' => $province->id, 'city_id' => $city->id, 'address' => 'نشانی آزمایشی',
         ];
         $this->actingAs($user)->put(route('storefront.update'), [...$submission, 'slug' => 'old-store'])
@@ -57,7 +58,8 @@ class StorefrontAsyncFormTest extends TestCase
         Storage::fake('public');
         $user = User::factory()->create();
         $this->actingAs($user)->get(route('storefront.edit'))->assertOk()
-            ->assertSee('data-storefront-async', false);
+            ->assertSee('data-storefront-async', false)
+            ->assertSee('name="telegram_channel"', false);
 
         $this->actingAs($user)->post(route('storefront.update'), [
             '_method' => 'PUT',
@@ -84,15 +86,60 @@ class StorefrontAsyncFormTest extends TestCase
             'first_name' => 'کاربر', 'last_name' => 'آزمایش', 'national_id' => '0067123457',
             'name' => 'فروشگاه آزمایشی', 'slug' => 'async_store',
             'business_license_number' => 'LIC-TEST',
-            'business_license_expires_at' => \App\Support\PersianDate::format(now()->addYear()),
+            'business_license_expires_at' => PersianDate::format(now()->addYear()),
             'province_id' => $province->id, 'city_id' => $city->id, 'address' => 'نشانی آزمایشی',
+            'telegram_channel' => 'https://t.me/Shop_Channel',
             'logo' => UploadedFile::fake()->create('logo.jpg', 10, 'image/jpeg'),
             'business_license' => UploadedFile::fake()->create('license.jpg', 10, 'image/jpeg'),
         ], ['Accept' => 'application/json'])
             ->assertOk()->assertJson(['redirect' => route('storefront.edit')])
             ->assertSessionHas('status');
         $store = SellerStore::query()->where('user_id', $user->id)->firstOrFail();
+        $this->assertSame('shop_channel', $store->telegram_channel);
         Storage::disk('public')->assertExists($store->logo_path);
         Storage::disk('public')->assertExists($store->business_license_path);
+    }
+
+    public function test_existing_store_can_add_a_telegram_channel_after_registration(): void
+    {
+        $user = User::factory()->create(['mobile' => '09120004444']);
+        $province = Province::create(['name' => 'استان ویرایش', 'tel_prefix' => '98']);
+        $county = County::create(['name' => 'شهرستان ویرایش', 'province_id' => $province->id]);
+        $city = City::create(['name' => 'شهر ویرایش', 'province_id' => $province->id, 'county_id' => $county->id]);
+        $store = SellerStore::create([
+            'user_id' => $user->id,
+            'slug' => 'legacy_store_channel',
+            'name' => 'فروشگاه قبلی',
+            'approval_status' => 'approved',
+            'is_enabled' => true,
+            'first_name' => 'کاربر',
+            'last_name' => 'قدیمی',
+            'national_id' => '0067123457',
+            'province_id' => $province->id,
+            'city_id' => $city->id,
+            'address' => 'آدرس فروشگاه قبلی',
+            'contact_phone' => $user->mobile,
+            'business_license_number' => 'LIC-OLD',
+            'business_license_expires_at' => now()->addYear()->toDateString(),
+            'logo_path' => 'stores/old-logo.jpg',
+            'business_license_path' => 'business-licenses/old-license.jpg',
+        ]);
+
+        $this->actingAs($user)->put(route('storefront.update'), [
+            'store_enabled' => 1,
+            'first_name' => 'کاربر',
+            'last_name' => 'قدیمی',
+            'national_id' => '0067123457',
+            'name' => 'فروشگاه قبلی',
+            'slug' => $store->slug,
+            'business_license_number' => 'LIC-OLD',
+            'business_license_expires_at' => PersianDate::format(now()->addYear()),
+            'province_id' => $province->id,
+            'city_id' => $city->id,
+            'address' => 'آدرس فروشگاه قبلی',
+            'telegram_channel' => '@NewStoreChannel',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('newstorechannel', $store->refresh()->telegram_channel);
     }
 }

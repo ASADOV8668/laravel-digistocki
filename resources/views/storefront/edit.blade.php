@@ -8,6 +8,7 @@
     $socialChannels = [
         ['id' => 'store-instagram', 'name' => 'instagram_url', 'label' => 'نام کاربری اینستاگرام', 'platform' => 'instagram', 'prefix' => 'https://instagram.com/', 'value' => old('instagram_url', $store?->instagram_url), 'placeholder' => 'مثلاً digistocki'],
         ['id' => 'store-telegram', 'name' => 'telegram_url', 'label' => 'نام کاربری تلگرام', 'platform' => 'telegram', 'prefix' => 'https://t.me/', 'value' => old('telegram_url', $store?->telegram_url), 'placeholder' => 'مثلاً digistocki'],
+        ['id' => 'store-telegram-channel', 'name' => 'telegram_channel', 'label' => 'کانال تلگرام', 'platform' => 'telegram', 'prefix' => 'https://t.me/', 'value' => old('telegram_channel', $store?->telegram_channel), 'placeholder' => 'مثلاً digistocki'],
         ['id' => 'store-whatsapp', 'name' => 'whatsapp_url', 'label' => 'شماره واتساپ', 'platform' => 'whatsapp', 'prefix' => 'https://wa.me/', 'value' => old('whatsapp_url', $store ? $store->whatsapp_url : \App\Support\SocialHandle::fromMobile(auth()->user()->mobile)), 'placeholder' => 'مثلاً 989120000000'],
         ['id' => 'store-bale', 'name' => 'bale_url', 'label' => 'نام کاربری بله', 'platform' => 'bale', 'prefix' => 'https://ble.ir/', 'value' => old('bale_url', $store?->bale_url), 'placeholder' => 'مثلاً digistocki'],
         ['id' => 'store-rubika', 'name' => 'rubika_url', 'label' => 'نام کاربری روبیکا', 'platform' => 'rubika', 'prefix' => 'https://rubika.ir/', 'value' => old('rubika_url', $store?->rubika_url), 'placeholder' => 'مثلاً digistocki'],

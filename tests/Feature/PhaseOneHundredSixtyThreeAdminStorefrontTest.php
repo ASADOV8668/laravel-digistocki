@@ -24,20 +24,23 @@ class PhaseOneHundredSixtyThreeAdminStorefrontTest extends TestCase
             'name' => 'غرفه مدیریتی',
             'slug' => 'Apple',
             'contact_phone' => '09120003333',
-            'logo' => UploadedFile::fake()->create('logo.jpg', 10, 'image/jpeg'),
-            'business_license' => UploadedFile::fake()->create('license.jpg', 10, 'image/jpeg'),
-        ])->assertRedirect(route('admin.storefronts.index'));
+            'telegram_channel' => 'https://t.me/AdminShopNews',
+            'logo' => UploadedFile::fake()->createWithContent('logo.png', file_get_contents(public_path('images/logo-192.png'))),
+            'business_license' => UploadedFile::fake()->createWithContent('license.png', file_get_contents(public_path('images/brand-default.png'))),
+        ])->assertSessionHasNoErrors()->assertRedirect(route('admin.storefronts.index'));
 
         $store = SellerStore::where('user_id', $user->id)->firstOrFail();
         $this->assertSame('apple', $store->slug);
+        $this->assertSame('adminshopnews', $store->telegram_channel);
 
         $this->actingAs($admin)->put(route('admin.storefronts.update', $user), [
             'store_enabled' => 1,
             'name' => 'غرفه تغییر یافته',
-            'slug' => 'renamed-shop',
+            'slug' => 'renamed_shop',
         ])->assertRedirect();
 
-        $this->assertSame('renamed-shop', $store->refresh()->slug);
+        $this->assertSame('renamed_shop', $store->refresh()->slug);
+        $this->assertSame('adminshopnews', $store->telegram_channel);
     }
 
     public function test_regular_user_cannot_manage_storefronts(): void
@@ -54,7 +57,7 @@ class PhaseOneHundredSixtyThreeAdminStorefrontTest extends TestCase
         $user = User::factory()->create(['mobile' => '09120004444']);
         $store = SellerStore::create([
             'user_id' => $user->id,
-            'slug' => 'disable-shop',
+            'slug' => 'disable_shop',
             'name' => 'غرفه فعال',
             'is_enabled' => true,
             'approval_status' => 'approved',
@@ -71,9 +74,9 @@ class PhaseOneHundredSixtyThreeAdminStorefrontTest extends TestCase
         $this->actingAs($admin)->put(route('admin.storefronts.update', $user), [
             'store_enabled' => 0,
             'name' => 'غرفه غیرفعال‌شده',
-            'slug' => 'disable-shop',
-            'logo' => UploadedFile::fake()->create('logo-disable.jpg', 10, 'image/jpeg'),
-            'business_license' => UploadedFile::fake()->create('license-disable.jpg', 10, 'image/jpeg'),
+            'slug' => 'disable_shop',
+            'logo' => UploadedFile::fake()->createWithContent('logo-disable.png', file_get_contents(public_path('images/logo-192.png'))),
+            'business_license' => UploadedFile::fake()->createWithContent('license-disable.png', file_get_contents(public_path('images/brand-default.png'))),
         ])->assertRedirect(route('admin.storefronts.index'));
 
         $this->assertSame('نام ویرایش‌شده', $user->refresh()->name);

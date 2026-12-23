@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\SellerStore;
 use App\Models\TelegramPriceMessage;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -48,5 +50,48 @@ class TelegramPriceMessageIngestTest extends TestCase
         config(['services.telegram_price_reader.token' => null]);
 
         $this->withToken('test-only-token')->postJson('/integrations/telegram/price-messages', ['messages' => []])->assertServiceUnavailable();
+    }
+
+    public function test_approved_store_channel_is_listed_and_accepted_without_environment_allowlist_edit(): void
+    {
+        config([
+            'services.telegram_price_reader.token' => 'test-only-token',
+            'services.telegram_price_reader.channels' => [],
+        ]);
+        $owner = User::factory()->create();
+        SellerStore::create([
+            'user_id' => $owner->id,
+            'slug' => 'telegram-channel-store',
+            'name' => 'فروشگاه دارای کانال',
+            'approval_status' => 'approved',
+            'is_enabled' => true,
+            'is_admin_disabled' => false,
+            'telegram_channel' => 'shopchannel',
+        ]);
+
+        $this->withToken('test-only-token')->getJson('/integrations/telegram/price-channels')
+            ->assertOk()->assertJsonPath('channels.0.channel_username', 'shopchannel');
+
+        $this->withToken('test-only-token')->postJson('/integrations/telegram/price-messages', ['messages' => [[
+            'channel_id' => 999123,
+            'channel_username' => 'shopchannel',
+            'message_id' => 5,
+            'date_utc' => '2026-12-24T08:30:00+00:00',
+            'text' => 'متن آزمایشی فهرست کانال فروشگاه',
+        ]]])->assertOk()->assertJson(['accepted' => 1, 'created' => 1]);
+
+        $this->assertDatabaseHas('telegram_price_messages', [
+            'channel_id' => 999123,
+            'channel_username' => 'shopchannel',
+            'message_id' => 5,
+        ]);
+    }
+
+    public function test_channel_registry_requires_the_reader_bearer_token(): void
+    {
+        config(['services.telegram_price_reader.token' => 'test-only-token']);
+
+        $this->getJson('/integrations/telegram/price-channels')->assertUnauthorized();
+        $this->withToken('wrong-token')->getJson('/integrations/telegram/price-channels')->assertUnauthorized();
     }
 }

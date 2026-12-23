@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\SellerStore;
 use App\Models\Brand;
 use App\Models\Listing;
 use App\Models\PhoneModel;
+use App\Models\SellerStore;
 use App\Models\User;
 use App\Services\SystemOptions;
 use App\Support\PersianDate;
@@ -276,6 +276,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
             'logo' => UploadedFile::fake()->create('logo-social.jpg', 10, 'image/jpeg'),
             'instagram_url' => '@digistocki',
             'telegram_url' => 'https://t.me/digistocki',
+            'telegram_channel' => 'https://t.me/Shop_Updates',
             'whatsapp_url' => '989120000000',
             'bale_url' => 'digistocki',
             'rubika_url' => 'rubika_shop',
@@ -285,6 +286,7 @@ class PhaseTwoHundredFortyStoreApplicationWorkflowTest extends TestCase
         $store = SellerStore::firstOrFail();
         $this->assertSame('digistocki', $store->instagram_url);
         $this->assertSame('digistocki', $store->telegram_url);
+        $this->assertSame('shop_updates', $store->telegram_channel);
         $this->assertSame('989120000000', $store->whatsapp_url);
         $this->assertSame('digistocki', $store->bale_url);
         $this->assertSame('rubika_shop', $store->rubika_url);

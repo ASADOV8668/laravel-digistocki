@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\StorefrontController as AdminStorefrontController
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\BaleWebhookController;
 use App\Http\Controllers\TelegramPriceMessageIngestController;
+use App\Http\Controllers\TelegramPriceChannelsController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\User\ChatController;
@@ -43,6 +44,8 @@ Route::post('/integrations/bale/{secret}', BaleWebhookController::class)
     ->name('bale.webhook');
 Route::post('/integrations/telegram/price-messages', TelegramPriceMessageIngestController::class)
     ->withoutMiddleware('web')->middleware('throttle:60,1')->name('integrations.telegram.price-messages.store');
+Route::get('/integrations/telegram/price-channels', TelegramPriceChannelsController::class)
+    ->withoutMiddleware('web')->middleware('throttle:60,1')->name('integrations.telegram.price-channels.index');
 
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
