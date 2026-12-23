@@ -9,14 +9,13 @@ class PhaseTwoHundredTwelveFlowbitePublicShellTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_public_shell_exposes_flowbite_drawer_bottom_navigation_and_toast_hooks(): void
+    public function test_public_shell_exposes_public_drawer_bottom_navigation_and_toast_hooks(): void
     {
         $this->get(route('listings.index'))
             ->assertOk()
-            ->assertSee('data-drawer-target="public-sidebar"', false)
-            ->assertSee('data-drawer-show="public-sidebar"', false)
+            ->assertSee('data-public-drawer-toggle', false)
             ->assertSee('id="public-sidebar"', false)
-            ->assertSee('data-drawer-hide="public-sidebar"', false)
+            ->assertSee('data-public-drawer-close', false)
             ->assertSee('id="public-bottom-navigation"', false)
             ->assertSee('id="public-toast"', false);
     }

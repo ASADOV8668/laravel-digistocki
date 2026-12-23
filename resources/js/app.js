@@ -16,21 +16,37 @@ import './profile-current-password';
 
 const publicDrawer = document.getElementById('public-sidebar');
 if (publicDrawer) {
-    const publicDrawerToggle = document.querySelector('[data-drawer-show="public-sidebar"]');
+    const publicDrawerToggle = document.querySelector('[data-public-drawer-toggle]');
+    let publicDrawerBackdrop = null;
+    let previousBodyOverflow = '';
     const closePublicDrawer = ({ restoreFocus = false } = {}) => {
         if (restoreFocus && publicDrawer.contains(document.activeElement)) {
             publicDrawerToggle?.focus({ preventScroll: true });
         }
-        publicDrawer.classList.add('transition-none', 'translate-x-full');
-        publicDrawer.classList.remove('translate-x-0');
+        publicDrawer.dataset.open = 'false';
         publicDrawer.setAttribute('aria-hidden', 'true');
         publicDrawer.removeAttribute('aria-modal');
-        document.querySelectorAll('[drawer-backdrop]').forEach((backdrop) => backdrop.remove());
-        document.body.classList.remove('overflow-hidden');
-        document.documentElement.classList.remove('overflow-hidden');
+        publicDrawerBackdrop?.remove();
+        publicDrawerBackdrop = null;
+        document.body.style.overflow = previousBodyOverflow;
         publicDrawer.style.visibility = '';
         publicDrawerToggle?.setAttribute('aria-expanded', 'false');
-        requestAnimationFrame(() => publicDrawer.classList.remove('transition-none'));
+    };
+    const openPublicDrawer = () => {
+        previousBodyOverflow = document.body.style.overflow;
+        publicDrawer.style.visibility = 'visible';
+        publicDrawer.dataset.open = 'true';
+        publicDrawer.setAttribute('aria-hidden', 'false');
+        publicDrawer.setAttribute('aria-modal', 'true');
+        publicDrawerToggle?.setAttribute('aria-expanded', 'true');
+        publicDrawerBackdrop = document.createElement('button');
+        publicDrawerBackdrop.type = 'button';
+        publicDrawerBackdrop.setAttribute('aria-label', 'بستن منو');
+        publicDrawerBackdrop.dataset.publicDrawerBackdrop = '';
+        publicDrawerBackdrop.className = 'fixed inset-0 z-40 cursor-default bg-slate-950/40';
+        document.body.append(publicDrawerBackdrop);
+        document.body.style.overflow = 'hidden';
+        publicDrawer.focus({ preventScroll: true });
     };
     const resetPublicDrawer = () => closePublicDrawer();
 
@@ -44,14 +60,14 @@ if (publicDrawer) {
         const target = event.target instanceof Element ? event.target : null;
         if (!target) return;
 
-        if (target.closest('[data-drawer-show="public-sidebar"]')) {
-            publicDrawer.style.visibility = 'visible';
-            publicDrawerToggle?.setAttribute('aria-expanded', 'true');
+        if (target.closest('[data-public-drawer-toggle]')) {
+            if (publicDrawer.dataset.open === 'true') closePublicDrawer();
+            else openPublicDrawer();
             return;
         }
 
-        const isDrawerClose = target.closest('[data-drawer-hide="public-sidebar"]');
-        const isDrawerBackdrop = target.closest('[drawer-backdrop]');
+        const isDrawerClose = target.closest('[data-public-drawer-close]');
+        const isDrawerBackdrop = target.closest('[data-public-drawer-backdrop]');
         if (isDrawerClose || isDrawerBackdrop) {
             closePublicDrawer({ restoreFocus: true });
             return;
@@ -66,13 +82,19 @@ if (publicDrawer) {
         closePublicDrawer({ restoreFocus: true });
     }, true);
 
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && publicDrawer.dataset.open === 'true') {
+            closePublicDrawer({ restoreFocus: true });
+        }
+    });
+
     const syncPublicDrawerToggle = () => {
-        publicDrawerToggle?.setAttribute('aria-expanded', String(!publicDrawer.classList.contains('translate-x-full')));
+        publicDrawerToggle?.setAttribute('aria-expanded', String(publicDrawer.dataset.open === 'true'));
     };
     syncPublicDrawerToggle();
     new MutationObserver(syncPublicDrawerToggle).observe(publicDrawer, {
         attributes: true,
-        attributeFilter: ['class'],
+        attributeFilter: ['data-open'],
     });
 }
 

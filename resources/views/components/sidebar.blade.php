@@ -1,13 +1,13 @@
 @props(['unreadNotifications' => 0, 'unreadChats' => 0])
 @php($siteTitle = app(\App\Services\SystemOptions::class)->get('site_title'))
 
-<aside id="public-sidebar" data-drawer-backdrop="true" data-drawer-placement="right" role="dialog" aria-modal="true"
-    class="public-sidebar fixed top-0 z-50 h-screen w-80 max-w-[85vw] translate-x-full overflow-y-auto bg-white p-5 shadow-2xl transition-transform focus:outline-none dark:bg-slate-900"
+<aside id="public-sidebar" data-public-drawer data-open="false" role="dialog" aria-hidden="true"
+    class="public-sidebar fixed top-0 z-50 h-screen w-80 max-w-[85vw] overflow-y-auto bg-white p-5 shadow-2xl focus:outline-none dark:bg-slate-900"
     tabindex="-1" aria-labelledby="public-sidebar-title" style="visibility: hidden">
     <div class="mb-7 flex items-center justify-between">
         <h2 id="public-sidebar-title" class="sr-only">منوی اصلی</h2>
         <x-logo />
-        <button type="button" data-drawer-hide="public-sidebar" data-tooltip-target="public-sidebar-close-tooltip"
+        <button type="button" data-public-drawer-close data-tooltip-target="public-sidebar-close-tooltip"
             aria-controls="public-sidebar" aria-label="بستن منو"
             class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-400 dark:hover:bg-slate-800"><x-heroicon-o-x-mark
                 class="h-6 w-6" /></button>

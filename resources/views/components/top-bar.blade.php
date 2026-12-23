@@ -3,8 +3,7 @@
 
 <header class="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
     <div class="flex h-16 items-center justify-between px-4">
-        <button type="button" data-drawer-target="public-sidebar" data-drawer-show="public-sidebar"
-            data-drawer-placement="right" aria-controls="public-sidebar" aria-label="باز کردن منو"
+        <button type="button" data-public-drawer-toggle aria-controls="public-sidebar" aria-label="باز کردن منو"
             aria-expanded="false" class="public-top-bar-button">
             <x-heroicon-o-bars-3 class="h-6 w-6" />
         </button>

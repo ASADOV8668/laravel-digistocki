@@ -231,8 +231,11 @@
     #public-sidebar {
         --public-sidebar-edge-offset: max(0px, calc(50vw - 14rem));
         right: var(--public-sidebar-edge-offset);
+        left: auto;
         height: 100dvh;
         max-height: 100dvh;
+        transform: translate3d(calc(100% + var(--public-sidebar-edge-offset)), 0, 0);
+        transition: transform 180ms ease-out;
         border: 1px solid rgb(255 255 255 / 0.62);
         background: rgb(255 255 255 / 0.12);
         -webkit-backdrop-filter: blur(24px) saturate(170%);
@@ -245,17 +248,15 @@
         touch-action: pan-y;
         padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
     }
-    #public-sidebar.translate-x-full {
-        transform: translateX(calc(100% + var(--public-sidebar-edge-offset)));
-    }
+    #public-sidebar[data-open='true'] { transform: translate3d(0, 0, 0); }
     @media (max-width: 448px) {
         #public-sidebar {
             right: 0;
             left: auto;
             width: min(20rem, 85vw);
+            transform: translate3d(100%, 0, 0);
         }
-        #public-sidebar.translate-x-full { transform: translate3d(100%, 0, 0); }
-        #public-sidebar.translate-x-0 { transform: translate3d(0, 0, 0); }
+        #public-sidebar[data-open='true'] { transform: translate3d(0, 0, 0); }
     }
     #public-sidebar nav > a,
     #public-sidebar nav > button,
