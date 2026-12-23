@@ -10,7 +10,7 @@
         </div>
     </x-slot>
 
-    <section x-data="dashboardBulkActions(@js($visibleListingIds), @js($matchingListingIds))" class="space-y-6 px-4 py-6">
+    <section x-data="dashboardBulkActions(@js($visibleListingIds), @js($matchingListingIds))" class="seller-dashboard space-y-6 px-4 py-6">
         @if (session('status'))
             <x-flowbite-alert type="success">{{ session('status') }}</x-flowbite-alert>
         @endif
@@ -36,7 +36,7 @@
         @endunless
         @if ($store)
             <div
-                class="rounded-lg {{ $store->is_enabled ? 'bg-neutral text-white' : 'bg-slate-100 text-neutral' }} p-5 shadow-sm">
+                class="seller-dashboard-glass rounded-lg p-5">
                 <div class="flex items-start justify-between gap-3">
                     <div class="flex items-center gap-3">
                         @if ($store->logo_path)
@@ -48,7 +48,7 @@
                                     class="h-6 w-6" /></span>
                         @endif
                         <div>
-                            <p class="text-xs {{ $store->is_enabled ? 'text-white/60' : 'text-slate-500' }}">فروشگاه شما
+                            <p class="text-xs text-slate-500 dark:text-slate-400">فروشگاه شما
                             </p>
                             <h2 class="mt-1 font-black">{{ $store->name }}</h2>
                         </div>
@@ -58,23 +58,23 @@
                 <div class="mt-4 flex flex-wrap gap-2">
                     @if ($store->isPubliclyEnabled())
                         <a href="{{ route('storefront.show', ['sellerStore' => $store->slug]) }}"
-                            class="rounded-lg bg-white px-4 py-2.5 text-xs font-black text-neutral">مشاهده فروشگاه</a>
+                            class="seller-dashboard-glass-action rounded-lg px-4 py-2.5 text-xs font-black">مشاهده فروشگاه</a>
                         <div x-data="shareLink(@js(route('storefront.show', ['sellerStore' => $store->slug])))">
                             <button type="button" @click="share()"
-                                class="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/20">
+                                class="seller-dashboard-glass-action inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition">
                                 <x-heroicon-o-share class="h-4 w-4" />
                                 <span x-text="copied ? 'لینک کپی شد' : 'اشتراک‌گذاری فروشگاه'">اشتراک‌گذاری فروشگاه</span>
                             </button>
                         </div>
                     @endif
                     <a href="{{ route('storefront.edit') }}"
-                        class="rounded-lg bg-white/10 px-4 py-2.5 text-xs font-bold text-white">
+                        class="seller-dashboard-glass-action rounded-lg px-4 py-2.5 text-xs font-bold">
                         ویرایش اطلاعات</a>
                 </div>
             </div>
         @else
             <a href="{{ route('storefront.edit') }}"
-                class="flex items-center justify-between rounded-lg border border-dashed border-primary/30 bg-primary-50 p-5 text-primary transition hover:border-primary"><span><strong
+                class="seller-dashboard-glass flex items-center justify-between rounded-lg border border-dashed border-primary/30 p-5 text-primary transition hover:border-primary"><span><strong
                         class="block font-black">فروشگاه خودت را ثبت کن</strong><small
                         class="mt-1 block text-xs text-primary/70">آگهی‌هایت را در یک صفحه اختصاصی به خریدارها نمایش
                         بده.</small></span><x-heroicon-o-building-storefront class="h-7 w-7" /></a>
@@ -82,7 +82,7 @@
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
             @foreach (['pending' => ['در انتظار', 'text-warning', 'bg-warning/10'], 'approved' => ['تأییدشده', 'text-success', 'bg-success/10'], 'rejected' => ['ردشده', 'text-error', 'bg-error/10'], 'sold' => ['فروخته‌شده', 'text-info', 'bg-info/10'], 'expired' => ['منقضی‌شده', 'text-slate-500', 'bg-slate-100']] as $key => [$label, $color, $background])
                 <a href="{{ route('dashboard', array_merge(request()->query(), ['status' => $key])) }}"
-                    class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5"><span
+                    class="seller-dashboard-glass rounded-lg p-4 transition hover:-translate-y-0.5"><span
                         class="flex h-9 w-9 items-center justify-center rounded-lg {{ $background }} {{ $color }}"><x-heroicon-o-chart-bar
                             class="h-5 w-5" /></span>
                     <p class="mt-3 text-xs font-bold text-slate-500">{{ $label }}</p>
@@ -98,7 +98,7 @@
             </div><a href="{{ route('listings.index') }}" class="text-xs font-bold text-primary">جستجوی عمومی</a>
         </div>
         <form method="GET" action="{{ route('dashboard') }}"
-            class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+            class="seller-dashboard-glass grid gap-3 rounded-lg p-4 sm:grid-cols-2 lg:grid-cols-4">
             <input name="q" value="{{ $filters['q'] }}" placeholder="عنوان، مدل یا ویژگی"
                 class="rounded-lg border-slate-200 text-sm focus:border-primary focus:ring-primary/30"><select
                 name="brand_id" class="rounded-lg border-slate-200 text-sm">
@@ -138,7 +138,7 @@
                 فیلتر</button>
         </form>
         <div role="tablist" aria-label="فیلتر وضعیت آگهی‌ها"
-            class="flex gap-2 overflow-x-auto rounded-lg border border-slate-200 bg-white p-2 text-xs font-bold whitespace-nowrap shadow-sm">
+            class="seller-dashboard-glass flex gap-2 overflow-x-auto rounded-lg p-2 text-xs font-bold whitespace-nowrap">
             <a role="tab" aria-selected="{{ !$status ? 'true' : 'false' }}"
                 href="{{ route('dashboard', request()->except('status')) }}"
                 class="rounded-lg px-3 py-2 focus:outline-none focus:ring-4 focus:ring-primary/20 {{ !$status ? 'bg-neutral text-white' : 'text-slate-500 hover:bg-slate-50' }}">همه</a>
@@ -150,7 +150,7 @@
         </div>
         <form id="bulk-listings-form" method="POST" action="{{ route('dashboard.listings.bulk') }}"
             @submit="if (!selectedIds.length) { $event.preventDefault(); } else if ($refs.bulkAction.value === 'delete' && !window.confirm('آگهی‌های انتخاب‌شده حذف شوند؟ این عملیات قابل بازگشت نیست.')) { $event.preventDefault(); }"
-            class="flex flex-wrap items-center gap-2 rounded-lg border border-primary/15 bg-primary-50 p-3">@csrf<span
+            class="seller-dashboard-glass seller-dashboard-glass--accent flex flex-wrap items-center gap-2 rounded-lg p-3">@csrf<span
                 class="text-xs font-bold text-primary">عملیات روی انتخاب‌ها:</span><select x-ref="bulkAction"
                 name="action" class="rounded-lg border-primary/20 bg-white py-2 text-xs">
                 <option value="disable">غیرفعال‌کردن</option>
@@ -181,7 +181,7 @@
         <div id="dashboard-listings" role="tabpanel" aria-label="فهرست آگهی‌های من" class="space-y-3">
             @forelse ($listings as $listing)
                 <article data-listing-card="{{ $listing->id }}"
-                    class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                    class="seller-dashboard-glass rounded-lg p-4">
                     <div class="flex gap-3"><label class="pt-1"><input type="checkbox" name="listing_ids[]"
                                 value="{{ $listing->id }}" form="bulk-listings-form" x-model="selectedIds"
                                 class="h-5 w-5 rounded border-slate-300 text-primary focus:ring-primary/30"><span

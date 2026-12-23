@@ -18,4 +18,17 @@ class PhaseTwoHundredTwentySixFlowbiteDashboardTabsTest extends TestCase
         $this->assertStringContainsString('role="tabpanel"', $dashboard);
         $this->assertStringContainsString('focus:ring-4 focus:ring-primary/20', $dashboard);
     }
+
+    public function test_seller_dashboard_uses_glass_surfaces_with_day_and_night_styles(): void
+    {
+        $dashboard = file_get_contents(resource_path('views/dashboard.blade.php'));
+        $stylesheet = file_get_contents(resource_path('css/app.css'));
+
+        $this->assertStringContainsString('class="seller-dashboard ', $dashboard);
+        $this->assertStringContainsString('seller-dashboard-glass', $dashboard);
+        $this->assertStringContainsString('seller-dashboard-glass-action', $dashboard);
+        $this->assertStringContainsString('.seller-dashboard .seller-dashboard-glass {', $stylesheet);
+        $this->assertStringContainsString('html.dark .seller-dashboard .seller-dashboard-glass {', $stylesheet);
+        $this->assertStringContainsString('html.dark .seller-dashboard .seller-dashboard-glass-action {', $stylesheet);
+    }
 }
