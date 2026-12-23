@@ -40,7 +40,11 @@ Select `bot.py` as Telerun's entry point. Start or stop the worker manually in
 Telerun. The default polling interval is five minutes.
 
 The queue has a unique `(channel_id, message_id)` key. Pending messages are
-retained on network/API errors and retried on later scheduled runs. Site
-delivery stays off unless both API variables are configured. The Laravel
-endpoint is not implemented yet, so leave those values empty. No listing is
-published by this receiver.
+retained on network/API errors and retried on later runs. Site delivery stays
+off unless both API variables are configured. After the matching Laravel
+endpoint is deployed, set `DIGISTOCKI_API_URL` to
+`https://<site-host>/integrations/telegram/price-messages` and set the bearer
+token as a Telerun secret. The receiver sends a one-message batch using the
+Laravel endpoint's expected field names. Accepted messages are removed from
+the local pending queue. This only puts source messages into the site's
+admin-review inbox. It never creates or publishes a listing by itself.

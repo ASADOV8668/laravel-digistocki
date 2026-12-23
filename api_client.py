@@ -14,7 +14,13 @@ def deliver_pending(store: MessageStore, url: str | None, token: str | None, att
         return 0
     delivered = 0
     for item in store.queued():
-        payload = {key: item[key] for key in ("channel_id", "channel_username", "message_id", "published_at", "text")}
+        payload = {"messages": [{
+            "channel_id": item["channel_id"],
+            "channel_username": item["channel_username"],
+            "message_id": item["message_id"],
+            "date_utc": item["published_at"],
+            "text": item["text"],
+        }]}
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         for attempt in range(attempts):
             request = Request(url, data=body, method="POST", headers={
