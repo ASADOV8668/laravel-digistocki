@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -8,12 +9,65 @@ from urllib.request import Request, urlopen
 from storage import MessageStore
 
 
-def deliver_pending(store: MessageStore, url: str | None, token: str | None, attempts: int = 3) -> int:
+def fetch_authorized_channels(url: str, token: str, timeout: int = 20) -> tuple[str, ...]:
+    request = Request(url, method="GET", headers={
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/json",
+    })
+    with urlopen(request, timeout=timeout) as response:
+        if not 200 <= response.status < 300:
+            raise RuntimeError(f"Channel registry API returned HTTP {response.status}")
+        payload = json.loads(response.read().decode("utf-8"))
+
+    if not isinstance(payload, dict) or not isinstance(payload.get("channels"), list):
+        raise RuntimeError("Channel registry API returned an invalid response")
+
+    channels = []
+    for item in payload["channels"]:
+        if not isinstance(item, dict) or not isinstance(item.get("channel_username"), str):
+            raise RuntimeError("Channel registry API returned an invalid channel")
+        channel = item["channel_username"].strip().lstrip("@").lower()
+        if not re.fullmatch(r"[a-z0-9_]{5,32}", channel):
+            raise RuntimeError("Channel registry API returned an invalid channel username")
+        channels.append(channel)
+    return tuple(dict.fromkeys(channels))
+
+
+def resolve_channels(
+    registry_url: str | None,
+    token: str | None,
+) -> tuple[str, ...]:
+    if not registry_url or not token:
+        print("DigiStocki channel registry API is not configured; no Telegram channels will be polled.")
+        return ()
+
+    try:
+        channels = fetch_authorized_channels(registry_url, token)
+    except Exception as exc:
+        print(f"Store channel sync failed ({type(exc).__name__}); no Telegram channels will be polled this run.")
+        return ()
+
+    print(f"Loaded {len(channels)} authorized store channel(s) from DigiStocki.")
+    return channels
+
+
+def deliver_pending(
+    store: MessageStore,
+    url: str | None,
+    token: str | None,
+    attempts: int = 3,
+    allowed_channels: tuple[str, ...] | None = None,
+) -> int:
     if not url or not token:
         print("Site API is not configured; messages remain in the durable local queue.")
         return 0
     delivered = 0
+    allowed = {channel.strip().lstrip("@").lower() for channel in allowed_channels} if allowed_channels is not None else None
+    skipped = 0
     for item in store.queued():
+        if allowed is not None and item["channel_username"].strip().lstrip("@").lower() not in allowed:
+            skipped += 1
+            continue
         payload = {"messages": [{
             "channel_id": item["channel_id"],
             "channel_username": item["channel_username"],
@@ -40,4 +94,6 @@ def deliver_pending(store: MessageStore, url: str | None, token: str | None, att
                     print(f"Delivery deferred for {item['channel_username']}:{item['message_id']}: {exc}")
                 else:
                     time.sleep(2 ** attempt)
+    if skipped:
+        print(f"Skipped {skipped} queued message(s) from channels not currently authorized by DigiStocki.")
     return delivered

@@ -6,7 +6,7 @@ import asyncio
 from telethon import TelegramClient
 from telethon.sessions import StringSession
 
-from api_client import deliver_pending
+from api_client import deliver_pending, resolve_channels
 from config import Config
 from storage import MessageStore
 from telegram_reader import authorize, poll_channels
@@ -22,19 +22,23 @@ async def run(authorize_only: bool = False) -> None:
         if authorize_only:
             print(f"Telegram session saved at configured persistent path: {config.session_path}")
             return
-        channels = config.channels
-        if config.backfill_channel and config.backfill_channel.lower() not in {
-            channel.lower() for channel in channels
-        }:
-            channels = (*channels, config.backfill_channel)
+        channels = resolve_channels(
+            config.channels_api_url,
+            config.api_token,
+        )
+        if not channels:
+            print("No authorized store channels are available; no Telegram channels will be polled.")
         count = await poll_channels(
             client,
             channels,
             store,
-            backfill_channel=config.backfill_channel,
-            backfill_limit=config.backfill_limit,
         )
-        sent = deliver_pending(store, config.api_url, config.api_token)
+        sent = deliver_pending(
+            store,
+            config.api_url,
+            config.api_token,
+            allowed_channels=channels,
+        )
         print(f"Run complete: {count} new message(s), {sent} delivered, {store.queued_count()} queued.")
     finally:
         if client.is_connected():

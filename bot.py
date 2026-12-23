@@ -1,4 +1,4 @@
-"""Telerun worker that polls configured Telegram channels periodically."""
+"""Telerun worker that polls admin-authorized DigiStocki store channels."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import asyncio
 import os
 from collections.abc import Awaitable, Callable
 
-BUILD_MARKER = "telerun-reader-session-config-v5-limited-backfill"
+BUILD_MARKER = "telerun-reader-managed-store-channels-v7"
 DEFAULT_INTERVAL_SECONDS = 5 * 60
 
 

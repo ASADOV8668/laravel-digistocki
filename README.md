@@ -1,18 +1,22 @@
 # DigiStocki Telegram price reader
 
-Python 3.11 + Telethon worker for Telerun. When started, it polls the configured
-public channels immediately and then every five minutes by default. It stays
+Python 3.11 + Telethon worker for Telerun. When started, it reads the current
+admin-authorized Telegram channel list from DigiStocki and polls only those
+channels immediately, then every five minutes by default. It stays
 alive until the user stops the Telerun process. The interval can be changed
 with `POLL_INTERVAL_SECONDS`. Messages are stored durably in SQLite with
 per-channel cursors. On first encounter with a channel it records the latest
-message ID and deliberately skips old posts.
+message ID and deliberately skips old posts. The one-message backfill test mode
+has been removed from the worker.
 
 ## Configure
 
-Copy `.env.example` to `.env` for local use, fill Telegram API ID/hash and the
-authorized account phone number, and set `TELEGRAM_CHANNELS` to a comma-
-separated list. Add secrets through the host's secret/environment settings in
-Telerun. Keep `TELEGRAM_SESSION_PATH` and `DATABASE_PATH` on persistent storage.
+Copy `.env.example` to `.env` for local use and fill Telegram API ID/hash and
+the authorized account phone number. Configure the DigiStocki API URL and
+token. The channel registry URL is derived automatically from the message
+ingest URL, or can be explicitly set with `DIGISTOCKI_CHANNELS_API_URL`. Add
+secrets through the host's secret/environment settings in Telerun. Keep
+`TELEGRAM_SESSION_PATH` and `DATABASE_PATH` on persistent storage.
 
 Install and run:
 
@@ -39,7 +43,10 @@ clear the clipboard. It will not request a new Telegram login code.
 Select `bot.py` as Telerun's entry point. Start or stop the worker manually in
 Telerun. The default polling interval is five minutes.
 
-The queue has a unique `(channel_id, message_id)` key. Pending messages are
+The queue has a unique `(channel_id, message_id)` key. The live channel registry
+is authoritative. Static test channels and old backfill settings are ignored.
+If the registry is unavailable, the worker polls no channels and sends no
+queued messages that run. Pending messages are
 retained on network/API errors and retried on later runs. Site delivery stays
 off unless both API variables are configured. After the matching Laravel
 endpoint is deployed, set `DIGISTOCKI_API_URL` to

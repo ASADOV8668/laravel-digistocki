@@ -6,18 +6,24 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from api_client import deliver_pending
+from api_client import deliver_pending, fetch_authorized_channels, resolve_channels
 from storage import MessageStore
 
 
 class FakeResponse:
     status = 200
 
+    def __init__(self, body=b""):
+        self.body = body
+
     def __enter__(self):
         return self
 
     def __exit__(self, *_args):
         return False
+
+    def read(self):
+        return self.body
 
 
 class ApiClientTests(unittest.TestCase):
@@ -51,6 +57,66 @@ class ApiClientTests(unittest.TestCase):
                 "text": "price list",
             }]})
             self.assertEqual(store.queued_count(), 0)
+
+    def test_fetches_authorized_channels_with_bearer_token(self):
+        captured = []
+
+        def fake_urlopen(request, timeout):
+            captured.append((request, timeout))
+            return FakeResponse(b'{"channels":[{"store_id":10,"channel_username":"@Bamatelll"},{"store_id":12,"channel_username":"moboday_ir"}]}')
+
+        with patch("api_client.urlopen", side_effect=fake_urlopen):
+            channels = fetch_authorized_channels("https://example.test/price-channels", "secret")
+
+        request, timeout = captured[0]
+        self.assertEqual(channels, ("bamatelll", "moboday_ir"))
+        self.assertEqual(request.method, "GET")
+        self.assertEqual(request.headers["Authorization"], "Bearer secret")
+        self.assertEqual(timeout, 20)
+
+    def test_invalid_registry_response_is_rejected(self):
+        with patch("api_client.urlopen", return_value=FakeResponse(b'{"channels":[{"channel_username":"bad"}]}')):
+            with self.assertRaises(RuntimeError):
+                fetch_authorized_channels("https://example.test/price-channels", "secret")
+
+    def test_dynamic_registry_returns_only_store_authorized_channels(self):
+        captured = []
+
+        def fake_urlopen(request, timeout):
+            captured.append(request.full_url)
+            return FakeResponse(b'{"channels":[{"store_id":10,"channel_username":"bamatelll"}]}')
+
+        with patch("api_client.urlopen", side_effect=fake_urlopen):
+            channels = resolve_channels("https://example.test/price-channels", "secret")
+
+        self.assertEqual(channels, ("bamatelll",))
+        self.assertEqual(captured, ["https://example.test/price-channels"])
+
+    def test_registry_failure_fails_closed_instead_of_polling_old_channels(self):
+        with patch("api_client.urlopen", side_effect=TimeoutError):
+            channels = resolve_channels("https://example.test/price-channels", "secret")
+
+        self.assertEqual(channels, ())
+
+    def test_missing_registry_does_not_fall_back_to_test_channels(self):
+        self.assertEqual(resolve_channels(None, None), ())
+
+    def test_delivery_skips_queued_messages_from_unlisted_channels_without_dropping_them(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            store.add({
+                "channel_id": 44,
+                "channel_username": "revokedchannel",
+                "message_id": 8,
+                "published_at": "2026-12-24T08:30:00+00:00",
+                "text": "price list",
+            })
+
+            with patch("api_client.urlopen") as urlopen:
+                self.assertEqual(deliver_pending(store, "https://example.test/inbox", "secret", allowed_channels=("otherchannel",)), 0)
+
+            urlopen.assert_not_called()
+            self.assertEqual(store.queued_count(), 1)
 
 
 if __name__ == "__main__":

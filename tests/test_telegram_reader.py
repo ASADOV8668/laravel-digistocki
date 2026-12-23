@@ -45,24 +45,6 @@ class TelegramReaderTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(store.cursor(9001), 77)
             self.assertEqual(client.iter_calls, [])
 
-    async def test_opt_in_backfill_reads_only_one_message_from_named_channel(self):
-        with tempfile.TemporaryDirectory() as folder:
-            store = MessageStore(Path(folder) / "messages.sqlite3")
-            client = FakeClient()
-
-            count = await poll_channels(
-                client,
-                ("digistocki",),
-                store,
-                backfill_channel="digistocki",
-                backfill_limit=1,
-            )
-
-            self.assertEqual(count, 1)
-            self.assertEqual(store.queued_count(), 1)
-            self.assertEqual(store.cursor(9001), 77)
-            self.assertEqual(client.iter_calls, [{"limit": 1, "reverse": True}])
-
     async def test_unavailable_channel_does_not_block_later_channels(self):
         class PartiallyUnavailableClient(FakeClient):
             async def get_entity(self, channel):

@@ -1,0 +1,45 @@
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config import Config
+
+
+class ConfigTests(unittest.TestCase):
+    def test_derives_channel_registry_endpoint_from_ingest_endpoint(self):
+        with tempfile.TemporaryDirectory() as folder:
+            environment = {
+                "TELEGRAM_API_ID": "12345",
+                "TELEGRAM_API_HASH": "test-hash",
+                "DATA_DIR": folder,
+                "DIGISTOCKI_API_URL": "https://example.test/integrations/telegram/price-messages",
+                "DIGISTOCKI_API_TOKEN": "test-token",
+            }
+            with patch.dict(os.environ, environment, clear=True):
+                config = Config.from_env()
+
+        self.assertEqual(config.channels_api_url, "https://example.test/integrations/telegram/price-channels")
+
+    def test_old_static_channel_environment_is_not_used(self):
+        with tempfile.TemporaryDirectory() as folder:
+            environment = {
+                "TELEGRAM_API_ID": "12345",
+                "TELEGRAM_API_HASH": "test-hash",
+                "DATA_DIR": folder,
+                "TELEGRAM_CHANNELS": "oldtestchannel",
+                "TELEGRAM_BACKFILL_CHANNEL": "oldtestchannel",
+                "TELEGRAM_BACKFILL_LIMIT": "5",
+            }
+            with patch.dict(os.environ, environment, clear=True):
+                config = Config.from_env()
+
+        self.assertIsNone(config.channels_api_url)
+        self.assertIsNone(config.api_url)
+
+
+if __name__ == "__main__":
+    unittest.main()
