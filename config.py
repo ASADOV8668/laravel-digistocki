@@ -28,7 +28,8 @@ def _required(name: str) -> str:
 class Config:
     api_id: int
     api_hash: str
-    phone: str
+    phone: str | None
+    session_string: str | None
     session_path: Path
     database_path: Path
     channels: tuple[str, ...]
@@ -60,7 +61,8 @@ class Config:
         return cls(
             api_id=api_id,
             api_hash=_required("TELEGRAM_API_HASH"),
-            phone=_required("TELEGRAM_PHONE"),
+            phone=os.getenv("TELEGRAM_PHONE", "").strip() or None,
+            session_string=os.getenv("TELEGRAM_SESSION_STRING", "").strip() or None,
             session_path=session_path,
             database_path=db_path,
             channels=channels,

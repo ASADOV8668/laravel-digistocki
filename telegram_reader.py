@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import getpass
+import sys
 from datetime import timezone
 
 from telethon import TelegramClient
@@ -9,10 +10,17 @@ from telethon.errors import SessionPasswordNeededError
 from storage import MessageStore
 
 
-async def authorize(client: TelegramClient, phone: str) -> None:
+async def authorize(client: TelegramClient, phone: str | None) -> None:
     await client.connect()
     if await client.is_user_authorized():
         return
+    if not sys.stdin.isatty():
+        raise RuntimeError(
+            "Telegram session is not authorized and this run has no interactive input. "
+            "Authorize locally and set TELEGRAM_SESSION_STRING as a Telerun secret."
+        )
+    if not phone:
+        raise RuntimeError("Set TELEGRAM_PHONE for the one-time interactive authorization step.")
     sent = await client.send_code_request(phone)
     code = getpass.getpass("Telegram login code (hidden): ").strip()
     try:

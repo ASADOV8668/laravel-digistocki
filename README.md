@@ -22,10 +22,20 @@ python main.py --authorize
 python bot.py
 ```
 
-`--authorize` is an interactive one-time step. A cron invocation must use an
-already-authorized session and a persistent session path. Verify Telerun's
-secure session provisioning and persistent-volume behavior before scheduling.
-Schedule `python main.py` every two hours only after that verification.
+`--authorize` is an interactive one-time step. Telerun's Run button does not
+provide interactive stdin, so an unauthenticated run cannot request a login
+code. Set `TELEGRAM_SESSION_STRING` as a Telerun secret using a session exported
+locally from an authorized Telethon session. The session string is equivalent
+to account credentials and must never be committed or pasted into chat. If
+using a session file instead, its path must be on persistent storage.
+
+On the Windows machine where the existing local session lives, run
+`python export_session_to_clipboard.py` from this folder. The helper verifies
+the existing session and copies the session string directly to the clipboard
+without printing it. Paste it only into Telerun's secret value field, then
+clear the clipboard. It will not request a new Telegram login code.
+Schedule `python main.py` every two hours only after session authentication and
+persistent SQLite behavior have been verified.
 On platforms that start a selected Python file from a Run button, select
 `bot.py` as the entry point.
 

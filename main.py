@@ -4,6 +4,7 @@ import argparse
 import asyncio
 
 from telethon import TelegramClient
+from telethon.sessions import StringSession
 
 from api_client import deliver_pending
 from config import Config
@@ -14,7 +15,8 @@ from telegram_reader import authorize, poll_channels
 async def run(authorize_only: bool = False) -> None:
     config = Config.from_env()
     store = MessageStore(config.database_path)
-    client = TelegramClient(str(config.session_path), config.api_id, config.api_hash)
+    session = StringSession(config.session_string) if config.session_string else str(config.session_path)
+    client = TelegramClient(session, config.api_id, config.api_hash)
     try:
         await authorize(client, config.phone)
         if authorize_only:
