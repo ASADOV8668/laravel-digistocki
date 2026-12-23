@@ -61,6 +61,13 @@ class PhaseTwoHundredFortyOneDashboardListingActionsTest extends TestCase
             ->assertSee('name="bulk_price_mode"', false)
             ->assertSee('data-listing-price', false)
             ->assertSee('data-listing-card="'.$listing->id.'"', false)
+            ->assertSee('data-listing-actions class="mt-3 flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto', false)
+            ->assertSee('تغییر قیمت')
+            ->assertSee('غیرفعال‌کردن')
+            ->assertSee('ویرایش کامل')
+            ->assertSee('کپی آگهی')
+            ->assertSee('فروخته شد')
+            ->assertSee('حذف')
             ->assertDontSee('listing-price-modal-', false)
             ->assertSee('type="hidden" name="bulk_price"', false);
     }

@@ -187,17 +187,17 @@
         <div id="dashboard-listings" role="tabpanel" aria-label="فهرست آگهی‌های من" class="space-y-3">
             @forelse ($listings as $listing)
                 <article data-listing-card="{{ $listing->id }}"
-                    class="seller-dashboard-glass rounded-lg p-4">
-                    <div class="flex gap-3"><label class="pt-1"><input type="checkbox" name="listing_ids[]"
+                    class="seller-dashboard-glass rounded-lg p-3">
+                    <div class="flex gap-2.5"><label class="pt-1"><input type="checkbox" name="listing_ids[]"
                                 value="{{ $listing->id }}" form="bulk-listings-form" x-model="selectedIds"
                                 class="h-5 w-5 rounded border-slate-300 text-primary focus:ring-primary/30"><span
                                 class="sr-only">انتخاب {{ $listing->title }}</span></label>
                         @if ($listing->primaryImage)
                             <img src="{{ $listing->primaryImage->displayUrl(true) }}"
-                                alt="{{ $listing->title }}" class="h-20 w-20 shrink-0 rounded-lg object-cover"
+                                alt="{{ $listing->title }}" class="h-16 w-16 shrink-0 rounded-lg object-cover"
                             loading="lazy" decoding="async">@else<img
                                 src="{{ asset('images/listing-placeholder.svg') }}" alt="تصویر پیش‌فرض آگهی"
-                                class="h-20 w-20 shrink-0 rounded-lg object-cover" loading="lazy" decoding="async">
+                                class="h-16 w-16 shrink-0 rounded-lg object-cover" loading="lazy" decoding="async">
                         @endif
                         <div class="min-w-0 flex-1">
                             <div class="flex items-start justify-between gap-2">
@@ -209,49 +209,45 @@
                             <p data-listing-price class="mt-2 text-xs font-black text-primary">
                                 {{ $listing->price_on_request ? 'تماس بگیرید' : \App\Support\PersianNumber::format($listing->price) . ' تومان' }}
                             </p>
-                            <div class="mt-3 flex flex-wrap gap-2"><button type="button"
-                                    @click="selectForPrice('{{ $listing->id }}')"
-                                    data-modal-target="bulk-price-modal" data-modal-toggle="bulk-price-modal"
-                                    class="rounded-lg bg-primary/10 px-3 py-2 text-xs font-bold text-primary">تغییر
-                                    قیمت</button>
-                                <form method="POST" action="{{ route('listings.toggle-disabled', $listing) }}">@csrf
-                                    @method('PATCH')<button
-                                        class="rounded-lg bg-warning/10 px-3 py-2 text-xs font-bold text-warning">{{ $listing->is_user_disabled ? 'فعال‌سازی' : 'غیرفعال‌کردن' }}</button>
-                                </form>
-                            </div>
                         </div>
                     </div>
                     @include('components.listing-rejection')
-                    <div class="mt-4 flex flex-wrap gap-2">
+                    <div data-listing-actions class="mt-3 flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1">
+                        <button type="button" @click="selectForPrice('{{ $listing->id }}')"
+                            data-modal-target="bulk-price-modal" data-modal-toggle="bulk-price-modal"
+                            class="shrink-0 whitespace-nowrap rounded-lg bg-primary/10 px-2.5 py-1.5 text-[11px] font-bold text-primary">تغییر قیمت</button>
+                        <form method="POST" action="{{ route('listings.toggle-disabled', $listing) }}">@csrf
+                            @method('PATCH')<button
+                                class="shrink-0 whitespace-nowrap rounded-lg bg-warning/10 px-2.5 py-1.5 text-[11px] font-bold text-warning">{{ $listing->is_user_disabled ? 'فعال‌سازی' : 'غیرفعال‌کردن' }}</button>
+                        </form>
                         @if (in_array($listing->status->value, ['pending', 'rejected', 'approved'], true))
                             <a href="{{ route('listings.edit', $listing) }}"
-                                class="rounded-lg bg-primary/10 px-3 py-2 text-xs font-bold text-primary">{{ $store?->allowsFreeListing() ? 'ویرایش آگهی' : 'ویرایش کامل' }}</a>
+                                class="shrink-0 whitespace-nowrap rounded-lg bg-primary/10 px-2.5 py-1.5 text-[11px] font-bold text-primary">{{ $store?->allowsFreeListing() ? 'ویرایش آگهی' : 'ویرایش کامل' }}</a>
                         @endif
                         <a href="{{ route('listings.create', ['clone' => $listing->id]) }}"
-                            class="rounded-lg bg-info/10 px-3 py-2 text-xs font-bold text-info">
-                            کپی آگهی</a>
+                            class="shrink-0 whitespace-nowrap rounded-lg bg-info/10 px-2.5 py-1.5 text-[11px] font-bold text-info">کپی آگهی</a>
                         @if ($listing->status->value === 'expired')
                             <form method="POST" action="{{ route('listings.renew', $listing) }}">@csrf
                                 @method('PATCH')<button
-                                    class="rounded-lg bg-primary/10 px-3 py-2 text-xs font-bold text-primary">ارسال
+                                    class="shrink-0 whitespace-nowrap rounded-lg bg-primary/10 px-2.5 py-1.5 text-[11px] font-bold text-primary">ارسال
                                     مجدد</button></form>
-                            @endif @if ($listing->status->value === 'approved')
+                        @endif
+                        @if ($listing->status->value === 'approved')
                                 <form method="POST" data-listing-status-form action="{{ route('listings.sold', $listing) }}"
                                     data-restore-action="{{ route('listings.restore-sold', $listing) }}">@csrf
                                     @method('PATCH')<button
-                                        class="rounded-lg bg-success/10 px-3 py-2 text-xs font-bold text-success">فروخته
-                                        شد</button></form>
+                                        class="shrink-0 whitespace-nowrap rounded-lg bg-success/10 px-2.5 py-1.5 text-[11px] font-bold text-success">فروخته شد</button></form>
                             @elseif ($listing->status->value === 'sold' && auth()->user()->can('restoreSold', $listing))
                                 <form method="POST" data-listing-status-form action="{{ route('listings.restore-sold', $listing) }}">@csrf
                                     @method('PATCH')<button
-                                        class="rounded-lg bg-success/10 px-3 py-2 text-xs font-bold text-success">بازگردانی به منتشرشده</button>
+                                        class="shrink-0 whitespace-nowrap rounded-lg bg-success/10 px-2.5 py-1.5 text-[11px] font-bold text-success">بازگردانی به منتشرشده</button>
                                 </form>
-                            @endif
-                            <form method="POST" action="{{ route('listings.destroy', $listing) }}"
-                                onsubmit="return confirm('آگهی حذف شود؟')">
-                                @csrf @method('DELETE')<button
-                                    class="rounded-lg bg-error/10 px-3 py-2 text-xs font-bold text-error">حذف</button>
-                            </form>
+                        @endif
+                        <form method="POST" action="{{ route('listings.destroy', $listing) }}"
+                            onsubmit="return confirm('آگهی حذف شود؟')">
+                            @csrf @method('DELETE')<button
+                                class="shrink-0 whitespace-nowrap rounded-lg bg-error/10 px-2.5 py-1.5 text-[11px] font-bold text-error">حذف</button>
+                        </form>
                     </div>
                 </article>
             @empty
