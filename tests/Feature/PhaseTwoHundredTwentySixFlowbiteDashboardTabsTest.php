@@ -49,4 +49,14 @@ class PhaseTwoHundredTwentySixFlowbiteDashboardTabsTest extends TestCase
         $this->assertStringContainsString('<x-heroicon-o-share class="h-5 w-5" />', $dashboard);
         $this->assertStringContainsString('<x-heroicon-o-pencil-square class="h-5 w-5" />', $dashboard);
     }
+
+    public function test_seller_listing_status_cards_are_a_compact_vertical_list(): void
+    {
+        $dashboard = file_get_contents(resource_path('views/dashboard.blade.php'));
+
+        $this->assertStringContainsString('class="seller-dashboard-status-list space-y-2"', $dashboard);
+        $this->assertStringContainsString('seller-dashboard-status-row flex items-center justify-between', $dashboard);
+        $this->assertStringContainsString('text-xl font-black leading-none {{ $color }}', $dashboard);
+        $this->assertStringNotContainsString('grid grid-cols-2 gap-3 sm:grid-cols-3', $dashboard);
+    }
 }
