@@ -29,6 +29,8 @@ class PhaseOneHundredNinetyTwoListingAccessibilityTest extends TestCase
     {
         $card = file_get_contents(resource_path('views/components/listing-card.blade.php'));
         $script = file_get_contents(resource_path('js/app.js'));
+        $manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true, flags: JSON_THROW_ON_ERROR);
+        $builtScript = file_get_contents(public_path('build/'.$manifest['resources/js/app.js']['file']));
 
         $this->assertStringContainsString('data-listing-card-gallery', $card);
         $this->assertStringContainsString('data-listing-gallery-prev', $card);
@@ -38,5 +40,6 @@ class PhaseOneHundredNinetyTwoListingAccessibilityTest extends TestCase
         $this->assertStringContainsString('images.length > 1', $card);
         $this->assertStringContainsString('window.listingCardGallery =', $script);
         $this->assertStringContainsString('this.index = (this.index + direction + this.images.length) % this.images.length;', $script);
+        $this->assertStringContainsString('listingCardGallery', $builtScript);
     }
 }
