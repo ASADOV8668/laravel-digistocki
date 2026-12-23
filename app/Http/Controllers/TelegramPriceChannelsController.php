@@ -20,6 +20,7 @@ class TelegramPriceChannelsController extends Controller
             ->where('approval_status', 'approved')
             ->where('is_enabled', true)
             ->where('is_admin_disabled', false)
+            ->where('telegram_bot_authorized', true)
             ->whereNotNull('telegram_channel')
             ->orderBy('id')
             ->get(['id', 'telegram_channel'])

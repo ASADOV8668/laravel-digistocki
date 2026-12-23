@@ -14,7 +14,18 @@ class TelegramPriceMessageIngestTest extends TestCase
 
     public function test_authenticated_ingestion_is_idempotent_by_channel_and_message(): void
     {
-        config(['services.telegram_price_reader.token' => 'test-only-token', 'services.telegram_price_reader.channels' => ['pricechannel']]);
+        config(['services.telegram_price_reader.token' => 'test-only-token', 'services.telegram_price_reader.channels' => ['legacychannel']]);
+        $owner = User::factory()->create();
+        SellerStore::create([
+            'user_id' => $owner->id,
+            'slug' => 'authorized-price-channel',
+            'name' => 'فروشگاه مجاز',
+            'approval_status' => 'approved',
+            'is_enabled' => true,
+            'is_admin_disabled' => false,
+            'telegram_channel' => 'pricechannel',
+            'telegram_bot_authorized' => true,
+        ]);
         $payload = ['messages' => [[
             'channel_id' => 123456,
             'channel_username' => 'PriceChannel',
@@ -52,11 +63,11 @@ class TelegramPriceMessageIngestTest extends TestCase
         $this->withToken('test-only-token')->postJson('/integrations/telegram/price-messages', ['messages' => []])->assertServiceUnavailable();
     }
 
-    public function test_approved_store_channel_is_listed_and_accepted_without_environment_allowlist_edit(): void
+    public function test_only_admin_authorized_approved_store_channels_are_listed_and_accepted(): void
     {
         config([
             'services.telegram_price_reader.token' => 'test-only-token',
-            'services.telegram_price_reader.channels' => [],
+            'services.telegram_price_reader.channels' => ['legacychannel'],
         ]);
         $owner = User::factory()->create();
         SellerStore::create([
@@ -67,6 +78,7 @@ class TelegramPriceMessageIngestTest extends TestCase
             'is_enabled' => true,
             'is_admin_disabled' => false,
             'telegram_channel' => 'shopchannel',
+            'telegram_bot_authorized' => true,
         ]);
 
         $this->withToken('test-only-token')->getJson('/integrations/telegram/price-channels')
@@ -85,6 +97,29 @@ class TelegramPriceMessageIngestTest extends TestCase
             'channel_username' => 'shopchannel',
             'message_id' => 5,
         ]);
+
+        $unauthorizedOwner = User::factory()->create();
+        SellerStore::create([
+            'user_id' => $unauthorizedOwner->id,
+            'slug' => 'telegram-channel-not-authorized',
+            'name' => 'فروشگاه بدون مجوز',
+            'approval_status' => 'approved',
+            'is_enabled' => true,
+            'is_admin_disabled' => false,
+            'telegram_channel' => 'legacychannel',
+            'telegram_bot_authorized' => false,
+        ]);
+
+        $this->withToken('test-only-token')->getJson('/integrations/telegram/price-channels')
+            ->assertOk()->assertJsonCount(1, 'channels');
+
+        $this->withToken('test-only-token')->postJson('/integrations/telegram/price-messages', ['messages' => [[
+            'channel_id' => 999124,
+            'channel_username' => 'legacychannel',
+            'message_id' => 6,
+            'date_utc' => '2026-12-24T08:30:00+00:00',
+            'text' => 'این کانال مجاز نیست',
+        ]]])->assertForbidden();
     }
 
     public function test_channel_registry_requires_the_reader_bearer_token(): void

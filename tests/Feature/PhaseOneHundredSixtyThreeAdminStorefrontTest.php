@@ -25,6 +25,7 @@ class PhaseOneHundredSixtyThreeAdminStorefrontTest extends TestCase
             'slug' => 'Apple',
             'contact_phone' => '09120003333',
             'telegram_channel' => 'https://t.me/AdminShopNews',
+            'telegram_bot_authorized' => 1,
             'logo' => UploadedFile::fake()->createWithContent('logo.png', file_get_contents(public_path('images/logo-192.png'))),
             'business_license' => UploadedFile::fake()->createWithContent('license.png', file_get_contents(public_path('images/brand-default.png'))),
         ])->assertSessionHasNoErrors()->assertRedirect(route('admin.storefronts.index'));
@@ -32,6 +33,9 @@ class PhaseOneHundredSixtyThreeAdminStorefrontTest extends TestCase
         $store = SellerStore::where('user_id', $user->id)->firstOrFail();
         $this->assertSame('apple', $store->slug);
         $this->assertSame('adminshopnews', $store->telegram_channel);
+        $this->assertTrue($store->telegram_bot_authorized);
+        $this->actingAs($admin)->get(route('admin.storefronts.edit', $user))
+            ->assertOk()->assertSee('مجاز برای ربات آگهی خودکار');
 
         $this->actingAs($admin)->put(route('admin.storefronts.update', $user), [
             'store_enabled' => 1,
@@ -41,6 +45,7 @@ class PhaseOneHundredSixtyThreeAdminStorefrontTest extends TestCase
 
         $this->assertSame('renamed_shop', $store->refresh()->slug);
         $this->assertSame('adminshopnews', $store->telegram_channel);
+        $this->assertTrue($store->telegram_bot_authorized, 'Omitted checkbox data in legacy submissions should preserve the current setting.');
     }
 
     public function test_regular_user_cannot_manage_storefronts(): void

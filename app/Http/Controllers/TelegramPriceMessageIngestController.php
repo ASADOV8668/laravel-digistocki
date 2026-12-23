@@ -30,13 +30,11 @@ class TelegramPriceMessageIngestController extends Controller
             ->where('approval_status', 'approved')
             ->where('is_enabled', true)
             ->where('is_admin_disabled', false)
+            ->where('telegram_bot_authorized', true)
             ->whereNotNull('telegram_channel')
             ->pluck('telegram_channel')
             ->all();
-        $allowedChannels = array_map('strtolower', array_unique(array_merge(
-            (array) config('services.telegram_price_reader.channels', []),
-            $registeredChannels,
-        )));
+        $allowedChannels = array_map('strtolower', array_unique($registeredChannels));
         foreach ($validated['messages'] as $message) {
             abort_unless(in_array(strtolower(ltrim($message['channel_username'], '@')), $allowedChannels, true), 403, 'Telegram channel is not allowed.');
         }

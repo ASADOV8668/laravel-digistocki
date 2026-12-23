@@ -65,6 +65,7 @@ class UpdateStorefrontRequest extends FormRequest
         return [
             'store_enabled' => ['boolean'],
             'admin_disabled' => ['boolean'],
+            'telegram_bot_authorized' => ['sometimes', 'boolean'],
             'approval_status' => ['required', 'in:pending,approved,rejected'],
             'listing_approval_mode' => ['required', 'in:manual,free'],
             'can_post_listings' => ['sometimes', 'boolean'],

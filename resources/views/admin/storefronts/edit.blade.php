@@ -303,7 +303,16 @@
                             تلگرام</label><input id="admin-telegram" name="telegram_url"
                             value="{{ old('telegram_url', $store?->telegram_url) }}" dir="ltr"
                             placeholder="مثلاً digistocki" class="w-full rounded-xl border-slate-200 text-sm"></div>
-                    <div><label for="admin-telegram-channel" class="mb-2 block text-xs font-bold text-slate-600">کانال تلگرام</label><div class="flex overflow-hidden rounded-xl border border-slate-200" dir="ltr"><span class="inline-flex shrink-0 items-center border-r border-slate-200 bg-slate-50 px-3 text-xs text-slate-500">https://t.me/</span><input id="admin-telegram-channel" name="telegram_channel" value="{{ old('telegram_channel', $store?->telegram_channel) }}" dir="ltr" maxlength="32" placeholder="مثلاً digistocki" class="min-w-0 flex-1 border-0 text-sm focus:ring-primary"></div></div>
+                    <div>
+                        <label for="admin-telegram-channel" class="mb-2 block text-xs font-bold text-slate-600">کانال تلگرام</label>
+                        <div class="flex overflow-hidden rounded-xl border border-slate-200" dir="ltr"><span class="inline-flex shrink-0 items-center border-r border-slate-200 bg-slate-50 px-3 text-xs text-slate-500">https://t.me/</span><input id="admin-telegram-channel" name="telegram_channel" value="{{ old('telegram_channel', $store?->telegram_channel) }}" dir="ltr" maxlength="32" placeholder="مثلاً digistocki" class="min-w-0 flex-1 border-0 text-sm focus:ring-primary"></div>
+                        <input type="hidden" name="telegram_bot_authorized" value="0">
+                        <label for="admin-telegram-bot-authorized" class="mt-3 inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
+                            <input id="admin-telegram-bot-authorized" type="checkbox" name="telegram_bot_authorized" value="1" @checked((bool) old('telegram_bot_authorized', $store?->telegram_bot_authorized ?? false)) class="rounded border-slate-300 text-primary focus:ring-primary">
+                            مجاز برای ربات آگهی خودکار
+                        </label>
+                        <p class="mt-1 text-[11px] text-slate-400">فقط با فعال‌کردن این گزینه، کانال در فهرست دریافت تله‌ران قرار می‌گیرد.</p>
+                    </div>
                     <div><label for="admin-whatsapp" class="mb-2 block text-xs font-bold text-slate-600">نام کاربری
                             واتساپ</label><input id="admin-whatsapp" name="whatsapp_url"
                             value="{{ old('whatsapp_url', $defaultWhatsapp) }}" dir="ltr"

@@ -309,6 +309,7 @@ class StorefrontController extends Controller
             'instagram_url' => $validated['instagram_url'] ?? null,
             'telegram_url' => $validated['telegram_url'] ?? null,
             'telegram_channel' => $request->exists('telegram_channel') ? ($validated['telegram_channel'] ?? null) : $store?->telegram_channel,
+            'telegram_bot_authorized' => $request->exists('telegram_bot_authorized') ? $request->boolean('telegram_bot_authorized') : (bool) ($store?->telegram_bot_authorized ?? false),
             'whatsapp_url' => $validated['whatsapp_url'] ?? null,
             'bale_url' => $validated['bale_url'] ?? null,
             'rubika_url' => $validated['rubika_url'] ?? null,
