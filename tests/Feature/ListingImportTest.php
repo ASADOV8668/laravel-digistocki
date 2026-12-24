@@ -24,6 +24,35 @@ class ListingImportTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_admin_can_skip_a_row_and_save_a_manually_colored_row_without_a_catalog_image(): void
+    {
+        Storage::fake('public');
+        $this->seed(CatalogSeeder::class);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seller = User::factory()->create();
+        $parser = ListingImportParser::where('key', 'unified_price_list')->firstOrFail();
+        SellerStore::create([
+            'user_id' => $seller->id, 'slug' => 'manual-color-'.$seller->id,
+            'name' => 'فروشگاه آزمایشی', 'is_active' => true, 'approval_status' => 'approved',
+            'listing_import_parser_id' => $parser->id,
+        ]);
+        $preview = $this->actingAs($admin)->post(route('admin.listing-imports.test.preview', ['seller' => $seller->id]), [
+            'text' => "💙13Pro 256g CH 92Bt\n💰165/000m\n💙13Pro 128g CH 92Bt\n💰160/000m",
+        ])->assertOk();
+        $colorId = Attribute::where('slug', 'color')->value('id');
+        $this->post(route('admin.listing-imports.test.store', ['seller' => $seller->id]), [
+            'token' => $preview->viewData('token'),
+            'listing_date' => $preview->viewData('listingDate'),
+            'rows' => [
+                ['action' => 'skip'],
+                ['action' => 'new', 'attributes' => [$colorId => 'آبی']],
+            ],
+        ])->assertRedirect(route('admin.listings.index'))->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('listings', 1);
+        $this->assertDatabaseHas('listing_attribute_values', ['attribute_id' => $colorId, 'value_string' => 'آبی']);
+        $this->assertDatabaseCount('listing_images', 0);
+    }
+
     public function test_unpriced_rows_can_be_skipped_or_created_as_contact_price(): void
     {
         Storage::fake('public');

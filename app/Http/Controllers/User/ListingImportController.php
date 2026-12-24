@@ -44,6 +44,7 @@ class ListingImportController extends Controller
                 if (! is_array($submitted)) {
                     continue;
                 }
+                $row['action'] = $submitted['action'] ?? ($row['supported'] ? 'new' : 'skip');
                 $row['price'] = is_scalar($submitted['price'] ?? null) ? $submitted['price'] : $row['price'];
                 if (array_key_exists('price_on_request', $submitted)) {
                     $row['price_on_request'] = filter_var($submitted['price_on_request'], FILTER_VALIDATE_BOOLEAN);
@@ -219,7 +220,12 @@ class ListingImportController extends Controller
                     $modelSlug = PhoneModel::query()->whereKey($modelId)->value('slug');
                     $defaultImageSource = app(DefaultListingImage::class)->sourcePath($modelId, $row['attributes'][$colorAttribute['id']], $modelSlug);
                 }
-                if (! $upload && ! $mediaId && ! $defaultImageSource) {
+                // Admin imports may be saved for review without a catalog image.
+                // A manually selected color does not guarantee a matching image exists.
+                $manualColor = $colorAttribute && isset($submittedAttributes[$colorAttribute['id']])
+                    && is_string($submittedAttributes[$colorAttribute['id']])
+                    && trim($submittedAttributes[$colorAttribute['id']]) !== '';
+                if (! $upload && ! $mediaId && ! $defaultImageSource && ! ($adminImport && $manualColor)) {
                     throw ValidationException::withMessages(['uploads.'.$index => 'برای این ردیف یک تصویر از رسانه‌ها انتخاب یا تصویر جدیدی آپلود کنید.']);
                 }
                 if (! $adminImport && ! $rules->canCreate($seller)) {

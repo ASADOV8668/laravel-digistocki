@@ -82,27 +82,14 @@
                         @php
                             $rowErrors = collect($errors->get("rows.$index.*"))->flatten()->merge($errors->get("uploads.$index"))->unique();
                             $detectedIssues = collect($row['issues'] ?? [])->filter()->values();
-                            $issueFields = $detectedIssues->map(function (string $issue): string {
-                                return match (true) {
-                                    str_contains($issue, 'مدل') => 'مدل',
-                                    str_contains($issue, 'رنگ') || str_contains($issue, 'ایموجی') => 'رنگ',
-                                    str_contains($issue, 'قیمت') => 'قیمت',
-                                    str_contains($issue, 'حافظه') => 'حافظه',
-                                    str_contains($issue, 'تصویر') => 'تصویر',
-                                    str_contains($issue, 'رجیستر') => 'وضعیت رجیستری',
-                                    default => 'اطلاعات محصول',
-                                };
-                            })->unique()->values();
                         @endphp
                         @if ($detectedIssues->isNotEmpty() || $rowErrors->isNotEmpty())
-                            <div role="alert" class="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                            <div role="alert" x-show="rows[{{ $index }}].action !== 'skip' && (visibleIssues(rows[{{ $index }}]).length || {{ $rowErrors->isNotEmpty() ? 'true' : 'false' }})" class="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                                 <p class="font-bold">ردیف {{ \App\Support\PersianNumber::digits($index + 1) }} · {{ $row['model_name'] }}</p>
-                                @if ($issueFields->isNotEmpty())
-                                    <p class="mt-1 font-bold">فیلدهای نیازمند اصلاح: {{ $issueFields->implode('، ') }}</p>
-                                @endif
-                                @foreach ($detectedIssues as $detectedIssue)
-                                    <p class="mt-1">{{ $detectedIssue }}</p>
-                                @endforeach
+                                <p x-show="issueFields(rows[{{ $index }}]).length" class="mt-1 font-bold">فیلدهای نیازمند اصلاح: <span x-text="issueFields(rows[{{ $index }}]).join('، ')"></span></p>
+                                <template x-for="issue in visibleIssues(rows[{{ $index }}])" :key="issue">
+                                    <p class="mt-1" x-text="issue"></p>
+                                </template>
                                 @foreach ($rowErrors as $rowError)
                                     <p class="mt-1">{{ $rowError }}</p>
                                 @endforeach
@@ -122,9 +109,6 @@
                                         <span class="mb-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-black {{ $state === 'new' ? 'bg-success/10 text-success' : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-200' }}">{{ $states[$state] }}</span>
                                             <h2 class="truncate text-left text-base font-black text-neutral dark:text-slate-100" dir="auto" x-text="previewTitle(rows[{{ $index }}])">{{ $row['brand_name'] }} {{ $row['model_name'] }}</h2>
                                         </div>
-                                    @if (!empty($row['issues']))
-                                            <div class="max-w-md text-[11px] leading-5 text-warning">{{ implode(' ', $row['issues']) }}</div>
-                                    @endif
                                     </div>
                                 </div>
                             </div>
@@ -139,7 +123,7 @@
                                     <legend class="mb-1 text-xs font-bold text-slate-500">عملیات این ردیف</legend>
                                     @foreach ($actions as $action => $label)
                                         <label class="inline-flex items-center gap-1.5">
-                                            <input type="radio" name="rows[{{ $index }}][action]" value="{{ $action }}" @checked($selectedAction === $action) @disabled(! $row['supported'] && $action !== 'skip') class="border-slate-300 text-primary focus:ring-primary">
+                                            <input type="radio" name="rows[{{ $index }}][action]" value="{{ $action }}" @checked($selectedAction === $action) x-model="rows[{{ $index }}].action" @disabled(! $row['supported'] && $action !== 'skip') class="border-slate-300 text-primary focus:ring-primary">
                                             {{ $label }}
                                         </label>
                                     @endforeach
@@ -242,8 +226,19 @@
         <script>
             function listingImportPreview(initialRows, colorOptions, mediaEndpoint) {
                 return {
-                    rows: initialRows.map(row => ({...row, attributes: row.attributes || {}, attribute_definitions: row.attribute_definitions || [], media_id: row.media_id || null, media_url: row.media_url || '', upload_name: ''})),
+                    rows: initialRows.map(row => ({...row, action: row.action || (row.supported ? 'new' : 'skip'), attributes: row.attributes || {}, attribute_definitions: row.attribute_definitions || [], media_id: row.media_id || null, media_url: row.media_url || '', upload_name: ''})),
                     colorOptions, mediaEndpoint, mediaItems: [], mediaOpen: false, activeRow: null,
+                    visibleIssues(row) {
+                        const color = row.attribute_definitions.find(attribute => attribute.slug === 'color');
+                        return (row.issues || []).filter(issue => !(color && issue.includes('رنگ') && this.attributeValue(row, color)));
+                    },
+                    issueFields(row) {
+                        return [...new Set(this.visibleIssues(row).map(issue =>
+                            issue.includes('مدل') ? 'مدل' : issue.includes('رنگ') || issue.includes('ایموجی') ? 'رنگ' :
+                            issue.includes('قیمت') ? 'قیمت' : issue.includes('حافظه') ? 'حافظه' :
+                            issue.includes('تصویر') ? 'تصویر' : issue.includes('رجیستر') ? 'وضعیت رجیستری' : 'اطلاعات محصول'
+                        ))];
+                    },
                     previewTitle(row) {
                         const storage = row.attribute_definitions.find(attribute => attribute.slug === 'storage');
                         const values = {...row.attributes};
