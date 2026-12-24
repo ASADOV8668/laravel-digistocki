@@ -590,6 +590,8 @@ TEXT
             'slug' => 'telegram-import-'.$seller->id,
             'name' => 'فروشگاه تلگرام',
             'approval_status' => 'approved',
+            'telegram_channel' => 'pricechannel',
+            'telegram_bot_authorized' => true,
             'listing_import_parser_id' => $parser->id,
             'listing_approval_mode' => SellerStore::LISTING_APPROVAL_FREE,
         ]);
@@ -602,7 +604,24 @@ TEXT
         ]);
 
         $this->actingAs($admin)->get(route('admin.listing-imports.automatic.index'))
-            ->assertOk()->assertSee('@pricechannel')->assertSee('باز کردن پیش‌نمایش');
+            ->assertOk()
+            ->assertSee('@pricechannel')
+            ->assertSee('value="'.$seller->id.'" selected', false)
+            ->assertSee('باز کردن پیش‌نمایش');
+
+        $duplicateChannelSeller = User::factory()->create();
+        SellerStore::create([
+            'user_id' => $duplicateChannelSeller->id,
+            'slug' => 'telegram-import-duplicate-'.$duplicateChannelSeller->id,
+            'name' => 'فروشگاه تکراری',
+            'approval_status' => 'approved',
+            'telegram_channel' => '@PRICECHANNEL',
+        ]);
+        $ambiguousInbox = $this->get(route('admin.listing-imports.automatic.index'));
+        $ambiguousInbox->assertOk()
+            ->assertDontSee('value="'.$seller->id.'" selected', false)
+            ->assertDontSee('value="'.$duplicateChannelSeller->id.'" selected', false);
+
         $this->post(route('admin.listing-imports.automatic.preview', $message), ['seller' => $seller->id])
             ->assertRedirect(route('admin.listing-imports.test.create', ['seller' => $seller->id, 'telegram_message' => $message->id]));
         $this->get(route('admin.listing-imports.test.create', ['seller' => $seller->id, 'telegram_message' => $message->id]))

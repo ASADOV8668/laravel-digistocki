@@ -60,7 +60,7 @@
                                     <select name="seller" required class="mt-2 block w-full min-w-0 rounded-lg border-slate-200 text-sm">
                                         <option value="">انتخاب فروشگاه</option>
                                         @foreach ($sellers as $seller)
-                                            <option value="{{ $seller->id }}">{{ $seller->storefront->name }} · {{ $seller->name }}</option>
+                                            <option value="{{ $seller->id }}" @selected((int) $seller->id === (int) ($defaultSellerByChannel[strtolower(ltrim(trim($message->channel_username), '@'))] ?? 0))>{{ $seller->storefront->name }} · {{ $seller->name }}</option>
                                         @endforeach
                                     </select>
                                 </label>

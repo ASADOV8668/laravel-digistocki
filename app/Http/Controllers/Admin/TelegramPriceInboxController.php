@@ -22,8 +22,13 @@ class TelegramPriceInboxController extends Controller
         $sellers = User::query()->with('storefront')->where('role', 'user')
             ->whereHas('storefront', fn ($query) => $query->where('approval_status', 'approved'))
             ->orderBy('name')->get();
+        $defaultSellerByChannel = $sellers
+            ->filter(fn (User $seller) => filled($seller->storefront?->telegram_channel))
+            ->groupBy(fn (User $seller) => $this->normalizeChannel($seller->storefront->telegram_channel))
+            ->filter(fn ($matches) => $matches->count() === 1)
+            ->map(fn ($matches) => $matches->first()->id);
 
-        return view('admin.telegram-price-inbox.index', compact('messages', 'channels', 'sellers'));
+        return view('admin.telegram-price-inbox.index', compact('messages', 'channels', 'sellers', 'defaultSellerByChannel'));
     }
 
     public function preview(Request $request, TelegramPriceMessage $telegramPriceMessage): RedirectResponse
@@ -49,5 +54,10 @@ class TelegramPriceInboxController extends Controller
         $telegramPriceMessage->update(['status' => 'dismissed', 'reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
 
         return back()->with('status', 'پیام از صف بررسی کنار گذاشته شد.');
+    }
+
+    private function normalizeChannel(string $channel): string
+    {
+        return strtolower(ltrim(trim($channel), '@'));
     }
 }
