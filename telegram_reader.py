@@ -16,7 +16,7 @@ async def authorize(client: TelegramClient, phone: str | None) -> None:
     if not sys.stdin.isatty():
         raise RuntimeError(
             "Telegram session is not authorized and this run has no interactive input. "
-            "Authorize locally and set TELEGRAM_SESSION_STRING as a Telerun secret."
+            "Authorize locally and set TELEGRAM_STRING_SESSION as a Telerun secret."
         )
     if not phone:
         raise RuntimeError("Set TELEGRAM_PHONE for the one-time interactive authorization step.")

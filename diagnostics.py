@@ -16,7 +16,7 @@ _KNOWN_FAILURES = {
     (
         "telegram_authorization",
         "Telegram session is not authorized and this run has no interactive input. "
-        "Authorize locally and set TELEGRAM_SESSION_STRING as a Telerun secret.",
+        "Authorize locally and set TELEGRAM_STRING_SESSION as a Telerun secret.",
     ): "session_unauthorized_noninteractive",
     (
         "telegram_authorization",

@@ -30,7 +30,7 @@ python bot.py
 
 `--authorize` is an interactive one-time step. Telerun's Run button does not
 provide interactive stdin, so an unauthenticated run cannot request a login
-code. Set `TELEGRAM_SESSION_STRING` as a Telerun secret using a session exported
+code. Set `TELEGRAM_STRING_SESSION` as a Telerun secret using a session exported
 locally from an authorized Telethon session. The session string is equivalent
 to account credentials and must never be committed or pasted into chat. If
 using a session file instead, its path must be on persistent storage.

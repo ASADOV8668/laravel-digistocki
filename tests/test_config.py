@@ -10,6 +10,19 @@ from config import Config
 
 
 class ConfigTests(unittest.TestCase):
+    def test_reads_renamed_telegram_string_session_variable(self):
+        with tempfile.TemporaryDirectory() as folder:
+            environment = {
+                "TELEGRAM_API_ID": "12345",
+                "TELEGRAM_API_HASH": "test-hash",
+                "TELEGRAM_STRING_SESSION": "test-session-string",
+                "DATA_DIR": folder,
+            }
+            with patch.dict(os.environ, environment, clear=True):
+                config = Config.from_env()
+
+        self.assertEqual(config.session_string, "test-session-string")
+
     def test_derives_channel_registry_endpoint_from_ingest_endpoint(self):
         with tempfile.TemporaryDirectory() as folder:
             environment = {
