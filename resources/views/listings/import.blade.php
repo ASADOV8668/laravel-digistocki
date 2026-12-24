@@ -53,7 +53,7 @@
                 @csrf
                 @if ($adminImport && isset($telegramMessage) && $telegramMessage)
                     <input type="hidden" name="telegram_message_id" value="{{ $telegramMessage->id }}">
-                    <div class="rounded-lg border border-info/20 bg-info/5 p-3 text-sm font-bold text-info">پیام از کانال {{ '@'.$telegramMessage->channel_username }} · شناسه {{ $telegramMessage->message_id }}. متن اصلی پیام از صف دریافت می‌شود.</div>
+                    <div class="rounded-lg border border-info/20 bg-info/5 p-3 text-sm font-bold text-info">پیام از کانال {{ '@'.$telegramMessage->channel_username }} · شناسه {{ $telegramMessage->message_id }}. متن قابل ویرایش است و پیش‌نمایش بر اساس همین متن ساخته می‌شود.</div>
                 @endif
                 <div>
                     <label for="import-text" class="mb-2 block text-sm font-bold text-neutral dark:text-slate-100">متن موجودی</label>

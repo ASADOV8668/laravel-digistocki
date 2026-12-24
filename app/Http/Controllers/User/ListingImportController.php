@@ -90,7 +90,6 @@ class ListingImportController extends Controller
         if ($request->routeIs('admin.listing-imports.test.*') && filled($validated['telegram_message_id'] ?? null)) {
             $telegramMessage = TelegramPriceMessage::query()->findOrFail((int) $validated['telegram_message_id']);
             abort_unless(in_array($telegramMessage->status, ['new', 'previewing'], true), 409);
-            $validated['text'] = $telegramMessage->text;
             $telegramMessage->update(['status' => 'previewing']);
         }
         $inputDate = $validated['listing_date'] ?? null;

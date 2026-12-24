@@ -600,7 +600,7 @@ TEXT
             'channel_username' => 'pricechannel',
             'message_id' => 321,
             'message_date' => now(),
-            'text' => "💙13Pro 256g CH 92Bt\n💰165/000m",
+            'text' => "متن اضافه‌ای که مدیر حذف می‌کند\n💙13Pro 256g CH 92Bt\n💰165/000m",
         ]);
 
         $this->actingAs($admin)->get(route('admin.listing-imports.automatic.index'))
@@ -625,12 +625,14 @@ TEXT
         $this->post(route('admin.listing-imports.automatic.preview', $message), ['seller' => $seller->id])
             ->assertRedirect(route('admin.listing-imports.test.create', ['seller' => $seller->id, 'telegram_message' => $message->id]));
         $this->get(route('admin.listing-imports.test.create', ['seller' => $seller->id, 'telegram_message' => $message->id]))
-            ->assertOk()->assertSee('telegram_message_id')->assertSee('متن اصلی پیام');
+            ->assertOk()->assertSee('telegram_message_id')->assertSee('قابل ویرایش است');
 
         $preview = $this->post(route('admin.listing-imports.test.preview', ['seller' => $seller->id]), [
-            'text' => 'متن دستکاری‌شده و نادیده گرفته می‌شود',
+            'text' => "💙13Pro 256g CH 92Bt\n💰165/000m",
             'telegram_message_id' => $message->id,
         ])->assertOk()->assertSee('function listingImportPreview', false);
+        $this->assertCount(1, $preview->viewData('rows'));
+        $this->assertSame("💙13Pro 256g CH 92Bt\n💰165/000m", $preview->viewData('rows')[0]['raw']);
         $media = $seller->addMedia(UploadedFile::fake()->create('telegram-phone.jpg', 100, 'image/jpeg'))
             ->toMediaCollection('listing-images', 'public');
         $this->post(route('admin.listing-imports.test.store', ['seller' => $seller->id]), [
