@@ -185,7 +185,13 @@ class UserController extends Controller
         abort_if($request->user()->is($user), 422, 'نقش حساب خودتان را نمی‌توانید تغییر دهید.');
         $data = $request->validate(['role' => ['sometimes', 'required', \Illuminate\Validation\Rule::in(array_keys(User::ADMINISTRABLE_ROLES))]]);
         $role = $data['role'] ?? ($user->isAdmin() ? 'user' : 'admin');
-        abort_if($role !== 'admin' && $user->isAdmin() && User::query()->where('role', 'admin')->count() <= 1, 422, 'حداقل یک مدیر باید در سیستم باقی بماند.');
+        abort_if(
+            $role !== 'admin'
+            && $user->isAdmin()
+            && User::query()->whereIn('role', ['admin', 'super_admin'])->count() <= 1,
+            422,
+            'حداقل یک مدیر باید در سیستم باقی بماند.'
+        );
 
         $user->forceFill(User::attributesForAdministrationRole($role))->save();
         $message = 'نقش کاربر به «'.User::ADMINISTRABLE_ROLES[$role].'» تغییر کرد.';

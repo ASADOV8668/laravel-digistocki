@@ -48,6 +48,19 @@ class AdminUserRoleTest extends TestCase
         $this->assertFalse($user->fresh()->isSeniorAdmin());
     }
 
+    public function test_super_admin_counts_as_remaining_admin_when_demoting_last_regular_admin(): void
+    {
+        $senior = User::factory()->create(['role' => 'super_admin', 'is_senior_admin' => true]);
+        $lastRegularAdmin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($senior)
+            ->patch(route('admin.users.role.update', $lastRegularAdmin), ['role' => 'technical'])
+            ->assertRedirect();
+
+        $this->assertSame('technical', $lastRegularAdmin->fresh()->administrationRole());
+        $this->assertTrue($senior->fresh()->isSeniorAdmin());
+    }
+
     public function test_summary_cards_link_to_filtered_user_lists(): void
     {
         $senior = User::factory()->create(['role' => 'admin', 'is_senior_admin' => true, 'is_active' => true]);
