@@ -31,7 +31,19 @@ async def run_worker(
         except Exception as exc:
             # Keep the worker alive for the next scheduled attempt without
             # leaking credentials that may appear in exception details.
-            print(f"Poll cycle failed ({type(exc).__name__}); retrying after interval.", flush=True)
+            if getattr(exc, "stage", None) and getattr(exc, "reason", None):
+                # PollStageFailure values are fixed labels produced by main.py.
+                print(
+                    f"Poll cycle failed (stage={exc.stage}, reason={exc.reason}); "
+                    "retrying after interval.",
+                    flush=True,
+                )
+            else:
+                print(
+                    f"Poll cycle failed (stage=unclassified, error_type={type(exc).__name__}); "
+                    "retrying after interval.",
+                    flush=True,
+                )
         await sleep(interval_seconds)
 
 

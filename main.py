@@ -8,17 +8,36 @@ from telethon.sessions import StringSession
 
 from api_client import deliver_pending, resolve_channels
 from config import Config
+from diagnostics import safe_failure_reason
 from storage import MessageStore
 from telegram_reader import authorize, poll_channels
 
 
+class PollStageFailure(RuntimeError):
+    """Failure with a deliberately sanitized stage and reason for Telerun logs."""
+
+    def __init__(self, stage: str, reason: str) -> None:
+        super().__init__(f"stage={stage} reason={reason}")
+        self.stage = stage
+        self.reason = reason
+
+
 async def run(authorize_only: bool = False) -> None:
-    config = Config.from_env()
-    store = MessageStore(config.database_path)
-    session = StringSession(config.session_string) if config.session_string else str(config.session_path)
-    client = TelegramClient(session, config.api_id, config.api_hash)
     try:
-        await authorize(client, config.phone)
+        config = Config.from_env()
+    except Exception as exc:
+        raise PollStageFailure("configuration", safe_failure_reason("configuration", exc)) from None
+    try:
+        store = MessageStore(config.database_path)
+        session = StringSession(config.session_string) if config.session_string else str(config.session_path)
+        client = TelegramClient(session, config.api_id, config.api_hash)
+    except Exception as exc:
+        raise PollStageFailure("startup_setup", safe_failure_reason("startup_setup", exc)) from None
+    try:
+        try:
+            await authorize(client, config.phone)
+        except Exception as exc:
+            raise PollStageFailure("telegram_authorization", safe_failure_reason("telegram_authorization", exc)) from None
         if authorize_only:
             print(f"Telegram session saved at configured persistent path: {config.session_path}")
             return
