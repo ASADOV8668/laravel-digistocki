@@ -40,12 +40,12 @@
     "src": "node_modules/leaflet/dist/leaflet.css"
   },
   "resources/css/admin.css": {
-    "file": "assets/admin-DmwiYHgD.css",
+    "file": "assets/admin-B3m3VQna.css",
     "src": "resources/css/admin.css",
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-B3RKF7W8.css",
+    "file": "assets/app-B0fQCTRB.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },

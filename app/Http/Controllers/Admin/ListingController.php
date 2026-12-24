@@ -309,6 +309,9 @@ class ListingController extends Controller
         $perPageOptions = $this->adminPerPageOptions();
         $status = $request->input('status');
         $statuses = ['pending', 'approved', 'rejected', 'sold', 'expired'];
+        $requestedSort = $request->input('sort');
+        $sort = is_string($requestedSort) && in_array($requestedSort, ['newest', 'oldest', 'status', 'status_desc', 'price_desc', 'price_asc'], true)
+            ? $requestedSort : 'newest';
         $dateFrom = PersianDate::parseDate($request->input('date_from'));
         $dateTo = PersianDate::parseDate($request->input('date_to'));
         $searchLikes = PersianSearch::likes((string) $request->input('q'));
@@ -332,14 +335,22 @@ class ListingController extends Controller
                 });
             })
             ->when($dateFrom, fn (Builder $query) => $query->where('created_at', '>=', $dateFrom->startOfDay()))
-            ->when($dateTo, fn (Builder $query) => $query->where('created_at', '<=', $dateTo->endOfDay()))
-            ->latest()
-            ->paginate($perPage)
+            ->when($dateTo, fn (Builder $query) => $query->where('created_at', '<=', $dateTo->endOfDay()));
+
+        match ($sort) {
+            'oldest' => $listings->oldest('created_at')->orderBy('id'),
+            'status', 'status_desc' => $listings->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 WHEN 'rejected' THEN 2 WHEN 'sold' THEN 3 WHEN 'expired' THEN 4 ELSE 5 END ".($sort === 'status' ? 'ASC' : 'DESC'))
+                ->latest('created_at')->orderByDesc('id'),
+            'price_desc', 'price_asc' => $listings->orderByRaw('CASE WHEN price IS NULL OR price_on_request = 1 THEN 1 ELSE 0 END')
+                ->orderBy('price', $sort === 'price_desc' ? 'desc' : 'asc')->latest('created_at')->orderByDesc('id'),
+            default => $listings->latest('created_at')->orderByDesc('id'),
+        };
+        $listings = $listings->paginate($perPage)
             ->withQueryString();
 
         $rejectionReasons = ListingRejectionReason::where('active', true)->orderBy('position')->orderBy('id')->get();
 
-        return view('admin.listings.index', compact('listings', 'statuses', 'status', 'statusCounts', 'perPageOptions', 'rejectionReasons', 'owner'));
+        return view('admin.listings.index', compact('listings', 'statuses', 'status', 'statusCounts', 'perPageOptions', 'rejectionReasons', 'owner', 'sort'));
     }
 
     public function approve(Request $request, Listing $listing, ListingRules $rules): RedirectResponse|JsonResponse

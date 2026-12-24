@@ -1,6 +1,22 @@
 @php
     $indexRoute = request()->routeIs('admin.bale.mini.panel') ? 'admin.bale.mini.panel' : 'admin.listings.index';
     $indexParameters = request()->routeIs('admin.bale.mini.panel') ? ['section' => 'listings'] : [];
+    $sortColumns = [
+        'status' => ['asc' => 'status', 'desc' => 'status_desc', 'first' => 'status'],
+        'date' => ['asc' => 'oldest', 'desc' => 'newest', 'first' => 'newest'],
+        'price' => ['asc' => 'price_asc', 'desc' => 'price_desc', 'first' => 'price_desc'],
+    ];
+    $sortDirections = collect($sortColumns)->mapWithKeys(fn ($values, $column) =>
+        [$column => $sort === $values['asc'] ? 'ascending' : ($sort === $values['desc'] ? 'descending' : 'none')]);
+    $sortUrl = function (string $column) use ($sortColumns, $sortDirections, $indexRoute, $indexParameters) {
+        $values = $sortColumns[$column];
+        $next = match ($sortDirections[$column]) {
+            'ascending' => $values['desc'],
+            'descending' => $values['asc'],
+            default => $values['first'],
+        };
+        return route($indexRoute, $indexParameters + array_merge(request()->except(['page', 'sort']), ['sort' => $next]));
+    };
 @endphp
 <x-admin-layout title="مدیریت آگهی‌ها">
     <div class="mb-3">
@@ -103,8 +119,9 @@
                     </p>
                 </div>
             </div>
-            <form method="GET" class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_180px_180px_auto]">
+            <form method="GET" class="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_160px_150px_140px_auto]">
                 @if ($owner)<input type="hidden" name="user_id" value="{{ $owner->id }}">@endif
+                @if ($sort !== 'newest')<input type="hidden" name="sort" value="{{ $sort }}">@endif
                 <div class="relative"><label for="admin-listings-search" class="sr-only">جستجوی آگهی، کاربر، برند یا
                         مدل</label><x-heroicon-o-magnifying-glass
                         class="pointer-events-none absolute right-3 top-3 h-5 w-5 text-slate-400" /><input
@@ -184,9 +201,9 @@
                             <th class="px-3 py-4"><span class="sr-only">انتخاب</span></th>
                             <th class="px-5 py-4">آگهی</th>
                             <th class="px-5 py-4">ثبت‌کننده</th>
-                            <th class="px-5 py-4">وضعیت</th>
-                            <th class="px-5 py-4">تاریخ</th>
-                            <th class="px-5 py-4">آمار</th>
+                            <th scope="col" class="px-5 py-4" aria-sort="{{ $sortDirections['status'] }}">@include('admin.listings.partials.sort-link', ['column' => 'status', 'label' => 'وضعیت'])</th>
+                            <th scope="col" class="px-5 py-4" aria-sort="{{ $sortDirections['date'] }}">@include('admin.listings.partials.sort-link', ['column' => 'date', 'label' => 'تاریخ ثبت'])</th>
+                            <th scope="col" class="px-5 py-4" aria-sort="{{ $sortDirections['price'] }}">@include('admin.listings.partials.sort-link', ['column' => 'price', 'label' => 'قیمت']) · آمار</th>
                             <th class="px-5 py-4 text-left">عملیات</th>
                         </tr>
                     </thead>
@@ -279,6 +296,12 @@
                         @endforelse
                     </tbody>
                 </table>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4 text-xs font-bold lg:hidden">
+                <span>مرتب‌سازی</span>
+                @foreach (['status' => 'وضعیت', 'date' => 'تاریخ ثبت', 'price' => 'قیمت'] as $column => $label)
+                    @include('admin.listings.partials.sort-link')
+                @endforeach
             </div>
             <div class="divide-y divide-slate-100 lg:hidden">
                 @forelse ($listings as $listing)
