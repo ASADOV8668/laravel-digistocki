@@ -205,7 +205,7 @@ abstract class AbstractListingImportParser implements ListingImportParser
 
         $row = [
             'raw' => trim($raw),
-            'supported' => $supported && $price !== null,
+            'supported' => $supported,
             'brand_id' => $model?->brand_id,
             'phone_model_id' => $model?->id,
             'brand_name' => $model?->brand?->name_en ?: $model?->brand?->name,
@@ -215,7 +215,7 @@ abstract class AbstractListingImportParser implements ListingImportParser
             'color' => $color,
             'color_candidates_matched' => $colorCandidatesMatched,
             'price' => $price,
-            'price_on_request' => false,
+            'price_on_request' => $price === null,
             'description' => $description,
             'issues' => array_values(array_unique($issues)),
             'unsupported' => ! $supported,

@@ -15,6 +15,7 @@ use App\Services\ListingImport\ImportedListingService;
 use App\Services\ListingImport\ListingImportParserRegistry;
 use App\Services\ListingMediaService;
 use App\Services\ListingRules;
+use App\Services\SystemOptions;
 use App\Support\PersianDate;
 use App\Support\PersianDigits;
 use App\Support\StorageCapacity;
@@ -44,6 +45,9 @@ class ListingImportController extends Controller
                     continue;
                 }
                 $row['price'] = is_scalar($submitted['price'] ?? null) ? $submitted['price'] : $row['price'];
+                if (array_key_exists('price_on_request', $submitted)) {
+                    $row['price_on_request'] = filter_var($submitted['price_on_request'], FILTER_VALIDATE_BOOLEAN);
+                }
                 if (is_array($submitted['attributes'] ?? null)) {
                     $row['attributes'] = array_replace($row['attributes'], $submitted['attributes']);
                 }
@@ -174,7 +178,11 @@ class ListingImportController extends Controller
                     continue;
                 }
                 $row = $source;
-                $row['price'] = $this->normalizePrice($submitted['price'] ?? $source['price'] ?? null, (int) ($source['price'] ?? 0));
+                $row['price_on_request'] = filter_var($submitted['price_on_request'] ?? $source['price_on_request'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                if ($row['price_on_request'] && ! app(SystemOptions::class)->allowContactPrice()) {
+                    throw ValidationException::withMessages(['rows.'.$index.'.price' => 'امکان انتخاب «تماس بگیرید» در تنظیمات سیستم فعال نیست.']);
+                }
+                $row['price'] = $row['price_on_request'] ? null : $this->normalizePrice($submitted['price'] ?? $source['price'] ?? null, (int) ($source['price'] ?? 0));
                 $row['description'] = trim((string) ($submitted['description'] ?? $source['description'] ?? ''));
                 $row['attributes'] = (array) ($source['attributes'] ?? []);
                 $submittedAttributes = (array) ($submitted['attributes'] ?? []);
@@ -199,7 +207,7 @@ class ListingImportController extends Controller
                     }
                     $row['attributes'][(int) $attributeId] = $attributeValue;
                 }
-                if ($row['price'] === null) {
+                if (! $row['price_on_request'] && $row['price'] === null) {
                     throw ValidationException::withMessages(['rows.'.$index.'.price' => 'قیمت این ردیف نامعتبر است.']);
                 }
                 $upload = $request->file('uploads.'.$index);
@@ -320,6 +328,9 @@ class ListingImportController extends Controller
         $imageUrls = [];
 
         return array_map(function (array $row) use ($models, $gallery, &$imageUrls): array {
+            if (! app(SystemOptions::class)->allowContactPrice()) {
+                $row['price_on_request'] = false;
+            }
             $modelId = (int) ($row['phone_model_id'] ?? 0);
             $model = $models->get($modelId);
 

@@ -16,7 +16,8 @@ class TelegramPriceInboxController extends Controller
         abort_unless($request->user()->canAccessAdminArea('listing-imports'), 403);
         $messages = TelegramPriceMessage::query()
             ->when($request->filled('channel'), fn ($query) => $query->where('channel_username', $request->string('channel')->lower()->toString()))
-            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))
+            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()),
+                fn ($query) => $query->where('status', '!=', 'dismissed'))
             ->orderByDesc('message_date')->paginate(30)->withQueryString();
         $channels = TelegramPriceMessage::query()->select('channel_username')->distinct()->orderBy('channel_username')->pluck('channel_username');
         $sellers = User::query()->with('storefront')->where('role', 'user')
@@ -53,7 +54,26 @@ class TelegramPriceInboxController extends Controller
         abort_unless(in_array($telegramPriceMessage->status, ['new', 'previewing'], true), 409);
         $telegramPriceMessage->update(['status' => 'dismissed', 'reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
 
-        return back()->with('status', 'پیام از صف بررسی کنار گذاشته شد.');
+        return back()->with('status', 'پیام به سطل زباله منتقل شد.');
+    }
+
+    public function restore(Request $request, TelegramPriceMessage $telegramPriceMessage): RedirectResponse
+    {
+        abort_unless($request->user()->canAccessAdminArea('listing-imports'), 403);
+        abort_unless($telegramPriceMessage->status === 'dismissed', 409);
+        $telegramPriceMessage->update(['status' => 'new', 'reviewed_by' => null, 'reviewed_at' => null]);
+
+        return redirect()->route('admin.listing-imports.automatic.index')->with('status', 'پیام به صف بررسی بازگردانده شد.');
+    }
+
+    public function destroy(Request $request, TelegramPriceMessage $telegramPriceMessage): RedirectResponse
+    {
+        abort_unless($request->user()->canAccessAdminArea('listing-imports'), 403);
+        abort_unless($telegramPriceMessage->status === 'dismissed', 409);
+        $telegramPriceMessage->delete();
+
+        return redirect()->route('admin.listing-imports.automatic.index', ['status' => 'dismissed'])
+            ->with('status', 'پیام برای همیشه حذف شد.');
     }
 
     private function normalizeChannel(string $channel): string

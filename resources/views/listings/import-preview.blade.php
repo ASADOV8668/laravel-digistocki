@@ -128,19 +128,18 @@
                                     </div>
                                 </div>
                             </div>
-                            @if ($row['supported'])
                                 @php
                                     $actions = ['skip' => 'رد کردن', 'new' => 'ثبت آگهی جدید'];
-                                    if (isset($row['inventory_match'])) {
+                                    if ($row['supported'] && isset($row['inventory_match'])) {
                                         $actions['update'] = 'به‌روزرسانی قیمت آگهی موجود';
                                     }
-                                    $selectedAction = old("rows.$index.action", 'new');
+                                    $selectedAction = old("rows.$index.action", $row['supported'] ? 'new' : 'skip');
                                 @endphp
                                 <fieldset class="mt-3 flex flex-wrap gap-3 text-sm">
                                     <legend class="mb-1 text-xs font-bold text-slate-500">عملیات این ردیف</legend>
                                     @foreach ($actions as $action => $label)
                                         <label class="inline-flex items-center gap-1.5">
-                                            <input type="radio" name="rows[{{ $index }}][action]" value="{{ $action }}" @checked($selectedAction === $action) class="border-slate-300 text-primary focus:ring-primary">
+                                            <input type="radio" name="rows[{{ $index }}][action]" value="{{ $action }}" @checked($selectedAction === $action) @disabled(! $row['supported'] && $action !== 'skip') class="border-slate-300 text-primary focus:ring-primary">
                                             {{ $label }}
                                         </label>
                                     @endforeach
@@ -150,9 +149,18 @@
                                 @elseif ($state === 'review')
                                     <p class="mt-2 text-xs text-slate-500">برای تطبیق مطمئن، مشخصات کافی نیست یا چند گوشی مشابه پیدا شد.</p>
                                 @endif
-                            @endif
                             <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                                    <label class="block"><span class="mb-1 block text-xs font-bold text-slate-500">قیمت (تومان)</span><input type="text" inputmode="numeric" dir="ltr" x-model="rows[{{ $index }}].price" class="w-full rounded-lg border-slate-200 text-sm focus:border-primary focus:ring-primary dark:border-slate-700 dark:bg-slate-800"></label>
+                                    <div>
+                                        <label class="block"><span class="mb-1 block text-xs font-bold text-slate-500">قیمت (تومان)</span><input type="text" inputmode="numeric" dir="ltr" x-model="rows[{{ $index }}].price" :disabled="rows[{{ $index }}].price_on_request" class="w-full rounded-lg border-slate-200 text-sm focus:border-primary focus:ring-primary disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800"></label>
+                                        @if (app(\App\Services\SystemOptions::class)->allowContactPrice())
+                                            <input type="hidden" name="rows[{{ $index }}][price_on_request]" value="0">
+                                            <label class="mt-2 inline-flex items-center gap-2 text-xs font-bold">
+                                                <input type="checkbox" name="rows[{{ $index }}][price_on_request]" value="1" x-model="rows[{{ $index }}].price_on_request" class="rounded border-slate-300 text-primary"> تماس بگیرید
+                                            </label>
+                                        @else
+                                            <input type="hidden" name="rows[{{ $index }}][price_on_request]" value="0">
+                                        @endif
+                                    </div>
                                     <label class="block"><span class="mb-1 block text-xs font-bold text-slate-500">توضیحات</span><input type="text" name="rows[{{ $index }}][description]" value="{{ old("rows.$index.description", $row['description']) }}" class="w-full rounded-lg border-slate-200 text-sm focus:border-primary focus:ring-primary dark:border-slate-700 dark:bg-slate-800"></label>
                             </div>
                                 <div x-show="rows[{{ $index }}].attribute_definitions.length" class="mt-4 grid gap-3 sm:grid-cols-2">

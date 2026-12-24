@@ -203,6 +203,8 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::get('/listing-imports/automatic', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'index'])->name('admin.listing-imports.automatic.index');
     Route::post('/listing-imports/automatic/{telegramPriceMessage}/preview', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'preview'])->whereNumber('telegramPriceMessage')->name('admin.listing-imports.automatic.preview');
     Route::patch('/listing-imports/automatic/{telegramPriceMessage}/dismiss', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'dismiss'])->whereNumber('telegramPriceMessage')->name('admin.listing-imports.automatic.dismiss');
+    Route::patch('/listing-imports/automatic/{telegramPriceMessage}/restore', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'restore'])->whereNumber('telegramPriceMessage')->name('admin.listing-imports.automatic.restore');
+    Route::delete('/listing-imports/automatic/{telegramPriceMessage}', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'destroy'])->whereNumber('telegramPriceMessage')->name('admin.listing-imports.automatic.destroy');
     Route::get('/listing-imports', [AdminListingImportParserController::class, 'index'])->name('admin.listing-imports.index');
     Route::get('/listing-imports/create', [AdminListingImportParserController::class, 'create'])->name('admin.listing-imports.create');
     Route::post('/listing-imports', [AdminListingImportParserController::class, 'store'])->name('admin.listing-imports.store');

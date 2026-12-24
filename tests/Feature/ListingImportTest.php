@@ -24,6 +24,38 @@ class ListingImportTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_unpriced_rows_can_be_skipped_or_created_as_contact_price(): void
+    {
+        Storage::fake('public');
+        $this->seed(CatalogSeeder::class);
+        $user = User::factory()->create(['can_post_listings' => true]);
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
+        SellerStore::create([
+            'user_id' => $user->id, 'slug' => 'unpriced-'.$user->id, 'name' => 'فروشگاه آزمایشی',
+            'is_active' => true, 'approval_status' => 'approved', 'listing_import_parser_id' => $parser->id,
+        ]);
+
+        $preview = $this->actingAs($user)->post(route('listings.import.preview'), [
+            'text' => "iPhone 15 Pro 256g\niPhone 14 Pro 128g",
+            'listing_date' => '2026-11-17',
+        ])->assertOk()->assertSee('رد کردن')->assertSee('ثبت آگهی جدید')->assertSee('تماس بگیرید');
+        $rows = $preview->viewData('rows');
+        $this->assertCount(2, $rows);
+        $this->assertTrue($rows[0]['supported']);
+        $this->assertTrue($rows[0]['price_on_request']);
+
+        $this->post(route('listings.import.store'), [
+            'token' => $preview->viewData('token'), 'listing_date' => '2026-11-17',
+            'rows' => [
+                ['enabled' => 1, 'action' => 'skip'],
+                ['enabled' => 1, 'action' => 'new', 'price_on_request' => 1],
+            ],
+            'uploads' => [1 => UploadedFile::fake()->create('phone.webp', 100, 'image/webp')],
+        ])->assertRedirect();
+        $this->assertDatabaseCount('listings', 1);
+        $this->assertDatabaseHas('listings', ['user_id' => $user->id, 'price' => null, 'price_on_request' => true]);
+    }
+
     public function test_legacy_import_templates_are_removed_and_store_assignments_are_preserved(): void
     {
         $this->assertDatabaseMissing('listing_import_parsers', ['key' => 'at_kala']);

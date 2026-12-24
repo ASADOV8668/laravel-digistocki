@@ -26,7 +26,7 @@
             <label class="min-w-48 flex-1 text-sm font-bold">وضعیت
                 <select name="status" class="mt-2 block w-full rounded-lg border-slate-200 text-sm">
                     <option value="">همه وضعیت‌ها</option>
-                    @foreach (['new' => 'جدید', 'previewing' => 'در حال بررسی', 'imported' => 'ارسال‌شده برای بررسی آگهی', 'dismissed' => 'کنار گذاشته‌شده'] as $value => $label)
+                    @foreach (['new' => 'جدید', 'previewing' => 'در حال بررسی', 'imported' => 'ارسال‌شده برای بررسی آگهی', 'dismissed' => 'سطل زباله'] as $value => $label)
                         <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
@@ -34,13 +34,13 @@
             <button class="rounded-lg bg-info px-5 py-2.5 text-sm font-bold text-white">اعمال فیلتر</button>
         </form>
 
-        <div class="space-y-4">
+        <div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
             @forelse ($messages as $message)
-                <article class="admin-card overflow-hidden p-4 sm:p-5">
+                <article class="admin-card min-w-0 overflow-hidden p-4 sm:p-5" x-data="{ expanded: false }">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="rounded-full bg-info/10 px-3 py-1 text-xs font-bold text-info" dir="ltr">{{ '@'.$message->channel_username }}</span>
-                            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{{ ['new' => 'جدید', 'previewing' => 'در حال بررسی', 'imported' => 'ارسال‌شده برای بررسی آگهی', 'dismissed' => 'کنار گذاشته‌شده'][$message->status] ?? $message->status }}</span>
+                            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{{ ['new' => 'جدید', 'previewing' => 'در حال بررسی', 'imported' => 'ارسال‌شده برای بررسی آگهی', 'dismissed' => 'سطل زباله'][$message->status] ?? $message->status }}</span>
                             <span class="text-xs text-slate-400">پیام {{ $message->message_id }} · {{ $message->message_date?->timezone('Asia/Tehran')->format('Y/m/d H:i') }}</span>
                         </div>
                         @if ($message->status === 'imported' && $message->listing_ids)
@@ -51,12 +51,15 @@
                             </div>
                         @endif
                     </div>
-                    <pre dir="auto" class="mt-4 max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7 text-slate-800">{{ $message->text }}</pre>
+                    <pre id="telegram-text-{{ $message->id }}" dir="auto" :class="expanded ? 'max-h-none' : 'max-h-80 overflow-hidden'" class="mt-4 break-words whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7 text-slate-800">{{ $message->text }}</pre>
+                    @if (mb_strlen($message->text) > 500 || substr_count($message->text, "\n") > 10)
+                        <button type="button" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="telegram-text-{{ $message->id }}" class="mt-2 text-sm font-bold text-info hover:underline" x-text="expanded ? 'نمایش کمتر' : 'نمایش کامل متن'">نمایش کامل متن</button>
+                    @endif
                     @if (in_array($message->status, ['new', 'previewing'], true))
-                        <div class="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
+                        <div class="mt-4 flex flex-wrap items-end gap-3">
                             <form method="POST" action="{{ route('admin.listing-imports.automatic.preview', $message) }}" class="contents">
                                 @csrf
-                                <label class="min-w-0 text-sm font-bold">فروشگاه مقصد
+                                <label class="w-full min-w-0 text-sm font-bold">فروشگاه مقصد
                                     <select name="seller" required class="mt-2 block w-full min-w-0 rounded-lg border-slate-200 text-sm">
                                         <option value="">انتخاب فروشگاه</option>
                                         @foreach ($sellers as $seller)
@@ -68,7 +71,19 @@
                             </form>
                             <form method="POST" action="{{ route('admin.listing-imports.automatic.dismiss', $message) }}">
                                 @csrf @method('PATCH')
-                                <button class="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600">کنار گذاشتن</button>
+                                <button type="submit" title="انتقال به سطل زباله" aria-label="انتقال پیام به سطل زباله" class="rounded-lg border border-slate-200 p-2.5 text-error hover:bg-error/10"><x-heroicon-o-trash class="h-5 w-5" /></button>
+                            </form>
+                        </div>
+                    @endif
+                    @if ($message->status === 'dismissed')
+                        <div class="mt-4 flex flex-wrap gap-3">
+                            <form method="POST" action="{{ route('admin.listing-imports.automatic.restore', $message) }}">
+                                @csrf @method('PATCH')
+                                <button type="submit" class="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600">بازگرداندن به صف</button>
+                            </form>
+                            <form method="POST" action="{{ route('admin.listing-imports.automatic.destroy', $message) }}" onsubmit="return confirm('این پیام برای همیشه حذف می‌شود و قابل بازگردانی نیست. ادامه می‌دهید؟')">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-error/30 px-4 py-2.5 text-sm font-bold text-error hover:bg-error/10"><x-heroicon-o-trash class="h-5 w-5" />حذف دائمی</button>
                             </form>
                         </div>
                     @endif
