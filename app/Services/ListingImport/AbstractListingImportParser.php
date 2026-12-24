@@ -149,10 +149,15 @@ abstract class AbstractListingImportParser implements ListingImportParser
                 }
                 $colorAttribute = ($this->termAttributes[$model->id] ?? null)?->get($id);
                 $options = $colorAttribute?->optionsForModel($model->id) ?? [];
+                $explicitColor = $extra['explicit_color'] ?? null;
+                $explicitColorIsAvailable = $explicitColor !== null && in_array($explicitColor, $options, true);
+                if ($explicitColorIsAvailable) {
+                    $attributes[$id] = $color = $explicitColor;
+                }
                 if ($candidates !== [] && $colorAttribute) {
                     $colorCandidatesMatched = true;
                     $detectedColor = $color;
-                    $directTermColor = $termValues[$id] ?? null;
+                    $directTermColor = $explicitColorIsAvailable ? $explicitColor : ($termValues[$id] ?? null);
                     // The import terminology is authoritative per project/user
                     // configuration; built-in emoji mapping is only the fallback.
                     $directEmojiColor = $directTermColor ?? $this->emojiColor($termText, $options);

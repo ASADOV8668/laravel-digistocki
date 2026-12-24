@@ -80,7 +80,7 @@ class ListingImportTest extends TestCase
         $this->assertSame('رجیستر شرکتی', $rows[1]['attributes'][$statusId] ?? null);
     }
 
-    public function test_at_kala_parser_extracts_rows_and_removes_exact_duplicates(): void
+    public function test_unified_parser_extracts_rows_and_removes_exact_duplicates(): void
     {
         $this->seed(CatalogSeeder::class);
         $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
@@ -246,7 +246,7 @@ TEXT
             ->assertDontSee('parser=bamatel');
     }
 
-    public function test_fratel_and_bamatel_parsers_keep_price_and_do_not_confuse_battery_or_cycle(): void
+    public function test_unified_parser_keeps_price_and_does_not_confuse_battery_or_cycle(): void
     {
         $this->seed(CatalogSeeder::class);
         $unified = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
