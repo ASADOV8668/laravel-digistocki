@@ -156,6 +156,18 @@ class ListingImportTest extends TestCase
         $this->assertTrue($result['date_required']);
     }
 
+    public function test_no_activation_code_heading_maps_to_unregistered_until_next_heading(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'unified_price_list')->firstOrFail());
+        $statusId = Attribute::where('slug', 'registration_status')->value('id');
+
+        $rows = $parser->parse("🔹 بدون کد فعال‌سازی\n📱15Promax 256g ZAA 🤍\n💰258/000m\n\nباکد\n📱16 128g CH 🖤\n💰195/000m")['items'];
+
+        $this->assertSame([false, true], array_column($rows, 'registered'));
+        $this->assertSame('بدون رجیستر', $rows[0]['attributes'][$statusId] ?? null);
+    }
+
     public function test_active_unified_parser_inherits_registration_header_and_expands_multiple_colors(): void
     {
         $this->seed(CatalogSeeder::class);
@@ -322,6 +334,60 @@ TEXT
         $this->assertSame(62, $bamatelResult['items'][0]['cycle']);
     }
 
+    public function test_unified_pipe_inventory_with_written_colors_and_activation_aliases(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'unified_price_list')->firstOrFail());
+        $rows = $parser->parse(<<<'TEXT'
+🍏 APPLE | موجودی سری 18
+━━━━━━━━━━━━━━
+🔹 بدون کد فعال‌سازی
+📱 iPhone 18 Pro Max | 512GB | NOT | ZAA
+🖤 Black — 460,599
+🤍 Silver — 474,199
+💙 Blue — 480,199
+━━━━━━━━━━━━━━
+📱 iPhone 18 Pro Max | 256GB | NOT |ZAA
+🍷 Burgundy — 413,999
+🖤 Black — 398,199
+🤍 Silver — 396,999
+💙 Blue — 412,299
+━━━━━━━━━━━━━━
+📱 iPhone 18 Pro Max | 256GB | NOT| CHA
+🍷 Burgundy — 455,899
+━━━━━━━━━━━━━━
+📱 iPhone 18 Pro | 256GB | A | ZAA
+🖤 Black — 373,199
+🍷 Burgundy — 374,499
+🏬 موجودی موبایل سعدی | شعبه آمل
+📞 0900 230 2060
+TEXT)['items'];
+
+        $this->assertCount(10, $rows);
+        $this->assertSame(array_merge(array_fill(0, 8, 'NotACT'), ['Active', 'Active']), array_column($rows, 'activation_status'));
+        $this->assertSame([460599000, 474199000, 480199000, 413999000, 398199000, 396999000, 412299000, 455899000, 373199000, 374499000], array_column($rows, 'price'));
+        $this->assertSame(['ZAA', 'ZAA', 'ZAA', 'ZAA', 'ZAA', 'ZAA', 'ZAA', 'CHA', 'ZAA', 'ZAA'], array_column($rows, 'part_number'));
+        $this->assertSame(array_fill(0, 10, false), array_column($rows, 'registered'));
+        $this->assertNotContains(null, array_column($rows, 'color'));
+    }
+
+    public function test_unified_inventory_inherits_battery_and_uses_editable_activation_terms(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $activation = Attribute::where('slug', 'activation_status')->firstOrFail();
+        ListingImportTerm::create([
+            'emoji' => 'TESTOFF', 'meaning' => 'نات اکتیو',
+            'attribute_id' => $activation->id, 'attribute_value' => 'نات اکتیو',
+        ]);
+        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'unified_price_list')->firstOrFail());
+        $rows = $parser->parse("📱 iPhone 18 Pro | 256GB | TESTOFF | ZAA\n🖤 Black — 460,599\n🤍 Silver — 474,199\nباتری 100\nسری M\n📞 0900 230 2060")['items'];
+        $battery = Attribute::where('slug', 'battery_health')->value('id');
+        $this->assertCount(2, $rows);
+        $this->assertSame(['NotACT', 'NotACT'], array_column($rows, 'activation_status'));
+        $this->assertSame([100, 100], array_map(fn ($row) => $row['attributes'][$battery] ?? null, $rows));
+        $this->assertSame(['نات اکتیو', 'نات اکتیو'], array_map(fn ($row) => $row['attributes'][$activation->id] ?? null, $rows));
+    }
+
     public function test_price_rows_inherit_model_storage_and_activation_from_their_group(): void
     {
         $this->seed(CatalogSeeder::class);
@@ -385,7 +451,7 @@ TEXT
             'bulk_mode' => 'terms', 'bulk_lines' => "nat=فعال نشده\nact=اکتیو\nنات‌اکتیو=نات اکتیو",
         ])->assertSessionHasNoErrors()->assertRedirect(route('admin.listing-imports.terms.index'));
         $this->assertDatabaseHas('listing_import_terms', [
-            'emoji' => 'nat', 'attribute_id' => $activation->id, 'attribute_value' => 'نات اکتیو',
+            'source_hash' => ListingImportTerm::sourceHash('nat'), 'attribute_id' => $activation->id, 'attribute_value' => 'نات اکتیو',
         ]);
 
         $longSource = str_repeat('🟥📱', 40);

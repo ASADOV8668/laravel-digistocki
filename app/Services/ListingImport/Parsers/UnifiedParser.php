@@ -66,7 +66,18 @@ class UnifiedParser extends AbstractListingImportParser
         $inheritedRegistrationStatus = null;
 
         foreach ($lines as $line) {
+            // Contact and shop footer lines do not describe inventory.
+            if (preg_match('/^(?:🏬|🏪|📞|☎|📱\s*0\d|همراه همیشگی)/u', $line)) {
+                $this->flushPriceBlock($items, $priceBlock);
+                if (($record['price'] ?? null) !== null) {
+                    $this->appendRecord($items, $record);
+                }
+                $record = $header = $priceBlock = null;
+                continue;
+            }
             if ($this->isRegistrationHeading($line) && ($status = $this->registrationStatus($line)) !== null) {
+                $this->flushPriceBlock($items, $priceBlock);
+                $priceBlock = null;
                 if (($record['price'] ?? null) !== null) {
                     $this->appendRecord($items, $record);
                     $record = null;
@@ -74,6 +85,7 @@ class UnifiedParser extends AbstractListingImportParser
                 $inheritedRegistrationStatus = $status;
             }
             if (str_contains($line, '|') && preg_match(self::MODEL, $line, $model) && $this->linePrice($line) === null) {
+                $this->flushPriceBlock($items, $priceBlock);
                 if (($record['price'] ?? null) !== null) {
                     $this->appendRecord($items, $record);
                 }
@@ -94,6 +106,7 @@ class UnifiedParser extends AbstractListingImportParser
             if ($priceBlock !== null && $this->readPriceBlock($items, $priceBlock, $line)) {
                 continue;
             }
+            $this->flushPriceBlock($items, $priceBlock);
             $priceBlock = null;
 
             $heading = preg_match('/^‼️?\s*(.*?)\s*‼️?$/u', $line, $title);
@@ -148,6 +161,7 @@ class UnifiedParser extends AbstractListingImportParser
             }
         }
 
+        $this->flushPriceBlock($items, $priceBlock);
         $this->appendRecord($items, $record);
 
         return $this->result($items, $text, $defaultDate);
@@ -195,6 +209,10 @@ class UnifiedParser extends AbstractListingImportParser
     {
         $text = str_replace("\u{200C}", ' ', $line);
         $text = preg_replace('/بدونه\s+رجیستر/u', 'بدون رجیستر', $text) ?? $text;
+        // In import lists, "بدون کد" is the configured shorthand for unregistered.
+        if (preg_match('/(?:^|[^\p{L}\p{N}])(?:بدون|فاقد)\h*کد(?![\p{L}\p{N}])/u', $text)) {
+            return $this->configuredRegistrationOption(['بدون رجیستر', 'رجیستر نشده', 'رجیستر ندارد'], RegistrationStatus::UNREGISTERED);
+        }
         if (preg_match('/رجیستر\h+شرکتی/u', $text)) {
             return $this->configuredRegistrationOption(['رجیستر شرکتی'], 'رجیستر شرکتی');
         }
@@ -213,9 +231,6 @@ class UnifiedParser extends AbstractListingImportParser
                 RegistrationStatus::REGISTERED => $this->configuredRegistrationOption(['رجیستر شده', RegistrationStatus::REGISTERED], $detected),
                 default => $detected,
             };
-        }
-        if (preg_match('/(?:بدون|فاقد)\h*کد/u', $text)) {
-            return $this->configuredRegistrationOption(['بدون رجیستر', 'رجیستر نشده', 'رجیستر ندارد'], RegistrationStatus::UNREGISTERED);
         }
         if (preg_match('/ب\h*ا\h*کد|(?:^|[^\p{L}\p{N}])رجیستر(?:ی)?(?:$|[^\p{L}\p{N}])/u', $text)) {
             return $this->configuredRegistrationOption(['رجیستر شده', RegistrationStatus::REGISTERED], RegistrationStatus::REGISTERED);
@@ -309,6 +324,7 @@ class UnifiedParser extends AbstractListingImportParser
             }
             $next = $this->priceBlock($model.' '.$line, $line, $block['registration_status'] ?? null);
             $next['activation'] ??= $block['activation'];
+            $this->flushPriceBlock($items, $block);
             $block = $next;
 
             return true;
@@ -318,36 +334,64 @@ class UnifiedParser extends AbstractListingImportParser
             return true;
         }
 
+        if ($this->linePrice($line) === null
+            && ($this->battery($line) !== null || preg_match('/^(?:سری\h+|درجه\h+|\d+\h+ماه\h+تست)/u', $line))) {
+            $block['notes'][] = $line;
+
+            return true;
+        }
+
         $pairs = [];
-        foreach (explode('|', $line) as $segment) {
+        $segments = array_map('trim', explode('|', $line));
+        for ($i = 0; $i < count($segments); $i++) {
+            $segment = $segments[$i];
+            if ($this->linePrice($segment) === null
+                && ($this->colorSymbolsInLine($segment) !== [] || $this->color($segment) !== null)
+                && isset($segments[$i + 1])
+                && preg_match('/^\d[\d.,٬،\/]*\h*$/u', $segments[$i + 1])) {
+                $segment .= ' '.$segments[++$i];
+            }
             $segment = trim($segment);
-            $hasColorOnly = $this->linePrice($segment) === null && ($this->colorSymbolsInLine($segment) !== [] || $this->color($segment) !== null);
-            if ((! preg_match(self::SYMBOL_PRICE_LINE, $segment) || ($price = $this->linePrice($segment)) === null) && ! $hasColorOnly) {
+            $price = $this->linePrice($segment);
+            $hasColor = $this->colorSymbolsInLine($segment) !== [] || $this->color($segment) !== null;
+            $hasColorOnly = $price === null && $hasColor;
+            if ((! preg_match(self::SYMBOL_PRICE_LINE, $segment) || $price === null) && ! ($hasColor && $price !== null) && ! $hasColorOnly) {
                 return false;
             }
             $price ??= null;
             $pairs[] = [$segment, $price];
         }
         foreach ($pairs as [$segment, $price]) {
-            $this->appendRecord($items, [
+            $block['records'][] = [
                 'model' => $block['model'], 'lines' => array_filter([$block['heading'], $block['status_line'], $segment]), 'price' => $price,
                 'activation' => $block['activation'], 'color' => $this->color($segment), 'color_source' => $segment,
                 'registration_status' => $block['registration_status'] ?? null,
-            ]);
+            ];
         }
 
         return true;
     }
 
+    private function flushPriceBlock(array &$items, ?array $block): void
+    {
+        foreach ($block['records'] ?? [] as $record) {
+            $record['lines'] = array_merge($record['lines'], $block['notes'] ?? []);
+            $this->appendRecord($items, $record);
+        }
+    }
+
     private function priceBlock(string $model, string $heading, ?string $registrationStatus = null): array
     {
         $fields = explode('|', $heading);
-        $status = trim((string) end($fields));
+        $activation = null;
+        foreach (array_slice($fields, 1) as $field) {
+            $activation ??= $this->activationLine(trim($field));
+        }
 
         return [
             'model' => $model,
             'heading' => $heading,
-            'activation' => $this->activationLine($status),
+            'activation' => $activation,
             'status_line' => null,
             'registration_status' => $registrationStatus,
         ];
@@ -355,6 +399,15 @@ class UnifiedParser extends AbstractListingImportParser
 
     private function activationLine(string $line): ?string
     {
+        $configured = $this->namedTermValue($line, 'activation_status', true);
+        if ($configured !== null) {
+            return match (mb_strtolower(trim($configured))) {
+                'اکتیو', 'فعال', 'active', 'act' => 'Active',
+                'نات اکتیو', 'غیرفعال', 'غیر فعال', 'not active', 'notact' => 'NotACT',
+                default => null,
+            };
+        }
+
         if (! preg_match('/^(?:'.self::EMOJI.'|[▫▪•◦\h\x{FE0F}])*(?<status>not\h*act(?:ive)?|nat|act(?:ive)?|نات?[\h\x{200C}]*اکتیو|اکتیو)\h*$/iu', $line, $match)) {
             return null;
         }
@@ -422,6 +475,7 @@ class UnifiedParser extends AbstractListingImportParser
                 'activation_status' => $activation,
                 'configured_color' => $color,
                 'explicit_color' => $explicitColor,
+                'written_color' => isset($record['color_source']) ? str_replace($symbols, '', $colorSource) : null,
                 'cycle' => preg_match('/\bcycle\s*:?\s*(\d+)/i', $details, $cycle) ? (int) $cycle[1] : null,
                 'description' => implode(' ', $notes[1]),
             ]);

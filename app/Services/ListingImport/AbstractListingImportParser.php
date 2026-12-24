@@ -38,7 +38,9 @@ abstract class AbstractListingImportParser implements ListingImportParser
     protected function namedTermValue(string $text, string $attributeSlug, bool $heading = false): ?string
     {
         $this->namedTerms[$attributeSlug] ??= ListingImportTerm::query()
-            ->whereHas('attribute', fn ($query) => $query->where('slug', $attributeSlug)->where('is_active', true))
+            ->whereHas('attribute', fn ($query) => $query->where('is_active', true)
+                ->where(fn ($query) => $query->where('slug', $attributeSlug)
+                    ->when($attributeSlug === 'activation_status', fn ($query) => $query->orWhere('name', 'like', '%ACT/NOT%'))))
             ->whereNotNull('attribute_value')->get()
             ->filter(fn (ListingImportTerm $term): bool => preg_match('/^[\p{L}\p{M}][\p{L}\p{M}\h\x{200C}_-]*$/u', trim($term->emoji)) === 1)
             ->sortByDesc(fn (ListingImportTerm $term): int => mb_strlen($term->emoji));
@@ -151,6 +153,11 @@ abstract class AbstractListingImportParser implements ListingImportParser
                 $options = $colorAttribute?->optionsForModel($model->id) ?? [];
                 $explicitColor = $extra['explicit_color'] ?? null;
                 $explicitColorIsAvailable = $explicitColor !== null && in_array($explicitColor, $options, true);
+                $writtenColor = $extra['written_color'] ?? null;
+                if (! $explicitColorIsAvailable && $writtenColor !== null && preg_match('/\p{L}/u', $writtenColor)) {
+                    $explicitColor = (new CatalogColorMatcher)->match($writtenColor, null, $options);
+                    $explicitColorIsAvailable = $explicitColor !== null;
+                }
                 if ($explicitColorIsAvailable) {
                     $attributes[$id] = $color = $explicitColor;
                 }
@@ -361,7 +368,7 @@ abstract class AbstractListingImportParser implements ListingImportParser
             return 'آبی';
         }
 
-        $map = ['blue' => 'آبی', 'black' => 'مشکی', 'white' => 'سفید', 'green' => 'سبز', 'pink' => 'صورتی', 'orange' => 'نارنجی', 'purple' => 'بنفش', 'yellow' => 'زرد', 'red' => 'قرمز', 'gray' => 'خاکستری', 'grey' => 'خاکستری', 'brown' => 'قهوه‌ای', 'graphite' => 'Graphite'];
+        $map = ['blue' => 'آبی', 'black' => 'مشکی', 'white' => 'سفید', 'green' => 'سبز', 'pink' => 'صورتی', 'orange' => 'نارنجی', 'purple' => 'بنفش', 'yellow' => 'زرد', 'red' => 'قرمز', 'gray' => 'خاکستری', 'grey' => 'خاکستری', 'brown' => 'قهوه‌ای', 'graphite' => 'Graphite', 'silver' => 'نقره‌ای', 'burgundy' => 'قرمز'];
         foreach ($map as $needle => $label) {
             if (preg_match('/(?<!\pL)'.$needle.'(?!\pL)/iu', $value)) {
                 return $label;
@@ -394,6 +401,10 @@ abstract class AbstractListingImportParser implements ListingImportParser
             if (preg_match($beforeMarker, $normalized, $match) && (int) $match[1] <= 100) {
                 return (int) $match[1];
             }
+        }
+        if (preg_match('/(?:سلامت\h*باتری|باتری|\bbattery(?:\h+health)?\b)\h*[:=：-]?\h*(\d{1,3})(?![\d.,٬،\/])/iu', $normalized, $match)
+            && (int) $match[1] <= 100) {
+            return (int) $match[1];
         }
         if (preg_match('/🔋\x{FE0F}?\h*[:=：-]?\h*(\d{1,3})(?![\d.,٬،\/])|(?<![\d.,])(\d{1,3})\h*(?:%|٪|bt(?![\pL\pN])|🔋)/iu', $value, $match)) {
             $battery = (int) (($match[1] ?? '') !== '' ? $match[1] : $match[2]);

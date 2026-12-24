@@ -14,7 +14,7 @@ final class CatalogColorMatcher
 
     private const FAMILIES = [
         'آبی' => ['آبی', 'blue'],
-        'قرمز' => ['قرمز', 'آلبالویی', 'red', 'cherry'],
+        'قرمز' => ['قرمز', 'آلبالویی', 'red', 'cherry', 'burgundy'],
         'مشکی' => ['مشکی', 'سیاه', 'black', 'midnight'],
         'سفید' => ['سفید', 'white', 'starlight'],
         'سبز' => ['سبز', 'green'],
