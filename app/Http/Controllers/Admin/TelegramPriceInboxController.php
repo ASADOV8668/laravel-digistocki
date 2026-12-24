@@ -14,10 +14,12 @@ class TelegramPriceInboxController extends Controller
     public function index(Request $request): View
     {
         abort_unless($request->user()->canAccessAdminArea('listing-imports'), 403);
+        $status = $request->query('status', 'all');
+        abort_unless(is_string($status) && in_array($status, ['all', 'new', 'previewing', 'imported', 'dismissed'], true), 422);
         $messages = TelegramPriceMessage::query()
             ->when($request->filled('channel'), fn ($query) => $query->where('channel_username', $request->string('channel')->lower()->toString()))
-            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()),
-                fn ($query) => $query->where('status', '!=', 'dismissed'))
+            ->when($status !== 'all', fn ($query) => $query->where('status', $status),
+                fn ($query) => $query->whereIn('status', ['new', 'previewing']))
             ->orderByDesc('message_date')->paginate(30)->withQueryString();
         $channels = TelegramPriceMessage::query()->select('channel_username')->distinct()->orderBy('channel_username')->pluck('channel_username');
         $sellers = User::query()->with('storefront')->where('role', 'user')
@@ -29,7 +31,7 @@ class TelegramPriceInboxController extends Controller
             ->filter(fn ($matches) => $matches->count() === 1)
             ->map(fn ($matches) => $matches->first()->id);
 
-        return view('admin.telegram-price-inbox.index', compact('messages', 'channels', 'sellers', 'defaultSellerByChannel'));
+        return view('admin.telegram-price-inbox.index', compact('messages', 'channels', 'sellers', 'defaultSellerByChannel', 'status'));
     }
 
     public function preview(Request $request, TelegramPriceMessage $telegramPriceMessage): RedirectResponse

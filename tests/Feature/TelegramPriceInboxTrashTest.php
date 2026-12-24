@@ -11,6 +11,23 @@ class TelegramPriceInboxTrashTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_inbox_tabs_separate_active_sent_and_trashed_messages(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        foreach (['new', 'previewing', 'imported', 'dismissed'] as $index => $status) {
+            TelegramPriceMessage::create([
+                'channel_id' => 123, 'channel_username' => 'testchannel', 'message_id' => $index + 10,
+                'message_date' => now(), 'text' => 'message-'.$status, 'status' => $status,
+            ]);
+        }
+        $url = route('admin.listing-imports.automatic.index');
+        $this->actingAs($admin)->get($url)->assertOk()
+            ->assertSee('message-new')->assertSee('message-previewing')
+            ->assertDontSee('message-imported')->assertDontSee('message-dismissed');
+        $this->get($url.'?status=imported')->assertOk()->assertSee('message-imported')->assertDontSee('message-new');
+        $this->get($url.'?status=dismissed')->assertOk()->assertSee('message-dismissed')->assertDontSee('message-new');
+    }
+
     public function test_permanent_deletion_requires_a_trashed_message(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

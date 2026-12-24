@@ -141,13 +141,14 @@
             </form>
         </div>
 
-        @if ($errors->has('bulk') || $errors->has('ids') || $errors->has('ids.*'))
-            <p role="alert" class="rounded-xl bg-error/10 p-3 text-sm font-bold text-error">{{ $errors->first('bulk') ?: $errors->first('ids') ?: $errors->first('ids.*') }}</p>
+        @if ($errors->has('bulk') || $errors->has('ids') || $errors->has('ids.*') || $errors->has('action') || $errors->has('rejection_reason'))
+            <p role="alert" class="rounded-xl bg-error/10 p-3 text-sm font-bold text-error">{{ $errors->first('bulk') ?: $errors->first('ids') ?: $errors->first('ids.*') ?: $errors->first('action') ?: $errors->first('rejection_reason') }}</p>
         @endif
         <div class="admin-card overflow-hidden"
             x-data="{ ids: @js($listings->pluck('id')->map(fn ($id) => (string) $id)->values()), selected: [], allSelected() { return this.ids.length > 0 && this.selected.length === this.ids.length } }">
-            <form method="POST" action="{{ route('admin.listings.bulk-archive') }}"
-                onsubmit="return confirm('آگهی‌های انتخاب‌شده به بایگانی منتقل شوند؟')"
+            <form method="POST" action="{{ route('admin.listings.bulk-action') }}"
+                x-data="{ bulkAction: '' }"
+                @submit="if (!confirm('عملیات برای آگهی‌های انتخاب‌شده اعمال شود؟')) $event.preventDefault()"
                 class="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
                 @csrf
                 <label class="inline-flex items-center gap-2 text-sm font-bold">
@@ -159,8 +160,21 @@
                 <span class="text-xs text-slate-500"><span x-text="selected.length">0</span> انتخاب‌شده</span>
                 <button type="button" @click="selected = []" :disabled="selected.length === 0"
                     class="rounded-lg px-3 py-2 text-xs font-bold text-slate-600 disabled:opacity-40">لغو انتخاب</button>
-                <button type="submit" :disabled="selected.length === 0"
-                    class="rounded-lg border border-error/20 px-3 py-2 text-xs font-bold text-error disabled:opacity-40">حذف و بایگانی انتخاب‌شده‌ها</button>
+                <label class="sr-only" for="listing-bulk-action">عملیات گروهی</label>
+                <select id="listing-bulk-action" name="action" x-model="bulkAction" required
+                    class="w-[120px] rounded-lg border-slate-300 text-sm font-bold dark:border-slate-700 dark:bg-slate-800">
+                    <option value="">عملیات گروهی</option>
+                    <option value="approve">تأیید آگهی‌ها</option>
+                    <option value="reject">رد آگهی‌ها</option>
+                    <option value="sold">فروخته شده</option>
+                    <option value="expired">منقضی شده</option>
+                    <option value="archive">حذف و بایگانی</option>
+                </select>
+                <input x-show="bulkAction === 'reject'" :required="bulkAction === 'reject'" :disabled="bulkAction !== 'reject'"
+                    name="rejection_reason" type="text" minlength="5" maxlength="1000" placeholder="دلیل رد آگهی‌ها"
+                    class="rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800">
+                <button type="submit" :disabled="selected.length === 0 || !bulkAction"
+                    class="rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white disabled:opacity-40">اعمال عملیات</button>
                 <template x-for="id in selected" :key="id"><input type="hidden" name="ids[]" :value="id"></template>
             </form>
             <div class="hidden overflow-x-auto lg:block">

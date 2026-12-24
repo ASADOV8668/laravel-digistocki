@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AttributeType;
+use App\Enums\ListingStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreListingRequest;
 use App\Http\Requests\Admin\UpdateListingRequest;
@@ -77,6 +78,70 @@ class ListingController extends Controller
 
         $response = back()->with('status', "{$archived} آگهی به بایگانی منتقل شد.");
         return $failed ? $response->withErrors(['bulk' => "بایگانی {$failed} آگهی ناموفق بود."]) : $response;
+    }
+
+    public function bulkAction(Request $request, ListingRules $rules, ListingArchiveService $archive): RedirectResponse
+    {
+        abort_unless($request->user()->canAccessAdminArea('listings'), 403);
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:500'],
+            'ids.*' => ['required', 'integer', 'distinct', \Illuminate\Validation\Rule::exists('listings', 'id')->whereNull('deleted_at')],
+            'action' => ['required', 'in:approve,reject,sold,expired,archive'],
+            'rejection_reason' => ['required_if:action,reject', 'nullable', 'string', 'min:5', 'max:1000'],
+        ]);
+        if ($validated['action'] === 'archive') {
+            return $this->bulkArchive($request, $archive);
+        }
+
+        $changed = 0;
+        $skipped = 0;
+        foreach ($validated['ids'] as $id) {
+            try {
+                $listing = DB::transaction(function () use ($id, $validated, $request, $rules): ?Listing {
+                    $current = Listing::query()->lockForUpdate()->find($id);
+                    if (! $current) {
+                        return null;
+                    }
+                    switch ($validated['action']) {
+                        case 'approve':
+                            return $rules->canPublish($current) ? $rules->publish($current) : null;
+                        case 'reject':
+                            return $rules->canReject($current)
+                                ? $rules->reject($current, $validated['rejection_reason'], $request->user())
+                                : null;
+                        case 'sold':
+                        case 'expired':
+                            if ($current->status !== ListingStatus::Approved) {
+                                return null;
+                            }
+                            $current->forceFill($validated['action'] === 'sold'
+                                ? ['status' => ListingStatus::Sold]
+                                : ['status' => ListingStatus::Expired, 'expires_at' => now()->subSecond()])->save();
+                            return $current;
+                    }
+                    return null;
+                }, 3);
+                if (! $listing) {
+                    $skipped++;
+                    continue;
+                }
+                $changed++;
+                if (in_array($validated['action'], ['approve', 'reject'], true)) {
+                    try {
+                        $listing->user?->notify(new ListingStatusNotification(
+                            $listing, $listing->status->value, $listing->rejection_reason
+                        ));
+                    } catch (Throwable $exception) {
+                        report($exception);
+                    }
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+                $skipped++;
+            }
+        }
+
+        return back()->with('status', "عملیات برای {$changed} آگهی انجام شد؛ {$skipped} آگهی به دلیل وضعیت نامناسب یا خطا تغییر نکرد.");
     }
 
     public function restoreListing(Request $request, int $listing): RedirectResponse

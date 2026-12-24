@@ -14,7 +14,17 @@
             پیام‌ها پس از دریافت در این صف ذخیره می‌شوند. برای هر پیام فروشگاه را انتخاب کنید تا متن وارد پیش‌نمایش تست ایمپورت شود. ثبت نهایی از همان‌جا آگهی را فقط برای بررسی مدیر می‌سازد.
         </div>
 
+        <nav aria-label="بخش‌های پیام‌های ایمپورت" class="flex flex-wrap gap-2">
+            @foreach (['all' => 'همه پیام‌های فعال', 'new' => 'جدید', 'previewing' => 'در حال بررسی', 'imported' => 'ارسال‌شده‌ها', 'dismissed' => 'سطل زباله'] as $value => $label)
+                <a href="{{ route('admin.listing-imports.automatic.index', [...request()->only('channel'), 'status' => $value]) }}"
+                    @if ($status === $value) aria-current="page" @endif
+                    class="rounded-lg border px-4 py-2 text-sm font-bold {{ $status === $value ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200' }}">
+                    {{ $label }}
+                </a>
+            @endforeach
+        </nav>
         <form method="GET" class="admin-card flex flex-wrap items-end gap-3 p-4">
+            <input type="hidden" name="status" value="{{ $status }}">
             <label class="min-w-48 flex-1 text-sm font-bold">کانال
                 <select name="channel" class="mt-2 block w-full rounded-lg border-slate-200 text-sm">
                     <option value="">همه کانال‌ها</option>
@@ -23,18 +33,10 @@
                     @endforeach
                 </select>
             </label>
-            <label class="min-w-48 flex-1 text-sm font-bold">وضعیت
-                <select name="status" class="mt-2 block w-full rounded-lg border-slate-200 text-sm">
-                    <option value="">همه وضعیت‌ها</option>
-                    @foreach (['new' => 'جدید', 'previewing' => 'در حال بررسی', 'imported' => 'ارسال‌شده برای بررسی آگهی', 'dismissed' => 'سطل زباله'] as $value => $label)
-                        <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
             <button class="rounded-lg bg-info px-5 py-2.5 text-sm font-bold text-white">اعمال فیلتر</button>
         </form>
 
-        <div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        <div class="mx-auto w-full space-y-4 xl:w-[calc(50%-0.5rem)]">
             @forelse ($messages as $message)
                 <article class="admin-card min-w-0 overflow-hidden p-4 sm:p-5" x-data="{ expanded: false }">
                     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -51,7 +53,7 @@
                             </div>
                         @endif
                     </div>
-                    <pre id="telegram-text-{{ $message->id }}" dir="auto" :class="expanded ? 'max-h-none' : 'max-h-80 overflow-hidden'" class="mt-4 break-words whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7 text-slate-800">{{ $message->text }}</pre>
+                    <pre id="telegram-text-{{ $message->id }}" dir="auto" :class="expanded ? 'max-h-none overflow-visible' : 'max-h-80 overflow-y-auto'" class="mt-4 break-words whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7 text-slate-800">{{ $message->text }}</pre>
                     @if (mb_strlen($message->text) > 500 || substr_count($message->text, "\n") > 10)
                         <button type="button" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="telegram-text-{{ $message->id }}" class="mt-2 text-sm font-bold text-info hover:underline" x-text="expanded ? 'نمایش کمتر' : 'نمایش کامل متن'">نمایش کامل متن</button>
                     @endif

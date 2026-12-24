@@ -188,6 +188,7 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::get('/listings', [AdminListingController::class, 'index'])->name('admin.listings.index');
     Route::get('/listings/archive', [AdminListingController::class, 'archiveIndex'])->name('admin.listings.archive');
     Route::post('/listings/bulk-archive', [AdminListingController::class, 'bulkArchive'])->name('admin.listings.bulk-archive');
+    Route::post('/listings/bulk-action', [AdminListingController::class, 'bulkAction'])->name('admin.listings.bulk-action');
     Route::post('/listings/archive/{listing}/restore', [AdminListingController::class, 'restoreListing'])->whereNumber('listing')->name('admin.listings.restore');
     Route::delete('/listings/{listing}', [AdminListingController::class, 'archiveListing'])->name('admin.listings.destroy');
     Route::get('/listing-packages', [\App\Http\Controllers\Admin\ListingPackageController::class, 'index'])->name('admin.listing-packages.index')->middleware(\App\Http\Middleware\EnsureAdminPriorityModule::class.':listing-packages');
