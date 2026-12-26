@@ -61,6 +61,36 @@ class TelegramReaderTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(count, 0)
             self.assertEqual(store.cursor(9001), 77)
 
+    async def test_new_video_message_is_downloaded_and_queued_with_text_metadata(self):
+        class VideoClient(FakeClient):
+            def __init__(self, folder):
+                super().__init__()
+                self.message.message = ""
+                self.message.video = object()
+                self.message.file = SimpleNamespace(size=4, mime_type="video/mp4", name="offer.mp4")
+                self.folder = folder
+
+            async def download_media(self, _message, file):
+                Path(file).write_bytes(b"video")
+                return file
+
+            async def iter_messages(self, _entity, **kwargs):
+                self.iter_calls.append(kwargs)
+                if kwargs.get("min_id") == 76:
+                    yield self.message
+
+        with tempfile.TemporaryDirectory() as folder:
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            store.initialize_cursor(9001, 76)
+            client = VideoClient(folder)
+            count = await poll_channels(client, ("digistocki",), store)
+            item = store.queued()[0]
+
+            self.assertEqual(count, 1)
+            self.assertEqual(item["video_mime_type"], "video/mp4")
+            self.assertEqual(item["video_size_bytes"], 5)
+            self.assertEqual(Path(item["video_path"]).read_bytes(), b"video")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -77,6 +77,31 @@ class ApiClientTests(unittest.TestCase):
         self.assertEqual(request.headers["Authorization"], "Bearer secret")
         self.assertEqual(timeout, 20)
 
+    def test_video_delivery_uses_multipart_and_marks_row_sent(self):
+        with tempfile.TemporaryDirectory() as folder:
+            video = Path(folder) / "clip.mp4"
+            video.write_bytes(b"test video bytes")
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            store.add({"channel_id": 44, "channel_username": "sample", "message_id": 9,
+                       "published_at": "2026-12-26T08:30:00+00:00", "text": "",
+                       "video_path": str(video), "video_mime_type": "video/mp4", "video_original_name": "clip.mp4",
+                       "video_size_bytes": video.stat().st_size})
+            captured = []
+
+            def fake_urlopen(request, timeout):
+                captured.append(request)
+                return FakeResponse()
+
+            with patch("api_client.urlopen", side_effect=fake_urlopen):
+                self.assertEqual(deliver_pending(store, "https://example.test/inbox", "secret"), 1)
+
+            request = captured[0]
+            self.assertIn("multipart/form-data; boundary=", request.headers["Content-type"])
+            self.assertIn(b'name="messages"', request.data)
+            self.assertIn(b'name="video"', request.data)
+            self.assertIn(b"test video bytes", request.data)
+            self.assertEqual(store.queued_count(), 0)
+
     def test_invalid_registry_response_is_rejected(self):
         with patch("api_client.urlopen", return_value=FakeResponse(b'{"channels":[{"channel_username":"bad"}]}')):
             with self.assertRaises(RuntimeError):

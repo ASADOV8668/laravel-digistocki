@@ -11,6 +11,8 @@ class MessageStore:
     def __init__(self, path: Path):
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
+        self.video_directory = path.parent / "telegram-videos"
+        self.video_directory.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.execute("PRAGMA synchronous=FULL")
@@ -32,6 +34,11 @@ class MessageStore:
                     last_message_id INTEGER NOT NULL
                 );
             """)
+            existing = {row[1] for row in db.execute("PRAGMA table_info(messages)")}
+            for name, sql_type in (("video_path", "TEXT"), ("video_original_name", "TEXT"),
+                                   ("video_mime_type", "TEXT"), ("video_size_bytes", "INTEGER")):
+                if name not in existing:
+                    db.execute(f"ALTER TABLE messages ADD COLUMN {name} {sql_type}")
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
@@ -59,19 +66,31 @@ class MessageStore:
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with self.connect() as db:
             result = db.execute("""INSERT OR IGNORE INTO messages
-                (channel_id, channel_username, message_id, published_at, text, created_at)
-                VALUES (?, ?, ?, ?, ?, ?)""", (item["channel_id"], item["channel_username"],
-                item["message_id"], item["published_at"], item["text"], now))
+                (channel_id, channel_username, message_id, published_at, text, video_path,
+                 video_original_name, video_mime_type, video_size_bytes, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", (item["channel_id"], item["channel_username"],
+                item["message_id"], item["published_at"], item["text"], item.get("video_path"),
+                item.get("video_original_name"), item.get("video_mime_type"), item.get("video_size_bytes"), now))
             db.execute("""INSERT INTO cursors VALUES (?, ?)
                 ON CONFLICT(channel_id) DO UPDATE SET last_message_id=MAX(last_message_id, excluded.last_message_id)""",
                 (item["channel_id"], item["message_id"]))
-            return result.rowcount == 1
+            inserted = result.rowcount == 1
+        if not inserted and item.get("video_path"):
+            video_path = Path(item["video_path"])
+            if not video_path.is_absolute():
+                video_path = self.path.parent / video_path
+            video_path.unlink(missing_ok=True)
+        return inserted
 
     def queued(self, limit: int = 100) -> list[dict]:
         with self.connect() as db:
-            return [dict(row) for row in db.execute(
+            rows = [dict(row) for row in db.execute(
                 "SELECT * FROM messages WHERE status='queued' ORDER BY created_at, channel_id, message_id LIMIT ?", (limit,)
             )]
+        for row in rows:
+            if row.get("video_path"):
+                row["video_path"] = str((self.path.parent / row["video_path"]).resolve())
+        return rows
 
     def delivered(self, channel_id: int, message_id: int) -> None:
         with self.connect() as db:

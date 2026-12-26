@@ -28,6 +28,14 @@ class StorageTests(unittest.TestCase):
             store.delivered(44, 8)
             self.assertEqual(store.queued_count(), 0)
 
+    def test_existing_database_is_migrated_with_optional_video_columns(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "messages.sqlite3"
+            store = MessageStore(path)
+            with store.connect() as db:
+                columns = {row[1] for row in db.execute("PRAGMA table_info(messages)")}
+            self.assertTrue({"video_path", "video_original_name", "video_mime_type", "video_size_bytes"}.issubset(columns))
+
 
 if __name__ == "__main__":
     unittest.main()

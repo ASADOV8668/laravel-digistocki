@@ -3,6 +3,7 @@ from __future__ import annotations
 import getpass
 import sys
 from datetime import timezone
+from pathlib import Path
 
 from storage import MessageStore
 
@@ -54,8 +55,29 @@ async def poll_channels(
                     when = when.replace(tzinfo=timezone.utc)
                 else:
                     when = when.astimezone(timezone.utc)
+                text = message.message or ""
                 item = {"channel_id": channel_id, "channel_username": username, "message_id": int(message.id),
-                        "published_at": when.isoformat(timespec="seconds"), "text": message.message or ""}
+                        "published_at": when.isoformat(timespec="seconds"), "text": text}
+                media = getattr(message, "video", None)
+                mime_type = getattr(getattr(message, "file", None), "mime_type", None)
+                if media or (mime_type and mime_type.startswith("video/")):
+                    size = getattr(getattr(message, "file", None), "size", None)
+                    if size is not None and size > 50 * 1024 * 1024:
+                        raise RuntimeError("Telegram video exceeds the 50 MB review-queue limit")
+                    filename = f"{channel_id}-{int(message.id)}.video"
+                    target = store.video_directory / filename
+                    downloaded = await client.download_media(message, file=str(target))
+                    if not downloaded or not target.is_file():
+                        raise RuntimeError("Telegram video download did not produce a local file")
+                    actual_size = target.stat().st_size
+                    if actual_size > 50 * 1024 * 1024:
+                        target.unlink(missing_ok=True)
+                        raise RuntimeError("Telegram video exceeds the 50 MB review-queue limit")
+                    item.update({"video_path": str(target.relative_to(store.path.parent)),
+                                 "video_original_name": getattr(getattr(message, "file", None), "name", None) or filename,
+                                 "video_mime_type": mime_type or "video/mp4", "video_size_bytes": actual_size})
+                elif not text.strip():
+                    continue
                 added += int(store.add(item))
             print(f"@{username}: stored {added} new message(s).")
             total += added

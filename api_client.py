@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import json
+import mimetypes
 import re
 import time
+import uuid
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -88,10 +91,31 @@ def deliver_pending(
             "date_utc": item["published_at"],
             "text": item["text"],
         }]}
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        video_path = item.get("video_path")
+        if video_path:
+            video = Path(video_path)
+            if not video.is_file() or video.stat().st_size > 50 * 1024 * 1024:
+                store.failed(item["channel_id"], item["message_id"], "Video file missing or exceeds 50 MB")
+                continue
+            boundary = "----DigiStocki" + uuid.uuid4().hex
+            mime_type = item.get("video_mime_type") or mimetypes.guess_type(video.name)[0] or "video/mp4"
+            safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", item.get("video_original_name") or video.name)[:120]
+            metadata = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            chunks = [
+                f"--{boundary}\r\nContent-Disposition: form-data; name=\"messages\"\r\nContent-Type: application/json; charset=utf-8\r\n\r\n".encode(),
+                metadata,
+                f"\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"video\"; filename=\"{safe_name}\"\r\nContent-Type: {mime_type}\r\n\r\n".encode(),
+                video.read_bytes(),
+                f"\r\n--{boundary}--\r\n".encode(),
+            ]
+            body = b"".join(chunks)
+            content_type = f"multipart/form-data; boundary={boundary}"
+        else:
+            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            content_type = "application/json"
         for attempt in range(attempts):
             request = Request(url, data=body, method="POST", headers={
-                "Authorization": f"Bearer {token}", "Content-Type": "application/json",
+                "Authorization": f"Bearer {token}", "Content-Type": content_type,
                 "Idempotency-Key": f"telegram:{item['channel_id']}:{item['message_id']}",
             })
             try:
