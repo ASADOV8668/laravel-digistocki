@@ -881,7 +881,12 @@ TEXT
         $preview = $this->post(route('admin.listing-imports.test.preview', ['seller' => $seller->id]), [
             'text' => $message->text,
             'telegram_message_id' => $message->id,
-        ])->assertOk()->assertSee('phone.jpg')->assertSee('offer.mp4');
+        ])->assertOk()
+            ->assertSee('phone.jpg')
+            ->assertSee('offer.mp4')
+            ->assertSee('نمایش عکس آگهی')
+            ->assertSee('نمایش ویدیو آگهی')
+            ->assertSee('رسانه‌های مربوط به');
 
         $this->post(route('admin.listing-imports.test.store', ['seller' => $seller->id]), [
             'token' => $preview->viewData('token'),
