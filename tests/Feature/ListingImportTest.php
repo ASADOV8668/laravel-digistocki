@@ -372,6 +372,31 @@ TEXT)['items'];
         $this->assertNotContains(null, array_column($rows, 'color'));
     }
 
+    public function test_activation_heading_before_models_is_inherited_until_changed(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $parser = app(ListingImportParserRegistry::class)->make(ListingImportParser::where('key', 'unified_price_list')->firstOrFail());
+        $rows = $parser->parse(<<<'TEXT'
+نات اکتیو
+بدون کد
+17 Normal 256 CH
+🤍White 💰 271000
+🖤Black 💰 274000
+💜Lavender 💰 271000
+💙Blue 💰 272000
+💚Sage 💰 272000
+16 Pro 128 CH
+🖤Black 💰 200000
+Active
+15 Pro 256 ZAA
+🤍White 💰 180000
+TEXT)['items'];
+
+        $this->assertSame(['NotACT', 'NotACT', 'NotACT', 'NotACT', 'NotACT', 'NotACT', 'Active'], array_column($rows, 'activation_status'));
+        $this->assertSame([271000000, 274000000, 271000000, 272000000, 272000000, 200000000, 180000000], array_column($rows, 'price'));
+        $this->assertFalse($rows[0]['registered']);
+    }
+
     public function test_unified_inventory_inherits_battery_and_uses_editable_activation_terms(): void
     {
         $this->seed(CatalogSeeder::class);

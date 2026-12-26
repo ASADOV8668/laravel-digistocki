@@ -61,11 +61,20 @@ class UnifiedParser extends AbstractListingImportParser
         $items = [];
         $header = null;
         $headerActivation = null;
+        $inheritedActivation = null;
         $record = null;
         $priceBlock = null;
         $inheritedRegistrationStatus = null;
 
         foreach ($lines as $line) {
+            // A standalone activation heading can precede the first model.
+            $headingActivation = $this->activationLine($line);
+            if ($headingActivation !== null) {
+                $inheritedActivation = $headingActivation;
+                if ($header === null && $record === null && $priceBlock === null) {
+                    continue;
+                }
+            }
             // Contact and shop footer lines do not describe inventory.
             if (preg_match('/^(?:🏬|🏪|📞|☎|📱\s*0\d|همراه همیشگی)/u', $line)) {
                 $this->flushPriceBlock($items, $priceBlock);
@@ -92,6 +101,7 @@ class UnifiedParser extends AbstractListingImportParser
                 $record = $header = null;
                 $headerActivation = null;
                 $priceBlock = $this->priceBlock($model['model'], $line, $inheritedRegistrationStatus);
+                $priceBlock['activation'] ??= $inheritedActivation;
 
                 continue;
             }
@@ -121,6 +131,7 @@ class UnifiedParser extends AbstractListingImportParser
                     'model' => $previous['model'],
                     'lines' => [$line],
                     'price' => null,
+                    'activation' => $previous['activation'] ?? $inheritedActivation,
                     'registration_status' => $previous['registration_status'] ?? $inheritedRegistrationStatus,
                 ];
 
@@ -148,11 +159,11 @@ class UnifiedParser extends AbstractListingImportParser
 
             if ($modelLine) {
                 $header = $heading ? $title[1] : $model['model'];
-                $headerActivation = null;
+                $headerActivation = $inheritedActivation;
                 if ($heading) {
                     continue;
                 }
-                $record = ['model' => $model['model'], 'lines' => [$line], 'price' => $price, 'registration_status' => $inheritedRegistrationStatus];
+                $record = ['model' => $model['model'], 'lines' => [$line], 'price' => $price, 'activation' => $inheritedActivation, 'registration_status' => $inheritedRegistrationStatus];
             } elseif ($record !== null) {
                 $record['lines'][] = $line;
                 $record['price'] ??= $price;
