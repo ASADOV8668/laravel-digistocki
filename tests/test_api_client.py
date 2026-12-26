@@ -166,6 +166,26 @@ class ApiClientTests(unittest.TestCase):
         self.assertIn("HTTP 401", output.getvalue())
         self.assertNotIn("secret", output.getvalue())
 
+    def test_delivery_logs_laravel_validation_fields_for_422_and_keeps_message_queued(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            store.add({"channel_id": 44, "channel_username": "sample", "message_id": 12,
+                       "published_at": "2026-12-24T08:30:00+00:00", "text": "price list"})
+            body = json.dumps({"message": "The given data was invalid.", "errors": {
+                "messages.0.date_utc": ["The messages.0.date utc field is required."],
+            }}).encode()
+            error = HTTPError("https://example.test/inbox", 422, "Unprocessable Entity", {}, io.BytesIO(body))
+
+            with patch("api_client.urlopen", side_effect=error):
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    self.assertEqual(deliver_pending(store, "https://example.test/inbox", "secret", attempts=1), 0)
+
+            self.assertIn("messages.0.date_utc", output.getvalue())
+            self.assertIn("field is required", output.getvalue())
+            self.assertEqual(store.queued_count(), 1)
+            self.assertNotIn("secret", output.getvalue())
+
     def test_missing_registry_does_not_fall_back_to_test_channels(self):
         self.assertEqual(resolve_channels(None, None), ())
 

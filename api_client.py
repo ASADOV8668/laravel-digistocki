@@ -11,6 +11,47 @@ from urllib.request import Request, urlopen
 from storage import MessageStore
 
 
+def _http_error_summary(exc: HTTPError) -> str:
+    status = f"HTTP Error {exc.code}: {exc.reason}"
+    if exc.code != 422:
+        return status
+
+    try:
+        payload = json.loads(exc.read(8192).decode("utf-8", errors="replace"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return status
+    finally:
+        exc.close()
+    if not isinstance(payload, dict):
+        return status
+
+    details = []
+    errors = payload.get("errors")
+    if isinstance(errors, dict):
+        for field, messages in list(errors.items())[:8]:
+            if not isinstance(field, str):
+                continue
+            if isinstance(messages, list):
+                safe_messages = [message.strip() for message in messages if isinstance(message, str) and message.strip()]
+            elif isinstance(messages, str) and messages.strip():
+                safe_messages = [messages.strip()]
+            else:
+                safe_messages = []
+            if safe_messages:
+                details.append(f"{field}: {'; '.join(safe_messages[:2])}")
+    if not details and isinstance(payload.get("message"), str):
+        message = payload["message"].strip()
+        if message:
+            details.append(message)
+
+    if not details:
+        return status
+    # Laravel validation responses contain field names and rule messages. Bound
+    # their size so unexpected HTML or oversized responses never flood Telerun logs.
+    detail = " | ".join(details).replace("\r", " ").replace("\n", " ")[:700]
+    return f"{status} ({detail})"
+
+
 def fetch_authorized_channels(url: str, token: str, timeout: int = 20) -> tuple[str, ...]:
     request = Request(url, method="GET", headers={
         "Authorization": f"Bearer {token}",
@@ -155,7 +196,14 @@ def deliver_pending(
                         delivered += 1
                         break
                     raise RuntimeError(f"API returned HTTP {response.status}")
-            except (HTTPError, URLError, TimeoutError, RuntimeError) as exc:
+            except HTTPError as exc:
+                summary = _http_error_summary(exc)
+                if attempt + 1 == attempts:
+                    store.failed(item["channel_id"], item["message_id"], summary)
+                    print(f"Delivery deferred for {item['channel_username']}:{item['message_id']}: {summary}")
+                else:
+                    time.sleep(2 ** attempt)
+            except (URLError, TimeoutError, RuntimeError) as exc:
                 if attempt + 1 == attempts:
                     store.failed(item["channel_id"], item["message_id"], str(exc))
                     print(f"Delivery deferred for {item['channel_username']}:{item['message_id']}: {exc}")
