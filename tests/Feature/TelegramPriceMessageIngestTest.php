@@ -6,6 +6,8 @@ use App\Models\SellerStore;
 use App\Models\TelegramPriceMessage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TelegramPriceMessageIngestTest extends TestCase
@@ -128,5 +130,51 @@ class TelegramPriceMessageIngestTest extends TestCase
 
         $this->getJson('/integrations/telegram/price-channels')->assertUnauthorized();
         $this->withToken('wrong-token')->getJson('/integrations/telegram/price-channels')->assertUnauthorized();
+    }
+
+    public function test_video_message_is_saved_to_private_storage_and_kept_in_review_queue(): void
+    {
+        Storage::fake('local');
+        config(['services.telegram_price_reader.token' => 'test-only-token']);
+        $owner = User::factory()->create();
+        SellerStore::create([
+            'user_id' => $owner->id, 'slug' => 'video-price-store', 'name' => 'فروشگاه ویدیویی',
+            'approval_status' => 'approved', 'is_enabled' => true, 'is_admin_disabled' => false,
+            'telegram_channel' => 'videochannel', 'telegram_bot_authorized' => true,
+        ]);
+
+        $this->withToken('test-only-token')->post('/integrations/telegram/price-messages', [
+            'messages' => json_encode([[
+                'channel_id' => 7878, 'channel_username' => 'videochannel', 'message_id' => 91,
+                'date_utc' => '2026-12-26T08:30:00+00:00', 'text' => '',
+            ]]),
+            'video' => UploadedFile::fake()->create('offer.mp4', 128, 'video/mp4'),
+        ])->assertOk()->assertJson(['accepted' => 1, 'created' => 1]);
+
+        $message = TelegramPriceMessage::query()->firstOrFail();
+        $this->assertSame('new', $message->status);
+        $this->assertNotEmpty($message->video_path);
+        Storage::disk('local')->assertExists($message->video_path);
+    }
+
+    public function test_video_playback_route_requires_admin_access_and_streams_private_file(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('telegram-price-videos/clip.mp4', 'video bytes');
+        $message = TelegramPriceMessage::query()->create([
+            'channel_id' => 7879, 'channel_username' => 'videochannel', 'message_id' => 92,
+            'message_date' => now(), 'text' => '', 'status' => 'new',
+            'video_path' => 'telegram-price-videos/clip.mp4', 'video_mime_type' => 'video/mp4',
+            'video_original_name' => 'clip.mp4', 'video_size_bytes' => 11,
+        ]);
+        $url = route('admin.listing-imports.automatic.video', $message);
+
+        $this->get($url)->assertRedirect(route('login'));
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get($url)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'video/mp4')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private');
     }
 }

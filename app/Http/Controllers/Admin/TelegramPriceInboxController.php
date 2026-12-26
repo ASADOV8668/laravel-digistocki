@@ -7,7 +7,9 @@ use App\Models\TelegramPriceMessage;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class TelegramPriceInboxController extends Controller
 {
@@ -48,6 +50,29 @@ class TelegramPriceInboxController extends Controller
             'seller' => $seller->id,
             'telegram_message' => $telegramPriceMessage->id,
         ]);
+    }
+
+    public function video(Request $request, TelegramPriceMessage $telegramPriceMessage): BinaryFileResponse
+    {
+        abort_unless($request->user()->canAccessAdminArea('listing-imports'), 403);
+        abort_unless($telegramPriceMessage->video_path, 404);
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($telegramPriceMessage->video_path), 404);
+
+        $mime = in_array($telegramPriceMessage->video_mime_type, ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v'], true)
+            ? $telegramPriceMessage->video_mime_type
+            : 'application/octet-stream';
+
+        $response = response()->file($disk->path($telegramPriceMessage->video_path), [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename="telegram-video-'.(int) $telegramPriceMessage->message_id.'"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+        $response->setPrivate();
+        $response->setMaxAge(0);
+        $response->headers->addCacheControlDirective('no-store');
+
+        return $response;
     }
 
     public function dismiss(Request $request, TelegramPriceMessage $telegramPriceMessage): RedirectResponse

@@ -53,9 +53,23 @@
                             </div>
                         @endif
                     </div>
-                    <pre id="telegram-text-{{ $message->id }}" dir="auto" :class="expanded ? 'max-h-none overflow-visible' : 'max-h-80 overflow-y-auto'" class="mt-4 break-words whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7 text-slate-800">{{ $message->text }}</pre>
-                    @if (mb_strlen($message->text) > 500 || substr_count($message->text, "\n") > 10)
-                        <button type="button" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="telegram-text-{{ $message->id }}" class="mt-2 text-sm font-bold text-info hover:underline" x-text="expanded ? 'نمایش کمتر' : 'نمایش کامل متن'">نمایش کامل متن</button>
+                    @if (filled($message->text))
+                        <pre id="telegram-text-{{ $message->id }}" dir="auto" :class="expanded ? 'max-h-none overflow-visible' : 'max-h-80 overflow-y-auto'" class="mt-4 break-words whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7 text-slate-800">{{ $message->text }}</pre>
+                        @if (mb_strlen($message->text) > 500 || substr_count($message->text, "\n") > 10)
+                            <button type="button" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="telegram-text-{{ $message->id }}" class="mt-2 text-sm font-bold text-info hover:underline" x-text="expanded ? 'نمایش کمتر' : 'نمایش کامل متن'">نمایش کامل متن</button>
+                        @endif
+                    @endif
+                    @if ($message->video_path)
+                        <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                            <p class="mb-2 text-sm font-bold text-slate-700">ویدیوی پیام</p>
+                            <video class="max-h-[28rem] w-full rounded-lg bg-black" controls preload="metadata" playsinline>
+                                <source src="{{ route('admin.listing-imports.automatic.video', $message) }}" type="{{ in_array($message->video_mime_type, ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v'], true) ? $message->video_mime_type : 'video/mp4' }}">
+                                مرورگر شما پخش ویدیو را پشتیبانی نمی‌کند.
+                            </video>
+                            @if ($message->video_original_name)
+                                <p class="mt-2 break-all text-xs text-slate-500">{{ $message->video_original_name }}</p>
+                            @endif
+                        </div>
                     @endif
                     @if (in_array($message->status, ['new', 'previewing'], true))
                         <div class="mt-4 flex flex-wrap items-end gap-3">
