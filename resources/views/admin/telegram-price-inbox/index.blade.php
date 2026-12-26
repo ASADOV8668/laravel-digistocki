@@ -9,7 +9,7 @@
         </div>
     </x-slot>
 
-    <section class="space-y-5">
+    <section class="space-y-5" data-telegram-inbox>
         <div class="admin-card p-5 text-sm leading-7 text-slate-600">
             پیام‌ها پس از دریافت در این صف ذخیره می‌شوند. برای هر پیام فروشگاه را انتخاب کنید تا متن وارد پیش‌نمایش تست ایمپورت شود. ثبت نهایی از همان‌جا آگهی را فقط برای بررسی مدیر می‌سازد.
         </div>
@@ -36,9 +36,9 @@
             <button class="rounded-lg bg-info px-5 py-2.5 text-sm font-bold text-white">اعمال فیلتر</button>
         </form>
 
-        <div class="mx-auto w-full space-y-4 xl:w-[calc(50%-0.5rem)]">
-            @forelse ($messages as $message)
-                <article class="admin-card min-w-0 overflow-hidden p-4 sm:p-5" x-data="{ expanded: false }">
+        <div class="mx-auto w-full space-y-4 xl:w-[calc(50%-0.5rem)]" data-inbox-list>
+            @foreach ($messages as $message)
+                <article class="admin-card min-w-0 overflow-hidden p-4 sm:p-5" data-inbox-card x-data="{ expanded: false }">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="rounded-full bg-info/10 px-3 py-1 text-xs font-bold text-info" dir="ltr">{{ '@'.$message->channel_username }}</span>
@@ -95,7 +95,7 @@
                                 </label>
                                 <button class="rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-white">باز کردن پیش‌نمایش</button>
                             </form>
-                            <form method="POST" action="{{ route('admin.listing-imports.automatic.dismiss', $message) }}">
+                            <form method="POST" data-inbox-action action="{{ route('admin.listing-imports.automatic.dismiss', $message) }}">
                                 @csrf @method('PATCH')
                                 <button type="submit" title="انتقال به سطل زباله" aria-label="انتقال پیام به سطل زباله" class="rounded-lg border border-slate-200 p-2.5 text-error hover:bg-error/10"><x-heroicon-o-trash class="h-5 w-5" /></button>
                             </form>
@@ -103,21 +103,71 @@
                     @endif
                     @if ($message->status === 'dismissed')
                         <div class="mt-4 flex flex-wrap gap-3">
-                            <form method="POST" action="{{ route('admin.listing-imports.automatic.restore', $message) }}">
+                            <form method="POST" data-inbox-action action="{{ route('admin.listing-imports.automatic.restore', $message) }}">
                                 @csrf @method('PATCH')
                                 <button type="submit" class="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600">بازگرداندن به صف</button>
                             </form>
-                            <form method="POST" action="{{ route('admin.listing-imports.automatic.destroy', $message) }}" onsubmit="return confirm('این پیام برای همیشه حذف می‌شود و قابل بازگردانی نیست. ادامه می‌دهید؟')">
+                            <form method="POST" data-inbox-action action="{{ route('admin.listing-imports.automatic.destroy', $message) }}" onsubmit="return confirm('این پیام برای همیشه حذف می‌شود و قابل بازگردانی نیست. ادامه می‌دهید؟')">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-error/30 px-4 py-2.5 text-sm font-bold text-error hover:bg-error/10"><x-heroicon-o-trash class="h-5 w-5" />حذف دائمی</button>
                             </form>
                         </div>
                     @endif
                 </article>
-            @empty
-                <div class="admin-card p-10 text-center text-sm text-slate-500">پیامی با این فیلترها پیدا نشد.</div>
-            @endforelse
+            @endforeach
+            <div data-inbox-empty @if ($messages->isNotEmpty()) hidden @endif class="admin-card p-10 text-center text-sm text-slate-500">پیامی با این فیلترها پیدا نشد.</div>
         </div>
         {{ $messages->links() }}
+        <div data-inbox-notice role="status" aria-live="polite" hidden class="fixed bottom-4 inset-x-4 z-50 mx-auto max-w-md rounded-lg bg-slate-800 px-4 py-3 text-center text-sm font-bold text-white shadow-lg"></div>
     </section>
+
+    @push('scripts')
+        <script>
+            (() => {
+                const inbox = document.querySelector('[data-telegram-inbox]');
+                if (!inbox) return;
+                const list = inbox.querySelector('[data-inbox-list]');
+                const notice = inbox.querySelector('[data-inbox-notice]');
+                let noticeTimer;
+                const notify = message => {
+                    notice.textContent = message;
+                    notice.hidden = false;
+                    clearTimeout(noticeTimer);
+                    noticeTimer = setTimeout(() => { notice.hidden = true; }, 5000);
+                };
+
+                inbox.addEventListener('submit', async event => {
+                    const form = event.target;
+                    if (event.defaultPrevented || !form.matches('[data-inbox-action]')) return;
+                    event.preventDefault();
+                    const card = form.closest('[data-inbox-card]');
+                    if (!card || card.dataset.busy) return;
+                    card.dataset.busy = '1';
+                    const buttons = card.querySelectorAll('button[type="submit"]');
+                    const data = new FormData(form);
+                    buttons.forEach(button => { button.disabled = true; });
+                    try {
+                        const response = await fetch(form.action, {
+                            method: 'POST', body: data, credentials: 'same-origin',
+                            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        });
+                        if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+                            throw new Error(response.status === 419 ? 'نشست شما منقضی شده است. دوباره وارد پنل شوید.' : 'عملیات انجام نشد. وضعیت پیام را بررسی و دوباره تلاش کنید.');
+                        }
+                        const result = await response.json();
+                        const position = { left: window.scrollX, top: window.scrollY, behavior: 'instant' };
+                        card.remove();
+                        list.querySelector('[data-inbox-empty]').hidden = !!list.querySelector('[data-inbox-card]');
+                        window.scrollTo(position);
+                        notify(result.message);
+                    } catch (error) {
+                        notify(error.message || 'ارتباط با سرور برقرار نشد. دوباره تلاش کنید.');
+                    } finally {
+                        delete card.dataset.busy;
+                        buttons.forEach(button => { button.disabled = false; });
+                    }
+                });
+            })();
+        </script>
+    @endpush
 </x-admin-layout>

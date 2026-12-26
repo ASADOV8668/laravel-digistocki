@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TelegramPriceMessage;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -98,25 +99,30 @@ class TelegramPriceInboxController extends Controller
         return $response;
     }
 
-    public function dismiss(Request $request, TelegramPriceMessage $telegramPriceMessage): RedirectResponse
+    public function dismiss(Request $request, TelegramPriceMessage $telegramPriceMessage): RedirectResponse|JsonResponse
     {
         abort_unless($request->user()->canAccessAdminArea('listing-imports'), 403);
         abort_unless(in_array($telegramPriceMessage->status, ['new', 'previewing'], true), 409);
         $telegramPriceMessage->update(['status' => 'dismissed', 'reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
 
-        return back()->with('status', 'پیام به سطل زباله منتقل شد.');
+        $message = 'پیام به سطل زباله منتقل شد.';
+
+        return $request->expectsJson() ? response()->json(['message' => $message]) : back()->with('status', $message);
     }
 
-    public function restore(Request $request, TelegramPriceMessage $telegramPriceMessage): RedirectResponse
+    public function restore(Request $request, TelegramPriceMessage $telegramPriceMessage): RedirectResponse|JsonResponse
     {
         abort_unless($request->user()->canAccessAdminArea('listing-imports'), 403);
         abort_unless($telegramPriceMessage->status === 'dismissed', 409);
         $telegramPriceMessage->update(['status' => 'new', 'reviewed_by' => null, 'reviewed_at' => null]);
 
-        return redirect()->route('admin.listing-imports.automatic.index')->with('status', 'پیام به صف بررسی بازگردانده شد.');
+        $message = 'پیام به صف بررسی بازگردانده شد.';
+
+        return $request->expectsJson() ? response()->json(['message' => $message])
+            : redirect()->route('admin.listing-imports.automatic.index')->with('status', $message);
     }
 
-    public function destroy(Request $request, TelegramPriceMessage $telegramPriceMessage): RedirectResponse
+    public function destroy(Request $request, TelegramPriceMessage $telegramPriceMessage): RedirectResponse|JsonResponse
     {
         abort_unless($request->user()->canAccessAdminArea('listing-imports'), 403);
         abort_unless($telegramPriceMessage->status === 'dismissed', 409);
@@ -127,8 +133,10 @@ class TelegramPriceInboxController extends Controller
         Storage::disk('local')->delete(array_values(array_unique($paths)));
         $telegramPriceMessage->delete();
 
-        return redirect()->route('admin.listing-imports.automatic.index', ['status' => 'dismissed'])
-            ->with('status', 'پیام برای همیشه حذف شد.');
+        $message = 'پیام برای همیشه حذف شد.';
+
+        return $request->expectsJson() ? response()->json(['message' => $message])
+            : redirect()->route('admin.listing-imports.automatic.index', ['status' => 'dismissed'])->with('status', $message);
     }
 
     private function normalizeChannel(string $channel): string
