@@ -31,6 +31,9 @@ abstract class AbstractListingImportParser implements ListingImportParser
 
     private array $termAttributes = [];
 
+    /** @var array<int, Attribute|null> */
+    private array $activationAttributes = [];
+
     /** @var array<string, Collection> */
     private array $namedTerms = [];
 
@@ -137,6 +140,9 @@ abstract class AbstractListingImportParser implements ListingImportParser
                 unset($termValues[$batteryId]);
             }
             $attributes = array_replace($attributes, $termValues);
+            if ($activation = $extra['activation_status'] ?? null) {
+                $this->applyActivationAttribute($attributes, $model->id, $activation);
+            }
             if ($id = $this->attributeId('color')) {
                 $color = $attributes[$id] ?? $color;
                 $candidates = $this->colorCandidates($termText);
@@ -530,6 +536,34 @@ abstract class AbstractListingImportParser implements ListingImportParser
         }
 
         return preg_replace('/\s+/', '', strtolower(($match[1] ?? '').' '.($match[2] ?? ''))) ?: null;
+    }
+
+    private function applyActivationAttribute(array &$attributes, int $modelId, string $activation): void
+    {
+        if (! array_key_exists($modelId, $this->activationAttributes)) {
+            $this->activationAttributes[$modelId] = Attribute::query()->where('is_active', true)
+                ->visibleForModel($modelId)->with('optionRestrictions')
+                ->where(fn ($query) => $query->where('slug', 'activation_status')->orWhere('name', 'like', '%ACT/NOT%'))
+                ->orderByRaw("CASE WHEN slug = 'activation_status' THEN 0 ELSE 1 END")->first();
+        }
+        $attribute = $this->activationAttributes[$modelId];
+        if (! $attribute) {
+            return;
+        }
+
+        unset($attributes[$attribute->id]);
+        foreach ($attribute->optionsForModel($modelId) as $option) {
+            $normalized = preg_replace('/[\s\x{200C}_-]+/u', '', mb_strtolower(trim($option)));
+            $status = match ($normalized) {
+                'active', 'act', 'a', 'اکتیو', 'اکت', 'فعال' => 'Active',
+                'notact', 'notactive', 'not', 'nat', 'ناتاکتیو', 'ناتاکت', 'غیرفعال' => 'NotACT',
+                default => null,
+            };
+            if ($status === $activation) {
+                $attributes[$attribute->id] = $option;
+                return;
+            }
+        }
     }
 
     private function attributeId(string $slug): ?int

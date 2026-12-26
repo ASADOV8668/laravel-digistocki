@@ -372,6 +372,28 @@ TEXT)['items'];
         $this->assertNotContains(null, array_column($rows, 'color'));
     }
 
+    public function test_legacy_activation_attribute_is_selected_in_preview(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $activation = Attribute::where('slug', 'activation_status')->firstOrFail();
+        $activation->update(['slug' => null, 'name' => 'وضعیت(ACT/NOT)', 'options' => ['Active', 'NotACT']]);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seller = User::factory()->create();
+        $parser = ListingImportParser::where('key', 'unified_price_list')->firstOrFail();
+        SellerStore::create([
+            'user_id' => $seller->id, 'slug' => 'legacy-activation-'.$seller->id,
+            'name' => 'فروشگاه آزمایشی', 'approval_status' => 'approved',
+            'listing_import_parser_id' => $parser->id,
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('admin.listing-imports.test.preview', ['seller' => $seller->id]), [
+            'text' => "نات اکتیو\nبدون کد\n17 Normal 256 CH\n🤍White 💰 271000\n🖤Black 💰 274000\nActive\n💙Blue 💰 272000",
+        ])->assertOk();
+        $rows = $response->viewData('rows');
+        $this->assertSame(['NotACT', 'NotACT', 'Active'], array_map(fn ($row) => $row['attributes'][$activation->id] ?? null, $rows));
+        $this->assertSame(['Active', 'NotACT'], collect($rows[0]['attribute_definitions'])->firstWhere('id', $activation->id)['options']);
+    }
+
     public function test_activation_heading_before_models_is_inherited_until_changed(): void
     {
         $this->seed(CatalogSeeder::class);
