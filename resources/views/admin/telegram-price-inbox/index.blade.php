@@ -59,16 +59,26 @@
                             <button type="button" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="telegram-text-{{ $message->id }}" class="mt-2 text-sm font-bold text-info hover:underline" x-text="expanded ? 'نمایش کمتر' : 'نمایش کامل متن'">نمایش کامل متن</button>
                         @endif
                     @endif
-                    @if ($message->video_path)
+                    @if ($message->reviewMediaItems() !== [])
                         <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                            <p class="mb-2 text-sm font-bold text-slate-700">ویدیوی پیام</p>
-                            <video class="max-h-[28rem] w-full rounded-lg bg-black" controls preload="metadata" playsinline>
-                                <source src="{{ route('admin.listing-imports.automatic.video', $message) }}" type="{{ in_array($message->video_mime_type, ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v'], true) ? $message->video_mime_type : 'video/mp4' }}">
-                                مرورگر شما پخش ویدیو را پشتیبانی نمی‌کند.
-                            </video>
-                            @if ($message->video_original_name)
-                                <p class="mt-2 break-all text-xs text-slate-500">{{ $message->video_original_name }}</p>
-                            @endif
+                            <p class="mb-3 text-sm font-bold text-slate-700">رسانه‌های پیوست</p>
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                @foreach ($message->reviewMediaItems() as $media)
+                                    <div class="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
+                                        @if ($media['kind'] === 'video')
+                                            <video class="max-h-[28rem] w-full rounded-lg bg-black" controls preload="metadata" playsinline>
+                                                <source src="{{ route('admin.listing-imports.automatic.media', [$message, $media['index']]) }}" type="{{ $media['mime_type'] }}">
+                                                مرورگر شما پخش ویدیو را پشتیبانی نمی‌کند.
+                                            </video>
+                                        @else
+                                            <a href="{{ route('admin.listing-imports.automatic.media', [$message, $media['index']]) }}" target="_blank" rel="noopener" aria-label="نمایش تصویر پیوست {{ $loop->iteration }}">
+                                                <img src="{{ route('admin.listing-imports.automatic.media', [$message, $media['index']]) }}" alt="تصویر پیوست {{ $loop->iteration }}" loading="lazy" class="max-h-[28rem] w-full rounded-lg bg-slate-100 object-contain">
+                                            </a>
+                                        @endif
+                                        <p class="mt-2 break-all text-xs text-slate-500">{{ $media['name'] }}</p>
+                                    </div>
+                                @endforeach
+                            </div>
                         </div>
                     @endif
                     @if (in_array($message->status, ['new', 'previewing'], true))

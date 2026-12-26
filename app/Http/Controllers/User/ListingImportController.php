@@ -9,8 +9,8 @@ use App\Models\PhoneModel;
 use App\Models\TelegramPriceMessage;
 use App\Models\User;
 use App\Notifications\PendingListingNotification;
-use App\Services\ImageService;
 use App\Services\DefaultListingImage;
+use App\Services\ImageService;
 use App\Services\ListingImport\ImportedListingService;
 use App\Services\ListingImport\ListingImportParserRegistry;
 use App\Services\ListingMediaService;
@@ -22,7 +22,9 @@ use App\Support\StorageCapacity;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class ListingImportController extends Controller
@@ -39,6 +41,10 @@ class ListingImportController extends Controller
             $preview = $request->session()->get('listing_import.preview.'.$token);
             abort_unless($parser && $this->matchesPreview($request, $preview, $seller, $parser), 419);
             $rows = $preview['rows'];
+            $telegramMessage = is_numeric($preview['telegram_message_id'] ?? null)
+                ? TelegramPriceMessage::query()->find((int) $preview['telegram_message_id'])
+                : null;
+            $telegramMedia = $this->telegramMediaForReview($telegramMessage);
             foreach ($rows as $index => &$row) {
                 $submitted = $request->old('rows.'.$index, []);
                 if (! is_array($submitted)) {
@@ -62,6 +68,7 @@ class ListingImportController extends Controller
                 'token' => $token,
                 'listingDate' => $preview['date'],
                 'colorOptions' => $colorOptions,
+                'telegramMedia' => $telegramMedia,
             ]);
         }
 
@@ -112,6 +119,7 @@ class ListingImportController extends Controller
         $token = bin2hex(random_bytes(16));
         $colorOptions = Attribute::query()->where('slug', 'color')->value('options') ?? [];
         $rows = $this->withAttributeDefinitions($rows, $seller, app(DefaultListingImage::class));
+        $telegramMedia = $this->telegramMediaForReview($telegramMessage);
         $request->session()->put('listing_import.preview.'.$token, [
             'actor_id' => $request->user()->id,
             'seller_id' => $seller->id,
@@ -129,6 +137,7 @@ class ListingImportController extends Controller
             'token' => $token,
             'listingDate' => $listingDate,
             'colorOptions' => $colorOptions,
+            'telegramMedia' => $telegramMedia,
         ]);
     }
 
@@ -159,6 +168,7 @@ class ListingImportController extends Controller
 
         $created = 0;
         $createdListings = [];
+        $createdTelegramMedia = [];
         $telegramMessage = null;
         DB::beginTransaction();
         try {
@@ -213,6 +223,31 @@ class ListingImportController extends Controller
                 }
                 $upload = $request->file('uploads.'.$index);
                 $mediaId = filled($request->input('media_ids.'.$index)) ? (int) $request->input('media_ids.'.$index) : null;
+                $selectedIndices = $request->input('telegram_media.'.$index, []);
+                if (! is_array($selectedIndices)) {
+                    throw ValidationException::withMessages(['telegram_media.'.$index => 'رسانه‌های انتخاب‌شده معتبر نیستند.']);
+                }
+                $availableTelegramMedia = collect($telegramMessage?->reviewMediaItems() ?? [])->keyBy('index');
+                $selectedItems = collect($selectedIndices)->unique()->map(function ($selectedIndex) use ($availableTelegramMedia, $index): array {
+                    if (! is_scalar($selectedIndex) || ! ctype_digit((string) $selectedIndex) || ! $availableTelegramMedia->has((int) $selectedIndex)) {
+                        throw ValidationException::withMessages(['telegram_media.'.$index => 'یکی از رسانه‌های انتخاب‌شده متعلق به این پیام نیست.']);
+                    }
+
+                    return $availableTelegramMedia->get((int) $selectedIndex);
+                })->values();
+                $selectedImages = $selectedItems->where('kind', 'image')->values();
+                $selectedVideos = $selectedItems->where('kind', 'video')->values();
+                $selectedImageCount = $selectedImages->count();
+                if ($selectedVideos->count() > 5) {
+                    throw ValidationException::withMessages(['telegram_media.'.$index => 'برای هر آگهی حداکثر پنج ویدیو انتخاب کنید.']);
+                }
+                if ($selectedImageCount + (($upload || $mediaId) ? 1 : 0) > app(SystemOptions::class)->maxImageUploadCount()) {
+                    throw ValidationException::withMessages(['telegram_media.'.$index => 'تعداد تصاویر انتخاب‌شده از سقف تصاویر هر آگهی بیشتر است.']);
+                }
+                if (! $upload && ! $mediaId && $selectedImages->isNotEmpty()) {
+                    $firstImage = $selectedImages->shift();
+                    $upload = $this->telegramMediaUpload($firstImage);
+                }
                 $defaultImageSource = is_string($source['default_image_source'] ?? null) ? $source['default_image_source'] : null;
                 $colorAttribute = collect($source['attribute_definitions'] ?? [])->firstWhere('slug', 'color');
                 if ($colorAttribute && isset($row['attributes'][$colorAttribute['id']]) && is_string($row['attributes'][$colorAttribute['id']])) {
@@ -225,13 +260,30 @@ class ListingImportController extends Controller
                 $manualColor = $colorAttribute && isset($submittedAttributes[$colorAttribute['id']])
                     && is_string($submittedAttributes[$colorAttribute['id']])
                     && trim($submittedAttributes[$colorAttribute['id']]) !== '';
-                if (! $upload && ! $mediaId && ! $defaultImageSource && ! ($adminImport && $manualColor)) {
+                if (! $upload && ! $mediaId && ! $defaultImageSource && ! ($adminImport && ($manualColor || $selectedVideos->isNotEmpty()))) {
                     throw ValidationException::withMessages(['uploads.'.$index => 'برای این ردیف یک تصویر از رسانه‌ها انتخاب یا تصویر جدیدی آپلود کنید.']);
                 }
                 if (! $adminImport && ! $rules->canCreate($seller)) {
                     return redirect()->route('home')->with('status', 'ثبت آگهی برای این حساب در حال حاضر فعال نیست.');
                 }
-                $createdListings[] = $service->create($seller, $row, $upload, $mediaId, $date, $rules, $imageService, $mediaService, requireReview: $adminImport, defaultImageSource: $defaultImageSource);
+                $listing = $service->create($seller, $row, $upload, $mediaId, $date, $rules, $imageService, $mediaService, requireReview: $adminImport, defaultImageSource: $defaultImageSource);
+                $sortOrder = (int) ($listing->images()->max('sort_order') ?? -1) + 1;
+                foreach ($selectedImages as $imageItem) {
+                    $imageMedia = $mediaService->createFromUpload($seller, $this->telegramMediaUpload($imageItem), $imageService);
+                    $createdTelegramMedia[] = $imageMedia;
+                    $mediaService->attachToListing($listing, $imageMedia, $listing->images()->doesntExist(), $sortOrder++);
+                }
+                $videoOrder = (int) ($listing->videos()->max('sort_order') ?? -1) + 1;
+                foreach ($selectedVideos as $videoItem) {
+                    $videoPath = Storage::disk('local')->path($videoItem['path']);
+                    abort_unless(is_file($videoPath), 422, 'فایل ویدیوی انتخاب‌شده در صف پیدا نشد.');
+                    $videoMedia = $seller->addMediaFromDisk($videoItem['path'], 'local')
+                        ->usingName(pathinfo($videoItem['name'], PATHINFO_FILENAME))
+                        ->toMediaCollection('listing-videos', 'public');
+                    $createdTelegramMedia[] = $videoMedia;
+                    $listing->videos()->create(['media_id' => $videoMedia->id, 'sort_order' => $videoOrder++]);
+                }
+                $createdListings[] = $listing;
                 $created++;
             }
             if ($adminImport && $created === 0) {
@@ -248,6 +300,13 @@ class ListingImportController extends Controller
             DB::commit();
         } catch (\Throwable $exception) {
             DB::rollBack();
+            foreach ($createdTelegramMedia as $media) {
+                try {
+                    $media->delete();
+                } catch (\Throwable) {
+                    // Best-effort cleanup after a failed import transaction.
+                }
+            }
             if ($exception instanceof ValidationException && ! $request->expectsJson()) {
                 return $this->importPage($request, $seller, ['preview' => $token])->withErrors($exception->errors())->withInput();
             }
@@ -279,6 +338,27 @@ class ListingImportController extends Controller
         abort_unless($seller->isUser() && $seller->isSeller(), 404);
 
         return $seller;
+    }
+
+    private function telegramMediaUpload(array $item): UploadedFile
+    {
+        $path = Storage::disk('local')->path($item['path']);
+        abort_unless(is_file($path) && is_readable($path), 422, 'فایل تصویر انتخاب‌شده در صف پیدا نشد.');
+
+        return new UploadedFile($path, $item['name'], $item['mime_type'], null, true);
+    }
+
+    private function telegramMediaForReview(?TelegramPriceMessage $message): array
+    {
+        if (! $message) {
+            return [];
+        }
+
+        return collect($message->reviewMediaItems())
+            ->map(fn (array $item): array => $item + [
+                'url' => route('admin.listing-imports.automatic.media', [$message, $item['index']]),
+            ])
+            ->all();
     }
 
     private function restriction(User $seller, ListingRules $rules): ?string

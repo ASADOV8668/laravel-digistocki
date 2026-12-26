@@ -7,11 +7,11 @@ use App\Services\SavedListingSearchAlerts;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Sadegh19b\LaravelIranCities\Models\City;
 use Sadegh19b\LaravelIranCities\Models\Province;
@@ -85,6 +85,11 @@ class Listing extends Model
     public function primaryImage(): HasOne
     {
         return $this->hasOne(ListingImage::class)->with('media')->where('is_primary', true)->orderBy('sort_order');
+    }
+
+    public function videos(): HasMany
+    {
+        return $this->hasMany(ListingVideo::class)->with('media')->orderBy('sort_order');
     }
 
     public function favorites(): HasMany

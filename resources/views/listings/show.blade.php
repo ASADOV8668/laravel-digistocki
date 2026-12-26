@@ -135,6 +135,22 @@
             @endif
         </div>
 
+        @if ($listing->videos->isNotEmpty())
+            <section class="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm" aria-label="ویدیوهای آگهی">
+                <h2 class="text-sm font-black text-neutral">ویدیوهای آگهی</h2>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    @foreach ($listing->videos as $video)
+                        @if ($video->displayUrl())
+                            <video class="max-h-[32rem] w-full rounded-lg bg-black" controls preload="metadata" playsinline>
+                                <source src="{{ $video->displayUrl() }}" type="{{ $video->media?->mime_type ?: 'video/mp4' }}">
+                                مرورگر شما پخش ویدیو را پشتیبانی نمی‌کند.
+                            </video>
+                        @endif
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         @if ($listing->images->isNotEmpty() || (app(\App\Services\SystemOptions::class)->showListingViews() && $listing->views_count > 5))
             <div class="mt-2 flex items-center justify-between gap-2 px-1 text-xs text-slate-500">
                 @if ($listing->images->isNotEmpty())

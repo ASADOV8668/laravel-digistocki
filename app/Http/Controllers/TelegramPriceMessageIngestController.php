@@ -31,12 +31,24 @@ class TelegramPriceMessageIngestController extends Controller
             'messages.*.message_id' => ['required', 'integer', 'min:1'],
             'messages.*.date_utc' => ['required', 'date'],
             'messages.*.text' => ['nullable', 'string', 'max:200000'],
+            'media' => ['nullable', 'array', 'max:10'],
+            'media.*' => ['file', 'mimetypes:image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,video/x-m4v', 'max:51200'],
             'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/quicktime,video/webm,video/x-m4v', 'max:51200'],
         ]);
-        $video = $request->file('video');
-        abort_if($video && count($validated['messages']) !== 1, 422, 'A video upload must contain exactly one message.');
+        $uploads = $request->file('media', []);
+        $uploads = is_array($uploads) ? array_values($uploads) : [$uploads];
+        if ($request->hasFile('video')) {
+            $uploads[] = $request->file('video');
+        }
+        abort_if($uploads !== [] && count($validated['messages']) !== 1, 422, 'Media uploads must contain exactly one message.');
+        $totalBytes = 0;
+        foreach ($uploads as $file) {
+            $totalBytes += (int) $file->getSize();
+            abort_if(str_starts_with((string) $file->getMimeType(), 'image/') && $file->getSize() > 10 * 1024 * 1024, 422, 'Each image must be 10 MB or smaller.');
+        }
+        abort_if($totalBytes > 50 * 1024 * 1024, 422, 'Combined media must be 50 MB or smaller.');
         foreach ($validated['messages'] as $message) {
-            abort_unless(filled($message['text'] ?? null) || $video, 422, 'A message must contain text or a video.');
+            abort_unless(filled($message['text'] ?? null) || $uploads !== [], 422, 'A message must contain text or media.');
         }
 
         $registeredChannels = SellerStore::query()
@@ -54,24 +66,35 @@ class TelegramPriceMessageIngestController extends Controller
 
         $created = 0;
         foreach ($validated['messages'] as $message) {
-            $videoPath = $video?->store('telegram-price-videos', 'local');
+            $mediaItems = [];
+            foreach ($uploads as $file) {
+                $path = $file->store('telegram-price-media', 'local');
+                $mediaItems[] = [
+                    'path' => $path,
+                    'name' => $file->getClientOriginalName(),
+                    'mime_type' => $file->getMimeType(),
+                    'size_bytes' => (int) $file->getSize(),
+                ];
+            }
+            $firstVideo = collect($mediaItems)->first(fn (array $item): bool => str_starts_with($item['mime_type'], 'video/'));
             $inserted = TelegramPriceMessage::query()->insertOrIgnore([
                 'channel_id' => $message['channel_id'],
                 'channel_username' => strtolower(ltrim($message['channel_username'], '@')),
                 'message_id' => $message['message_id'],
                 'message_date' => $message['date_utc'],
                 'text' => $message['text'] ?? '',
-                'video_path' => $videoPath,
-                'video_original_name' => $video?->getClientOriginalName(),
-                'video_mime_type' => $video?->getMimeType(),
-                'video_size_bytes' => $video?->getSize(),
+                'video_path' => $firstVideo['path'] ?? null,
+                'video_original_name' => $firstVideo['name'] ?? null,
+                'video_mime_type' => $firstVideo['mime_type'] ?? null,
+                'video_size_bytes' => $firstVideo['size_bytes'] ?? null,
+                'media_items' => $mediaItems === [] ? null : json_encode($mediaItems, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
                 'status' => 'new',
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
             $created += $inserted;
-            if ($inserted === 0 && $videoPath) {
-                Storage::disk('local')->delete($videoPath);
+            if ($inserted === 0 && $mediaItems !== []) {
+                Storage::disk('local')->delete(array_column($mediaItems, 'path'));
             }
         }
 

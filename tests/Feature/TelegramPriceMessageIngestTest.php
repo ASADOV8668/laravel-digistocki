@@ -157,6 +157,41 @@ class TelegramPriceMessageIngestTest extends TestCase
         Storage::disk('local')->assertExists($message->video_path);
     }
 
+    public function test_photo_and_video_are_saved_together_as_private_review_media(): void
+    {
+        Storage::fake('local');
+        config(['services.telegram_price_reader.token' => 'test-only-token']);
+        $owner = User::factory()->create();
+        SellerStore::create([
+            'user_id' => $owner->id, 'slug' => 'mixed-media-price-store', 'name' => 'فروشگاه رسانه‌ای',
+            'approval_status' => 'approved', 'is_enabled' => true, 'is_admin_disabled' => false,
+            'telegram_channel' => 'mixedchannel', 'telegram_bot_authorized' => true,
+        ]);
+
+        $this->withToken('test-only-token')->post('/integrations/telegram/price-messages', [
+            'messages' => json_encode([[
+                'channel_id' => 7880, 'channel_username' => 'mixedchannel', 'message_id' => 93,
+                'date_utc' => '2026-12-26T08:30:00+00:00', 'text' => 'آگهی آزمایشی',
+            ]]),
+            'media' => [
+                UploadedFile::fake()->create('phone.jpg', 128, 'image/jpeg'),
+                UploadedFile::fake()->create('offer.mp4', 256, 'video/mp4'),
+            ],
+        ])->assertOk()->assertJson(['accepted' => 1, 'created' => 1]);
+
+        $message = TelegramPriceMessage::query()->sole();
+        $this->assertCount(2, $message->reviewMediaItems());
+        $this->assertSame(['image', 'video'], array_column($message->reviewMediaItems(), 'kind'));
+        foreach ($message->reviewMediaItems() as $item) {
+            Storage::disk('local')->assertExists($item['path']);
+        }
+        $this->assertSame($message->reviewMediaItems()[1]['path'], $message->video_path);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get(route('admin.listing-imports.automatic.media', [$message, 0]))
+            ->assertOk()->assertHeader('Content-Type', 'image/jpeg')->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
     public function test_video_playback_route_requires_admin_access_and_streams_private_file(): void
     {
         Storage::fake('local');

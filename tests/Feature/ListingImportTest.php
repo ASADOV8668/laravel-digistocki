@@ -4,15 +4,16 @@ namespace Tests\Feature;
 
 use App\Models\Attribute;
 use App\Models\Listing;
-use App\Services\DefaultListingImage;
-use App\Models\ListingImage;
 use App\Models\ListingImportParser;
 use App\Models\ListingImportTerm;
 use App\Models\ModelAttribute;
+use App\Models\PhoneModel;
 use App\Models\SellerStore;
 use App\Models\TelegramPriceMessage;
 use App\Models\User;
+use App\Services\DefaultListingImage;
 use App\Services\ListingImport\ListingImportParserRegistry;
+use App\Services\ListingImport\Parsers\PatternParser;
 use Carbon\Carbon;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -130,12 +131,12 @@ class ListingImportTest extends TestCase
             }
         }
 
-        $custom = new \App\Services\ListingImport\Parsers\PatternParser('{model} | {price} | {registration}');
+        $custom = new PatternParser('{model} | {price} | {registration}');
         $rows = $custom->parse("شرکتی\niPhone 15 Pro | 225000 | شرکتی")['items'];
         $this->assertCount(1, $rows);
         $this->assertSame('رجیستر شرکتی', $rows[0]['attributes'][$statusId] ?? null);
         $this->assertTrue($rows[0]['registered']);
-        $headerOnly = new \App\Services\ListingImport\Parsers\PatternParser('{model} | {price}');
+        $headerOnly = new PatternParser('{model} | {price}');
         $rows = $headerOnly->parse("شرکتی\niPhone 15 Pro | 225000\niPhone 16 Pro | 230000")['items'];
         $this->assertCount(2, $rows);
         $this->assertSame('رجیستر شرکتی', $rows[1]['attributes'][$statusId] ?? null);
@@ -249,7 +250,7 @@ TEXT
         SellerStore::create(['user_id' => $user->id, 'slug' => 'import-black-image-'.$user->id, 'name' => 'فروشگاه رنگ', 'is_active' => true, 'approval_status' => 'approved']);
         $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
         $user->storefront()->update(['listing_import_parser_id' => $parser->id]);
-        $model = \App\Models\PhoneModel::query()->where('name_en', 'iPhone 15 Pro Max')->firstOrFail();
+        $model = PhoneModel::query()->where('name_en', 'iPhone 15 Pro Max')->firstOrFail();
         $gallery = app(DefaultListingImage::class);
         Storage::disk('public')->put($gallery->path($model->id, 'مشکی'), 'catalog-image');
 
@@ -775,6 +776,57 @@ TEXT
             'reviewed_by' => $admin->id,
         ]);
         $this->assertDatabaseHas('listings', ['user_id' => $seller->id, 'status' => 'pending', 'published_at' => null]);
+    }
+
+    public function test_selected_telegram_photo_and_video_are_attached_to_the_created_pending_listing(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+        $this->seed(CatalogSeeder::class);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seller = User::factory()->create();
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
+        SellerStore::create([
+            'user_id' => $seller->id, 'slug' => 'telegram-media-import-'.$seller->id,
+            'name' => 'فروشگاه رسانه', 'approval_status' => 'approved',
+            'listing_import_parser_id' => $parser->id,
+            'listing_approval_mode' => SellerStore::LISTING_APPROVAL_FREE,
+        ]);
+        Storage::disk('local')->put('telegram-price-media/phone.jpg', 'fake image bytes');
+        Storage::disk('local')->put('telegram-price-media/offer.mp4', 'fake video bytes');
+        $message = TelegramPriceMessage::create([
+            'channel_id' => 7878, 'channel_username' => 'mediaseller', 'message_id' => 94,
+            'message_date' => now(), 'text' => "💙13Pro 256g CH 92Bt\n💰165/000m", 'status' => 'previewing',
+            'media_items' => [
+                ['path' => 'telegram-price-media/phone.jpg', 'name' => 'phone.jpg', 'mime_type' => 'image/jpeg', 'size_bytes' => 15],
+                ['path' => 'telegram-price-media/offer.mp4', 'name' => 'offer.mp4', 'mime_type' => 'video/mp4', 'size_bytes' => 15],
+            ],
+        ]);
+
+        $parameters = ['seller' => $seller->id, 'telegram_message' => $message->id];
+        $this->actingAs($admin)->get(route('admin.listing-imports.test.create', $parameters))
+            ->assertOk()->assertSee($message->text);
+        $preview = $this->post(route('admin.listing-imports.test.preview', ['seller' => $seller->id]), [
+            'text' => $message->text,
+            'telegram_message_id' => $message->id,
+        ])->assertOk()->assertSee('phone.jpg')->assertSee('offer.mp4');
+
+        $this->post(route('admin.listing-imports.test.store', ['seller' => $seller->id]), [
+            'token' => $preview->viewData('token'),
+            'listing_date' => $preview->viewData('listingDate'),
+            'rows' => [['enabled' => 1]],
+            'telegram_media' => [[0, 1]],
+        ])->assertRedirect(route('admin.listings.index'));
+
+        $listing = Listing::query()->where('user_id', $seller->id)->sole();
+        $this->assertSame('pending', $listing->status->value);
+        $this->assertDatabaseCount('listing_images', 1);
+        $this->assertDatabaseCount('listing_videos', 1);
+        $this->assertSame('offer.mp4', $listing->videos()->with('media')->sole()->media->file_name);
+        $this->assertDatabaseHas('telegram_price_messages', ['id' => $message->id, 'status' => 'imported']);
+        $listing->update(['status' => 'approved', 'published_at' => now()]);
+        $this->get(route('listings.show', $listing))->assertOk()
+            ->assertSee('ویدیوهای آگهی')->assertSee('<video', false)->assertSee('offer.mp4');
     }
 
     public function test_preview_prefills_catalog_image_as_editable_default(): void

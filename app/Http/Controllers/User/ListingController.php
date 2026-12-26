@@ -991,6 +991,7 @@ class ListingController extends Controller
             'user.storefront.province',
             'user.storefront.city',
             'images',
+            'videos.media',
             'attributeValues.attribute',
         ]);
 

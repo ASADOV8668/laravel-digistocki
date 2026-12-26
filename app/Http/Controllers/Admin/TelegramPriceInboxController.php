@@ -75,6 +75,29 @@ class TelegramPriceInboxController extends Controller
         return $response;
     }
 
+    public function media(Request $request, TelegramPriceMessage $telegramPriceMessage, int $mediaIndex): BinaryFileResponse
+    {
+        abort_unless($request->user()->canAccessAdminArea('listing-imports'), 403);
+        $item = $telegramPriceMessage->reviewMediaItems()[$mediaIndex] ?? abort(404);
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($item['path']), 404);
+        abort_unless(in_array($item['mime_type'], [
+            'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+            'video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v',
+        ], true), 415);
+
+        $response = response()->file($disk->path($item['path']), [
+            'Content-Type' => $item['mime_type'],
+            'Content-Disposition' => 'inline; filename="telegram-media-'.$telegramPriceMessage->message_id.'-'.$mediaIndex.'"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+        $response->setPrivate();
+        $response->setMaxAge(0);
+        $response->headers->addCacheControlDirective('no-store');
+
+        return $response;
+    }
+
     public function dismiss(Request $request, TelegramPriceMessage $telegramPriceMessage): RedirectResponse
     {
         abort_unless($request->user()->canAccessAdminArea('listing-imports'), 403);
@@ -97,6 +120,11 @@ class TelegramPriceInboxController extends Controller
     {
         abort_unless($request->user()->canAccessAdminArea('listing-imports'), 403);
         abort_unless($telegramPriceMessage->status === 'dismissed', 409);
+        $paths = collect($telegramPriceMessage->reviewMediaItems())->pluck('path')->all();
+        if ($telegramPriceMessage->video_path) {
+            $paths[] = $telegramPriceMessage->video_path;
+        }
+        Storage::disk('local')->delete(array_values(array_unique($paths)));
         $telegramPriceMessage->delete();
 
         return redirect()->route('admin.listing-imports.automatic.index', ['status' => 'dismissed'])

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\AdminPermissions;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -133,7 +134,7 @@ class User extends Authenticatable implements HasMedia
 
     public function canAccessAdminArea(string $area): bool
     {
-        return app(\App\Services\AdminPermissions::class)->allows($this, $area);
+        return app(AdminPermissions::class)->allows($this, $area);
     }
 
     public function isUser(): bool
@@ -221,6 +222,9 @@ class User extends Authenticatable implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('listing-images')->useDisk('public');
+        $this->addMediaCollection('listing-videos')
+            ->useDisk('public')
+            ->acceptsMimeTypes(['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v']);
     }
 
     public function registerMediaConversions(?Media $media = null): void

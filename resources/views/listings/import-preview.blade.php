@@ -1,4 +1,5 @@
 @php
+    $telegramMedia = $telegramMedia ?? [];
     $adminImport = request()->routeIs('admin.listing-imports.test.*');
     $mediaUrl = $adminImport
         ? route('admin.listings.media.index', ['user_id' => $seller->id])
@@ -112,6 +113,32 @@
                                     </div>
                                 </div>
                             </div>
+                            @if ($telegramMedia !== [] && $row['supported'])
+                                @php
+                                    $selectedTelegramMedia = (array) old('telegram_media.'.$index, []);
+                                @endphp
+                                <details class="mt-3 rounded-xl border border-info/20 bg-info/5 p-3">
+                                    <summary class="cursor-pointer text-xs font-black text-info">رسانه‌های پیام برای این آگهی ({{ count($telegramMedia) }})</summary>
+                                    <p class="mt-2 text-[11px] leading-5 text-slate-500">رسانه‌های انتخاب‌شده به همین آگهی پیوست می‌شوند.</p>
+                                    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                                        @foreach ($telegramMedia as $telegramItem)
+                                            <div class="min-w-0 rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900">
+                                                @if ($telegramItem['kind'] === 'video')
+                                                    <video class="max-h-48 w-full rounded bg-black" controls preload="none" playsinline>
+                                                        <source src="{{ $telegramItem['url'] }}" type="{{ $telegramItem['mime_type'] }}">
+                                                    </video>
+                                                @else
+                                                    <img src="{{ $telegramItem['url'] }}" alt="{{ $telegramItem['name'] }}" loading="lazy" class="max-h-48 w-full rounded bg-slate-100 object-contain">
+                                                @endif
+                                                <label class="mt-2 flex min-w-0 items-center gap-2 text-xs font-bold">
+                                                    <input type="checkbox" name="telegram_media[{{ $index }}][]" value="{{ $telegramItem['index'] }}" @checked(in_array((string) $telegramItem['index'], array_map('strval', $selectedTelegramMedia), true)) class="rounded border-slate-300 text-primary focus:ring-primary">
+                                                    <span class="min-w-0 truncate">افزودن {{ $telegramItem['kind'] === 'video' ? 'ویدیو' : 'تصویر' }} · {{ $telegramItem['name'] }}</span>
+                                                </label>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </details>
+                            @endif
                                 @php
                                     $actions = ['skip' => 'رد کردن', 'new' => 'ثبت آگهی جدید'];
                                     if ($row['supported'] && isset($row['inventory_match'])) {
