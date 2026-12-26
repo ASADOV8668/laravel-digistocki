@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -11,8 +12,10 @@ class MessageStore:
     def __init__(self, path: Path):
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.video_directory = path.parent / "telegram-videos"
-        self.video_directory.mkdir(parents=True, exist_ok=True)
+        self.media_directory = path.parent / "telegram-media"
+        self.media_directory.mkdir(parents=True, exist_ok=True)
+        # Keep the older attribute for callers and queues created by the video-only version.
+        self.video_directory = self.media_directory
         with self.connect() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.execute("PRAGMA synchronous=FULL")
@@ -36,7 +39,8 @@ class MessageStore:
             """)
             existing = {row[1] for row in db.execute("PRAGMA table_info(messages)")}
             for name, sql_type in (("video_path", "TEXT"), ("video_original_name", "TEXT"),
-                                   ("video_mime_type", "TEXT"), ("video_size_bytes", "INTEGER")):
+                                   ("video_mime_type", "TEXT"), ("video_size_bytes", "INTEGER"),
+                                   ("media_items_json", "TEXT")):
                 if name not in existing:
                     db.execute(f"ALTER TABLE messages ADD COLUMN {name} {sql_type}")
 
@@ -64,22 +68,35 @@ class MessageStore:
 
     def add(self, item: dict) -> bool:
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        media_items = list(item.get("media_items") or [])
+        if not media_items and item.get("video_path"):
+            media_items = [{
+                "path": item["video_path"],
+                "name": item.get("video_original_name") or Path(item["video_path"]).name,
+                "mime_type": item.get("video_mime_type") or "video/mp4",
+                "size_bytes": int(item.get("video_size_bytes") or 0),
+            }]
         with self.connect() as db:
             result = db.execute("""INSERT OR IGNORE INTO messages
                 (channel_id, channel_username, message_id, published_at, text, video_path,
-                 video_original_name, video_mime_type, video_size_bytes, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", (item["channel_id"], item["channel_username"],
+                 video_original_name, video_mime_type, video_size_bytes, media_items_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", (item["channel_id"], item["channel_username"],
                 item["message_id"], item["published_at"], item["text"], item.get("video_path"),
-                item.get("video_original_name"), item.get("video_mime_type"), item.get("video_size_bytes"), now))
+                item.get("video_original_name"), item.get("video_mime_type"), item.get("video_size_bytes"),
+                json.dumps(media_items, ensure_ascii=False) if media_items else None, now))
             db.execute("""INSERT INTO cursors VALUES (?, ?)
                 ON CONFLICT(channel_id) DO UPDATE SET last_message_id=MAX(last_message_id, excluded.last_message_id)""",
                 (item["channel_id"], item["message_id"]))
             inserted = result.rowcount == 1
-        if not inserted and item.get("video_path"):
-            video_path = Path(item["video_path"])
-            if not video_path.is_absolute():
-                video_path = self.path.parent / video_path
-            video_path.unlink(missing_ok=True)
+        if not inserted:
+            paths = [entry.get("path") for entry in media_items]
+            if item.get("video_path"):
+                paths.append(item["video_path"])
+            for value in set(path for path in paths if isinstance(path, str) and path):
+                media_path = Path(value)
+                if not media_path.is_absolute():
+                    media_path = self.path.parent / media_path
+                media_path.unlink(missing_ok=True)
         return inserted
 
     def queued(self, limit: int = 100) -> list[dict]:
@@ -88,6 +105,28 @@ class MessageStore:
                 "SELECT * FROM messages WHERE status='queued' ORDER BY created_at, channel_id, message_id LIMIT ?", (limit,)
             )]
         for row in rows:
+            raw_items = row.get("media_items_json")
+            try:
+                media_items = json.loads(raw_items) if raw_items else []
+            except (TypeError, json.JSONDecodeError):
+                media_items = []
+            if not media_items and row.get("video_path"):
+                media_items = [{
+                    "path": row["video_path"],
+                    "name": row.get("video_original_name") or Path(row["video_path"]).name,
+                    "mime_type": row.get("video_mime_type") or "video/mp4",
+                    "size_bytes": int(row.get("video_size_bytes") or 0),
+                }]
+            resolved_items = []
+            for item in media_items:
+                if not isinstance(item, dict) or not item.get("path"):
+                    continue
+                media_path = Path(item["path"])
+                if not media_path.is_absolute():
+                    media_path = self.path.parent / media_path
+                resolved_items.append({**item, "path": str(media_path.resolve())})
+            row["media_items"] = resolved_items
+            row.pop("media_items_json", None)
             if row.get("video_path"):
                 row["video_path"] = str((self.path.parent / row["video_path"]).resolve())
         return rows

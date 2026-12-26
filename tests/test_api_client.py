@@ -77,7 +77,7 @@ class ApiClientTests(unittest.TestCase):
         self.assertEqual(request.headers["Authorization"], "Bearer secret")
         self.assertEqual(timeout, 20)
 
-    def test_video_delivery_uses_multipart_and_marks_row_sent(self):
+    def test_video_delivery_uses_media_array_multipart_and_marks_row_sent(self):
         with tempfile.TemporaryDirectory() as folder:
             video = Path(folder) / "clip.mp4"
             video.write_bytes(b"test video bytes")
@@ -98,9 +98,38 @@ class ApiClientTests(unittest.TestCase):
             request = captured[0]
             self.assertIn("multipart/form-data; boundary=", request.headers["Content-type"])
             self.assertIn(b'name="messages"', request.data)
-            self.assertIn(b'name="video"', request.data)
+            self.assertIn(b'name="media[]"', request.data)
             self.assertIn(b"test video bytes", request.data)
             self.assertEqual(store.queued_count(), 0)
+
+    def test_multiple_photo_and_video_files_use_repeated_media_parts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            photo = Path(folder) / "phone.jpg"
+            video = Path(folder) / "offer.mp4"
+            photo.write_bytes(b"photo bytes")
+            video.write_bytes(b"video bytes")
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            store.add({"channel_id": 44, "channel_username": "sample", "message_id": 10,
+                       "published_at": "2026-12-26T08:30:00+00:00", "text": "offer",
+                       "media_items": [
+                           {"path": str(photo), "name": "phone.jpg", "mime_type": "image/jpeg", "size_bytes": photo.stat().st_size},
+                           {"path": str(video), "name": "offer.mp4", "mime_type": "video/mp4", "size_bytes": video.stat().st_size},
+                       ]})
+            captured = []
+
+            def fake_urlopen(request, timeout):
+                captured.append(request)
+                return FakeResponse()
+
+            with patch("api_client.urlopen", side_effect=fake_urlopen):
+                self.assertEqual(deliver_pending(store, "https://example.test/inbox", "secret"), 1)
+
+            body = captured[0].data
+            self.assertEqual(body.count(b'name="media[]"'), 2)
+            self.assertIn(b"image/jpeg", body)
+            self.assertIn(b"video/mp4", body)
+            self.assertIn(b"photo bytes", body)
+            self.assertIn(b"video bytes", body)
 
     def test_invalid_registry_response_is_rejected(self):
         with patch("api_client.urlopen", return_value=FakeResponse(b'{"channels":[{"channel_username":"bad"}]}')):

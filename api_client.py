@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import mimetypes
 import re
 import time
 import uuid
@@ -91,23 +90,54 @@ def deliver_pending(
             "date_utc": item["published_at"],
             "text": item["text"],
         }]}
-        video_path = item.get("video_path")
-        if video_path:
-            video = Path(video_path)
-            if not video.is_file() or video.stat().st_size > 50 * 1024 * 1024:
-                store.failed(item["channel_id"], item["message_id"], "Video file missing or exceeds 50 MB")
+        media_items = list(item.get("media_items") or [])
+        if not media_items and item.get("video_path"):
+            media_items = [{
+                "path": item["video_path"],
+                "name": item.get("video_original_name") or Path(item["video_path"]).name,
+                "mime_type": item.get("video_mime_type") or "video/mp4",
+                "size_bytes": item.get("video_size_bytes") or 0,
+            }]
+        if media_items:
+            if len(media_items) > 10:
+                store.failed(item["channel_id"], item["message_id"], "Message contains more than 10 media items")
+                continue
+            files = []
+            total_bytes = 0
+            invalid = False
+            allowed = {"image/jpeg", "image/png", "image/webp", "image/gif",
+                       "video/mp4", "video/quicktime", "video/webm", "video/x-m4v"}
+            for entry in media_items:
+                media_path = Path(entry.get("path", ""))
+                mime_type = entry.get("mime_type", "")
+                if not media_path.is_file() or mime_type not in allowed:
+                    invalid = True
+                    break
+                data = media_path.read_bytes()
+                if len(data) > 50 * 1024 * 1024 or (mime_type.startswith("image/") and len(data) > 10 * 1024 * 1024):
+                    invalid = True
+                    break
+                total_bytes += len(data)
+                if total_bytes > 50 * 1024 * 1024:
+                    invalid = True
+                    break
+                name = re.sub(r"[^A-Za-z0-9._-]", "_", entry.get("name") or media_path.name)[:120]
+                files.append((name or media_path.name, mime_type, data))
+            if invalid:
+                store.failed(item["channel_id"], item["message_id"], "Media file missing or exceeds review-queue limits")
                 continue
             boundary = "----DigiStocki" + uuid.uuid4().hex
-            mime_type = item.get("video_mime_type") or mimetypes.guess_type(video.name)[0] or "video/mp4"
-            safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", item.get("video_original_name") or video.name)[:120]
             metadata = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             chunks = [
                 f"--{boundary}\r\nContent-Disposition: form-data; name=\"messages\"\r\nContent-Type: application/json; charset=utf-8\r\n\r\n".encode(),
                 metadata,
-                f"\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"video\"; filename=\"{safe_name}\"\r\nContent-Type: {mime_type}\r\n\r\n".encode(),
-                video.read_bytes(),
-                f"\r\n--{boundary}--\r\n".encode(),
             ]
+            for safe_name, mime_type, data in files:
+                chunks.extend([
+                    f"\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"media[]\"; filename=\"{safe_name}\"\r\nContent-Type: {mime_type}\r\n\r\n".encode(),
+                    data,
+                ])
+            chunks.append(f"\r\n--{boundary}--\r\n".encode())
             body = b"".join(chunks)
             content_type = f"multipart/form-data; boundary={boundary}"
         else:

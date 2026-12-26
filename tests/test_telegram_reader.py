@@ -90,6 +90,33 @@ class TelegramReaderTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(item["video_mime_type"], "video/mp4")
             self.assertEqual(item["video_size_bytes"], 5)
             self.assertEqual(Path(item["video_path"]).read_bytes(), b"video")
+            self.assertEqual(item["media_items"][0]["mime_type"], "video/mp4")
+
+    async def test_new_photo_message_is_downloaded_and_queued(self):
+        class PhotoClient(FakeClient):
+            def __init__(self):
+                super().__init__()
+                self.message.message = "phone photo"
+                self.message.photo = object()
+                self.message.file = SimpleNamespace(size=4, mime_type="image/jpeg", name="phone.jpg")
+
+            async def download_media(self, _message, file):
+                Path(file).write_bytes(b"photo")
+                return file
+
+            async def iter_messages(self, _entity, **kwargs):
+                self.iter_calls.append(kwargs)
+                if kwargs.get("min_id") == 76:
+                    yield self.message
+
+        with tempfile.TemporaryDirectory() as folder:
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            store.initialize_cursor(9001, 76)
+            count = await poll_channels(PhotoClient(), ("digistocki",), store)
+            item = store.queued()[0]
+            self.assertEqual(count, 1)
+            self.assertEqual(item["media_items"][0]["mime_type"], "image/jpeg")
+            self.assertEqual(Path(item["media_items"][0]["path"]).read_bytes(), b"photo")
 
 
 if __name__ == "__main__":

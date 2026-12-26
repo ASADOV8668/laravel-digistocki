@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import getpass
+import mimetypes
 import sys
 from datetime import timezone
 from pathlib import Path
@@ -58,24 +59,36 @@ async def poll_channels(
                 text = message.message or ""
                 item = {"channel_id": channel_id, "channel_username": username, "message_id": int(message.id),
                         "published_at": when.isoformat(timespec="seconds"), "text": text}
-                media = getattr(message, "video", None)
-                mime_type = getattr(getattr(message, "file", None), "mime_type", None)
-                if media or (mime_type and mime_type.startswith("video/")):
-                    size = getattr(getattr(message, "file", None), "size", None)
-                    if size is not None and size > 50 * 1024 * 1024:
-                        raise RuntimeError("Telegram video exceeds the 50 MB review-queue limit")
-                    filename = f"{channel_id}-{int(message.id)}.video"
-                    target = store.video_directory / filename
+                telegram_file = getattr(message, "file", None)
+                mime_type = getattr(telegram_file, "mime_type", None)
+                is_video = bool(getattr(message, "video", None)) or bool(mime_type and mime_type.startswith("video/"))
+                is_image = bool(getattr(message, "photo", None)) or bool(mime_type and mime_type.startswith("image/"))
+                if is_video or is_image:
+                    mime_type = mime_type or ("video/mp4" if is_video else "image/jpeg")
+                    advertised_size = getattr(telegram_file, "size", None)
+                    per_item_limit = 10 * 1024 * 1024 if is_image else 50 * 1024 * 1024
+                    if advertised_size is not None and advertised_size > per_item_limit:
+                        raise RuntimeError("Telegram media exceeds the review-queue size limit")
+                    extension = mimetypes.guess_extension(mime_type) or (".mp4" if is_video else ".jpg")
+                    filename = f"{channel_id}-{int(message.id)}-{len(item.get('media_items', [])) + 1}{extension}"
+                    target = store.media_directory / filename
                     downloaded = await client.download_media(message, file=str(target))
                     if not downloaded or not target.is_file():
-                        raise RuntimeError("Telegram video download did not produce a local file")
+                        raise RuntimeError("Telegram media download did not produce a local file")
                     actual_size = target.stat().st_size
-                    if actual_size > 50 * 1024 * 1024:
+                    if actual_size > per_item_limit:
                         target.unlink(missing_ok=True)
-                        raise RuntimeError("Telegram video exceeds the 50 MB review-queue limit")
-                    item.update({"video_path": str(target.relative_to(store.path.parent)),
-                                 "video_original_name": getattr(getattr(message, "file", None), "name", None) or filename,
-                                 "video_mime_type": mime_type or "video/mp4", "video_size_bytes": actual_size})
+                        raise RuntimeError("Telegram media exceeds the review-queue size limit")
+                    media_item = {
+                        "path": str(target.relative_to(store.path.parent)),
+                        "name": getattr(telegram_file, "name", None) or filename,
+                        "mime_type": mime_type,
+                        "size_bytes": actual_size,
+                    }
+                    item.setdefault("media_items", []).append(media_item)
+                    if is_video:
+                        item.update({"video_path": media_item["path"], "video_original_name": media_item["name"],
+                                     "video_mime_type": mime_type, "video_size_bytes": actual_size})
                 elif not text.strip():
                     continue
                 added += int(store.add(item))
