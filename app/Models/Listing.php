@@ -20,7 +20,7 @@ class Listing extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = ['user_id', 'brand_id', 'phone_model_id', 'province_id', 'city_id', 'title', 'slug', 'description', 'price', 'price_on_request', 'is_negotiable', 'is_user_disabled', 'status', 'rejection_reason', 'views_count', 'published_at', 'expires_at'];
+    protected $fillable = ['user_id', 'brand_id', 'phone_model_id', 'part_number', 'province_id', 'city_id', 'title', 'slug', 'description', 'price', 'price_on_request', 'is_negotiable', 'is_user_disabled', 'status', 'rejection_reason', 'views_count', 'published_at', 'expires_at'];
 
     protected function casts(): array
     {

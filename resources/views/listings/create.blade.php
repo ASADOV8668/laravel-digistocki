@@ -29,6 +29,12 @@
                     @endforeach
                 </ul>
             </x-flowbite-alert>@endif
+        @if (session('listing_match_id'))
+            <div class="flex flex-wrap gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
+                <a class="font-bold text-primary" href="{{ route('listings.edit', session('listing_match_id')) }}">ویرایش آگهی موجود و قیمت</a>
+                <a class="font-bold text-primary" href="{{ route('listings.create', ['clone' => session('listing_match_id')]) }}">ثبت آگهی جدید با همین مشخصات</a>
+            </div>
+        @endif
 
         <div x-show="false" class="rounded-lg bg-white p-4 shadow-sm border border-slate-200">
             <div class="flex items-center justify-between text-[11px] font-bold"><span class="flex items-center gap-1.5"
@@ -58,6 +64,15 @@
             @pageshow.window="cameraSubmitting = false"
             @class(['fixed inset-0 z-[80] flex flex-col overflow-hidden bg-slate-950' => $cameraListing, 'rounded-lg border border-slate-200 bg-white p-5 shadow-sm' => ! $cameraListing])>
             @csrf
+            @if (session()->has('listing_review_candidates'))
+                <div class="my-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-slate-800">
+                    <p class="font-bold">مشخصات آگهی‌های مشابه را بررسی کنید.</p>
+                    @foreach (session('listing_review_candidates', []) as $candidate)
+                        <p>{{ $candidate['title'] }} · #{{ $candidate['id'] }} · {{ implode('، ', $candidate['differences']) }}</p>
+                    @endforeach
+                    <label class="mt-2 flex items-center gap-2"><input type="checkbox" name="confirm_distinct" value="1"> تأیید می‌کنم این آگهی مستقل است.</label>
+                </div>
+            @endif
             @if ($cameraListing)
                 <input type="hidden" name="camera_listing" value="1">
                 <input type="hidden" name="device_type" x-model="cameraDeviceType">
@@ -127,6 +142,7 @@
                 <div>
                     <h2 class="text-lg font-black text-neutral">اطلاعات آگهی</h2>
                 </div>
+                <div><label class="mb-2 block text-sm font-bold text-neutral">پارت نامبر (اختیاری)</label><input name="part_number" dir="ltr" value="{{ old('part_number', $clone?->part_number) }}" class="w-full rounded-lg border-slate-200 text-sm"></div>
                 <div><label class="mb-2 block text-sm font-bold text-neutral">عنوان آگهی</label><input id="public-listing-title" data-auto-listing-title="{{ old('title', $clone?->title ?? '') === '' ? 'true' : 'false' }}" name="title"
                         value="{{ old('title', $clone?->title ?? '') }}" required
                         class="block w-full rounded-lg border border-slate-200 bg-slate-50 text-sm text-neutral shadow-sm transition focus:border-primary focus:ring-2 focus:ring-primary/30"

@@ -596,7 +596,9 @@ TEXT
         $preview = $this->post(route('listings.import.preview'), [
             'text' => "📱 18 Pro | 512GB | ZAA\n▫️ Not Active\n🍒 481,000\n🍒 482,000",
             'listing_date' => '۱۴۰۵/۰۹/۰۵',
-        ])->assertOk()->assertViewHas('listingDate', '2026-11-26')->assertSee('value="new" checked', false);
+        ])->assertOk()->assertViewHas('listingDate', '2026-11-26');
+        $this->assertSame('review', $preview->viewData('rows')[0]['inventory_state']);
+        $preview->assertSee('value="skip" checked', false);
         $token = $preview->viewData('token');
         $resume = route('listings.import.create', ['preview' => $token]);
 

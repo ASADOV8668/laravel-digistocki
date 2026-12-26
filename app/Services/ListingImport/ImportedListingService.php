@@ -22,7 +22,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class ImportedListingService
 {
-    public function create(User $user, array $row, ?UploadedFile $upload, ?int $mediaId, ?string $date, ListingRules $rules, ImageService $imageService, ListingMediaService $mediaService, bool $requireReview = false, ?string $defaultImageSource = null): Listing
+    public function create(User $user, array $row, ?UploadedFile $upload, ?int $mediaId, ?string $date, ListingRules $rules, ImageService $imageService, ListingMediaService $mediaService, bool $requireReview = false, ?string $defaultImageSource = null, ?int $copyListingId = null): Listing
     {
         $brand = Brand::query()->whereKey($row['brand_id'] ?? null)->where('is_active', true)->where('can_post_listings', true)->firstOrFail();
         $model = PhoneModel::query()->whereKey($row['phone_model_id'] ?? null)->where('brand_id', $brand->id)->where('is_active', true)->firstOrFail();
@@ -37,11 +37,15 @@ class ImportedListingService
         $createdMedia = null;
 
         try {
-            return DB::transaction(function () use ($user, $row, $brand, $model, $attributes, $title, $autoPublish, $listingDate, $upload, $mediaId, $rules, $imageService, $mediaService, $defaultImageSource, &$createdMedia): Listing {
+            return DB::transaction(function () use ($user, $row, $brand, $model, $attributes, $title, $autoPublish, $listingDate, $upload, $mediaId, $rules, $imageService, $mediaService, $defaultImageSource, $copyListingId, &$createdMedia): Listing {
+                $original = $copyListingId ? Listing::query()->where('user_id', $user->id)
+                    ->where('brand_id', $brand->id)->where('phone_model_id', $model->id)->active()
+                    ->where('is_user_disabled', false)->findOrFail($copyListingId) : null;
                 $listing = Listing::create([
                     'user_id' => $user->id,
                     'brand_id' => $brand->id,
                     'phone_model_id' => $model->id,
+                    'part_number' => $row['part_number'] ?? null,
                     'province_id' => $user->storefront?->province_id,
                     'city_id' => $user->storefront?->city_id,
                     'title' => $title,
@@ -72,6 +76,14 @@ class ImportedListingService
                     $mediaService->attachToListing($listing, $media, true, 0);
                 } elseif ($mediaId) {
                     throw \Illuminate\Validation\ValidationException::withMessages(['media_ids' => 'تصویر انتخاب‌شده در رسانه‌های حساب شما پیدا نشد.']);
+                }
+                if ($original && ! $media) {
+                    foreach ($original->images as $image) {
+                        $listing->images()->create($image->only(['media_id', 'path', 'thumbnail_path', 'is_primary', 'sort_order']));
+                    }
+                    foreach ($original->videos as $video) {
+                        $listing->videos()->create($video->only(['media_id', 'sort_order']));
+                    }
                 }
 
                 return $listing;

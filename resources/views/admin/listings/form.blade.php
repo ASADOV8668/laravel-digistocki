@@ -98,6 +98,7 @@
             <div class="border-t border-slate-100 pt-6">
                 <h2 class="text-base font-black text-slate-900">اطلاعات آگهی</h2>
                 <div class="mt-4 grid gap-4 md:grid-cols-2">
+                    <div><label class="mb-2 block text-sm font-bold text-slate-700">پارت نامبر (اختیاری)</label><input name="part_number" dir="ltr" value="{{ old('part_number', $listing->part_number ?? '') }}" class="w-full rounded-xl border-slate-200 text-sm"></div>
                     <div class="md:col-span-2"><label class="mb-2 block text-sm font-bold text-slate-700">عنوان
                             آگهی</label><input name="title" data-auto-listing-title="{{ old('title', $listing->title ?? '') === '' ? 'true' : 'false' }}" value="{{ old('title', $listing->title ?? '') }}"
                             required

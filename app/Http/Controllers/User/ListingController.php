@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\User;
 
 use App\Contracts\SearchEngine;
+use App\Services\ListingImport\InventoryMatch;
 use App\Enums\AttributeType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreListingRequest;
@@ -1129,10 +1130,31 @@ class ListingController extends Controller
         $brand = Brand::query()->whereKey($validated['brand_id'])->where('is_active', true)->where('can_post_listings', true)->firstOrFail();
         $model = PhoneModel::query()->whereKey($validated['phone_model_id'])->where('brand_id', $brand->id)->where('is_active', true)->firstOrFail();
 
-        if ($rules->hasRecentDuplicate($request->user(), $brand->id, $model->id)) {
-            throw ValidationException::withMessages([
-                'phone_model_id' => 'برای این مدل در '.PersianNumber::digits($options->listingDuplicateCooldownMinutes()).' دقیقه گذشته آگهی ثبت کرده‌اید.',
-            ]);
+        $match = app(InventoryMatch::class)->find($request->user(), [
+            'brand_id' => $brand->id,
+            'phone_model_id' => $model->id,
+            'part_number' => $validated['part_number'] ?? null,
+            'attributes' => (array) ($validated['attributes'] ?? []),
+            'price' => isset($validated['price']) ? (int) $validated['price'] : null,
+            'price_on_request' => (bool) ($validated['price_on_request'] ?? false),
+        ]);
+        $explicitClone = $request->integer('clone') > 0 && Listing::query()
+            ->where('user_id', $request->user()->id)->whereKey($request->integer('clone'))->exists();
+        if (! $explicitClone && isset($match['inventory_match'])) {
+            return back()->withInput()->withErrors(['phone_model_id' => 'آگهی مشابهی با همین مشخصات دارید. آگهی موجود را ویرایش کنید یا آگهی جدید با همین مشخصات بسازید.'])
+                ->with('listing_match_id', $match['inventory_match']['id']);
+        }
+        if (! $explicitClone && $match['inventory_state'] === 'review' && ! $request->boolean('confirm_distinct')) {
+            $recent = $rules->hasRecentDuplicate($request->user(), $brand->id, $model->id);
+            $candidates = $match['inventory_candidates'] ?? [];
+            if ($recent || $candidates !== []) {
+                $message = $recent
+                    ? 'برای این مدل در '.PersianNumber::digits($options->listingDuplicateCooldownMinutes()).' دقیقه گذشته آگهی ثبت کرده‌اید.'
+                    : 'آگهی مشابهی پیدا شد. تفاوت مشخصات را بررسی کنید.';
+
+                return back()->withInput()->withErrors(['phone_model_id' => $message])
+                    ->with('listing_review_candidates', $candidates);
+            }
         }
 
         $storedFiles = [];
@@ -1346,7 +1368,13 @@ class ListingController extends Controller
         $brand = Brand::query()->whereKey($validated['brand_id'])->where('is_active', true)->firstOrFail();
         $model = PhoneModel::query()->whereKey($validated['phone_model_id'])->where('brand_id', $brand->id)->where('is_active', true)->firstOrFail();
 
-        if ($rules->hasRecentDuplicate($request->user(), $brand->id, $model->id, null, $listing->id)) {
+        $sameIdentity = app(InventoryMatch::class)->sameIdentity($listing, [
+            'brand_id' => $brand->id,
+            'phone_model_id' => $model->id,
+            'part_number' => $validated['part_number'] ?? null,
+            'attributes' => (array) ($validated['attributes'] ?? []),
+        ]);
+        if (! $sameIdentity && $rules->hasRecentDuplicate($request->user(), $brand->id, $model->id, null, $listing->id)) {
             throw ValidationException::withMessages([
                 'phone_model_id' => 'برای این مدل در '.PersianNumber::digits($options->listingDuplicateCooldownMinutes()).' دقیقه گذشته آگهی دیگری ثبت کرده‌اید.',
             ]);

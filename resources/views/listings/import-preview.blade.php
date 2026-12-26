@@ -155,11 +155,16 @@
                                 </div>
                             @endif
                                 @php
-                                    $actions = ['skip' => 'رد کردن', 'new' => 'ثبت آگهی جدید'];
+                                    $actions = ['skip' => 'رد کردن'];
+                                    $actions['new'] = isset($row['inventory_match']) ? 'ثبت آگهی جدید با همین مشخصات' : 'ثبت آگهی جدید';
                                     if ($row['supported'] && isset($row['inventory_match'])) {
                                         $actions['update'] = 'به‌روزرسانی قیمت آگهی موجود';
                                     }
-                                    $selectedAction = old("rows.$index.action", $row['supported'] ? 'new' : 'skip');
+                                    $selectedAction = old("rows.$index.action", match ($state) {
+                                        'price_change' => 'update',
+                                        'new' => 'new',
+                                        default => 'skip',
+                                    });
                                 @endphp
                                 <fieldset class="mt-3 flex flex-wrap gap-3 text-sm">
                                     <legend class="mb-1 text-xs font-bold text-slate-500">عملیات این ردیف</legend>
@@ -172,10 +177,20 @@
                                 </fieldset>
                                 @if (isset($row['inventory_match']))
                                     <p class="mt-2 text-xs text-slate-500">{{ $row['inventory_match']['title'] }} #{{ $row['inventory_match']['id'] }}، قیمت فعلی {{ $row['inventory_match']['price_on_request'] ? 'تماس بگیرید' : number_format($row['inventory_match']['price']) . ' تومان' }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">با انتخاب ثبت آگهی جدید، توضیحات و رسانه‌های آگهی موجود قابل استفاده‌اند و آگهی قبلی تغییر نمی‌کند.</p>
                                 @elseif ($state === 'review')
                                     <p class="mt-2 text-xs text-slate-500">برای تطبیق مطمئن، مشخصات کافی نیست یا چند گوشی مشابه پیدا شد.</p>
+                                    @foreach ($row['inventory_candidates'] ?? [] as $candidate)
+                                        <p class="mt-1 text-xs text-slate-500">
+                                            {{ $candidate['title'] }} · #{{ $candidate['id'] }}
+                                            @if ($candidate['differences'])
+                                                · تفاوت یا اطلاعات ناقص: {{ implode('، ', $candidate['differences']) }}
+                                            @endif
+                                        </p>
+                                    @endforeach
                                 @endif
                             <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                                    <label class="block"><span class="mb-2 block text-xs font-bold text-slate-500">پارت نامبر</span><input type="text" dir="ltr" name="rows[{{ $index }}][part_number]" value="{{ old("rows.$index.part_number", $row['part_number'] ?? '') }}" class="w-full rounded-lg border-slate-200 text-sm dark:border-slate-700 dark:bg-slate-800"></label>
                                     <div>
                                         <label class="block"><span class="mb-1 block text-xs font-bold text-slate-500">قیمت (تومان)</span><input type="text" inputmode="numeric" dir="ltr" x-model="rows[{{ $index }}].price" :disabled="rows[{{ $index }}].price_on_request" class="w-full rounded-lg border-slate-200 text-sm focus:border-primary focus:ring-primary disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800"></label>
                                         @if (app(\App\Services\SystemOptions::class)->allowContactPrice())
@@ -187,7 +202,7 @@
                                             <input type="hidden" name="rows[{{ $index }}][price_on_request]" value="0">
                                         @endif
                                     </div>
-                                    <label class="block"><span class="mb-1 block text-xs font-bold text-slate-500">توضیحات</span><input type="text" name="rows[{{ $index }}][description]" value="{{ old("rows.$index.description", $row['description']) }}" class="w-full rounded-lg border-slate-200 text-sm focus:border-primary focus:ring-primary dark:border-slate-700 dark:bg-slate-800"></label>
+                                    <label class="block"><span class="mb-2 block text-xs font-bold text-slate-500">توضیحات</span><textarea rows="3" name="rows[{{ $index }}][description]" class="w-full rounded-lg border-slate-200 text-sm focus:border-primary focus:ring-primary dark:border-slate-700 dark:bg-slate-800">{{ old("rows.$index.description", $row['inventory_match']['description'] ?? $row['description']) }}</textarea></label>
                             </div>
                                 <div x-show="rows[{{ $index }}].attribute_definitions.length" class="mt-4 grid gap-3 sm:grid-cols-2">
                                     <template x-for="attribute in visibleAttributes(rows[{{ $index }}])" :key="`import-attribute-${attribute.id}`">
@@ -268,7 +283,7 @@
         <script>
             function listingImportPreview(initialRows, colorOptions, mediaEndpoint) {
                 return {
-                    rows: initialRows.map(row => ({...row, action: row.action || (row.supported ? 'new' : 'skip'), attributes: row.attributes || {}, attribute_definitions: row.attribute_definitions || [], media_id: row.media_id || null, media_url: row.media_url || '', upload_name: ''})),
+                    rows: initialRows.map(row => ({...row, action: row.action || (row.inventory_state === 'price_change' ? 'update' : row.inventory_state === 'new' ? 'new' : 'skip'), attributes: row.attributes || {}, attribute_definitions: row.attribute_definitions || [], media_id: row.media_id || null, media_url: row.media_url || '', upload_name: ''})),
                     colorOptions, mediaEndpoint, mediaItems: [], mediaOpen: false, activeRow: null,
                     visibleIssues(row) {
                         const color = row.attribute_definitions.find(attribute => attribute.slug === 'color');

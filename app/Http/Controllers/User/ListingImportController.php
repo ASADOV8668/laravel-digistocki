@@ -12,6 +12,7 @@ use App\Notifications\PendingListingNotification;
 use App\Services\DefaultListingImage;
 use App\Services\ImageService;
 use App\Services\ListingImport\ImportedListingService;
+use App\Services\ListingImport\InventoryMatch;
 use App\Services\ListingImport\ListingImportParserRegistry;
 use App\Services\ListingMediaService;
 use App\Services\ListingRules;
@@ -50,7 +51,7 @@ class ListingImportController extends Controller
                 if (! is_array($submitted)) {
                     continue;
                 }
-                $row['action'] = $submitted['action'] ?? ($row['supported'] ? 'new' : 'skip');
+                $row['action'] = $submitted['action'] ?? ($row['supported'] && ! isset($row['inventory_match']) ? 'new' : 'skip');
                 $row['price'] = is_scalar($submitted['price'] ?? null) ? $submitted['price'] : $row['price'];
                 if (array_key_exists('price_on_request', $submitted)) {
                     $row['price_on_request'] = filter_var($submitted['price_on_request'], FILTER_VALIDATE_BOOLEAN);
@@ -119,6 +120,7 @@ class ListingImportController extends Controller
         $token = bin2hex(random_bytes(16));
         $colorOptions = Attribute::query()->where('slug', 'color')->value('options') ?? [];
         $rows = $this->withAttributeDefinitions($rows, $seller, app(DefaultListingImage::class));
+        $rows = app(InventoryMatch::class)->preview($seller, $rows);
         $telegramMedia = $this->telegramMediaForReview($telegramMessage);
         $request->session()->put('listing_import.preview.'.$token, [
             'actor_id' => $request->user()->id,
@@ -141,7 +143,7 @@ class ListingImportController extends Controller
         ]);
     }
 
-    public function store(Request $request, ImportedListingService $service, ListingRules $rules, ImageService $imageService, ListingMediaService $mediaService): RedirectResponse
+    public function store(Request $request, ImportedListingService $service, ListingRules $rules, ImageService $imageService, ListingMediaService $mediaService, InventoryMatch $inventory): RedirectResponse
     {
         $seller = $this->seller($request);
         $parser = $seller?->storefront?->listingImportParser;
@@ -167,11 +169,15 @@ class ListingImportController extends Controller
         }
 
         $created = 0;
+        $updated = 0;
+        $processedIds = [];
         $createdListings = [];
         $createdTelegramMedia = [];
         $telegramMessage = null;
         DB::beginTransaction();
         try {
+            // Serialize imports for this seller while checking the current inventory.
+            User::query()->whereKey($seller->id)->lockForUpdate()->firstOrFail();
             $telegramMessageId = $adminImport ? ($preview['telegram_message_id'] ?? null) : null;
             if (is_numeric($telegramMessageId)) {
                 $telegramMessage = TelegramPriceMessage::query()->lockForUpdate()->findOrFail((int) $telegramMessageId);
@@ -195,6 +201,10 @@ class ListingImportController extends Controller
                 }
                 $row['price'] = $row['price_on_request'] ? null : $this->normalizePrice($submitted['price'] ?? $source['price'] ?? null, (int) ($source['price'] ?? 0));
                 $row['description'] = trim((string) ($submitted['description'] ?? $source['description'] ?? ''));
+                $row['part_number'] = trim((string) ($submitted['part_number'] ?? $source['part_number'] ?? '')) ?: null;
+                if ($row['part_number'] !== null && ! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9\/-]{0,79}$/D', $row['part_number'])) {
+                    throw ValidationException::withMessages(['rows.'.$index.'.part_number' => 'پارت نامبر این ردیف معتبر نیست.']);
+                }
                 $row['attributes'] = (array) ($source['attributes'] ?? []);
                 $submittedAttributes = (array) ($submitted['attributes'] ?? []);
                 $storage = collect($source['attribute_definitions'] ?? [])->firstWhere('slug', 'storage');
@@ -217,6 +227,19 @@ class ListingImportController extends Controller
                         continue;
                     }
                     $row['attributes'][(int) $attributeId] = $attributeValue;
+                }
+                $action = $submitted['action'] ?? 'new';
+                if ($action === 'update') {
+                    $existing = $inventory->updatePrice($seller, $source, $row, 'rows.'.$index.'.action');
+                    $processedIds[] = $existing->id;
+                    $updated++;
+                    continue;
+                }
+                if ($action !== 'new') {
+                    throw ValidationException::withMessages(['rows.'.$index.'.action' => 'عملیات انتخاب‌شده معتبر نیست.']);
+                }
+                if (! isset($source['inventory_match']) && isset($inventory->find($seller, $row)['inventory_match'])) {
+                    throw ValidationException::withMessages(['rows.'.$index.'.action' => 'آگهی مشابهی پیدا شد. پیش‌نمایش را دوباره بسازید و عملیات را انتخاب کنید.']);
                 }
                 if (! $row['price_on_request'] && $row['price'] === null) {
                     throw ValidationException::withMessages(['rows.'.$index.'.price' => 'قیمت این ردیف نامعتبر است.']);
@@ -260,13 +283,14 @@ class ListingImportController extends Controller
                 $manualColor = $colorAttribute && isset($submittedAttributes[$colorAttribute['id']])
                     && is_string($submittedAttributes[$colorAttribute['id']])
                     && trim($submittedAttributes[$colorAttribute['id']]) !== '';
-                if (! $upload && ! $mediaId && ! $defaultImageSource && ! ($adminImport && ($manualColor || $selectedVideos->isNotEmpty()))) {
+                $copyId = isset($source['inventory_match']) ? (int) $source['inventory_match']['id'] : null;
+                if (! $upload && ! $mediaId && ! $defaultImageSource && ! $copyId && ! ($adminImport && ($manualColor || $selectedVideos->isNotEmpty()))) {
                     throw ValidationException::withMessages(['uploads.'.$index => 'برای این ردیف یک تصویر از رسانه‌ها انتخاب یا تصویر جدیدی آپلود کنید.']);
                 }
                 if (! $adminImport && ! $rules->canCreate($seller)) {
                     return redirect()->route('home')->with('status', 'ثبت آگهی برای این حساب در حال حاضر فعال نیست.');
                 }
-                $listing = $service->create($seller, $row, $upload, $mediaId, $date, $rules, $imageService, $mediaService, requireReview: $adminImport, defaultImageSource: $defaultImageSource);
+                $listing = $service->create($seller, $row, $upload, $mediaId, $date, $rules, $imageService, $mediaService, requireReview: $adminImport, defaultImageSource: $copyId ? null : $defaultImageSource, copyListingId: $copyId && ! $upload && ! $mediaId ? $copyId : null);
                 $sortOrder = (int) ($listing->images()->max('sort_order') ?? -1) + 1;
                 foreach ($selectedImages as $imageItem) {
                     $imageMedia = $mediaService->createFromUpload($seller, $this->telegramMediaUpload($imageItem), $imageService);
@@ -284,17 +308,18 @@ class ListingImportController extends Controller
                     $listing->videos()->create(['media_id' => $videoMedia->id, 'sort_order' => $videoOrder++]);
                 }
                 $createdListings[] = $listing;
+                $processedIds[] = $listing->id;
                 $created++;
             }
-            if ($adminImport && $created === 0) {
+            if ($adminImport && $processedIds === []) {
                 throw ValidationException::withMessages(['rows' => 'حداقل یک ردیف قابل ثبت انتخاب کنید.']);
             }
-            if ($telegramMessage && $createdListings !== []) {
+            if ($telegramMessage && $processedIds !== []) {
                 $telegramMessage->forceFill([
                     'status' => 'imported',
                     'reviewed_by' => $request->user()->id,
                     'reviewed_at' => now(),
-                    'listing_ids' => collect($createdListings)->pluck('id')->values()->all(),
+                    'listing_ids' => array_values(array_unique($processedIds)),
                 ])->save();
             }
             DB::commit();
@@ -318,7 +343,7 @@ class ListingImportController extends Controller
         );
 
         return redirect()->route($adminImport ? 'admin.listings.index' : 'dashboard')
-            ->with('status', $created.' آگهی از متن واردشده ایجاد شد و برای بررسی ارسال گردید.');
+            ->with('status', $created.' آگهی ایجاد و قیمت '.$updated.' آگهی به‌روزرسانی شد.');
     }
 
     private function seller(Request $request): ?User

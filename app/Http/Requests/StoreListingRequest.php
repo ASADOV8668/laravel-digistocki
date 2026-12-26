@@ -102,6 +102,7 @@ class StoreListingRequest extends FormRequest
             'device_type' => ['sometimes', 'required', Rule::in(array_keys(PhoneModel::DEVICE_TYPES))],
             'brand_id' => ['required', 'integer', 'exists:brands,id'],
             'phone_model_id' => ['required', 'integer', 'exists:phone_models,id'],
+            'part_number' => ['nullable', 'string', 'max:80', 'regex:/^[a-zA-Z0-9][a-zA-Z0-9\/-]*$/'],
             'title' => ['required', 'string', 'min:3', 'max:160'],
             'description' => ['nullable', 'string', 'max:5000'],
             'price' => $priceRules,

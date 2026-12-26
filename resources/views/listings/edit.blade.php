@@ -58,6 +58,7 @@
                     <p class="mt-1 text-xs text-slate-400">فقط مدل‌های برند انتخاب‌شده نمایش داده می‌شوند.</p>
                 </div>
             </div>
+            <div><label class="mb-2 block text-sm font-bold text-neutral">پارت نامبر (اختیاری)</label><input name="part_number" dir="ltr" value="{{ old('part_number', $listing->part_number) }}" class="w-full rounded-lg border-slate-200 text-sm"></div>
             <div><label class="mb-2 block text-sm font-bold text-neutral">عنوان آگهی</label><input id="public-edit-listing-title" data-auto-listing-title="{{ old('title', $listing->title) === '' ? 'true' : 'false' }}" name="title"
                     value="{{ old('title', $listing->title) }}" required
                     class="block w-full rounded-lg border border-slate-200 bg-slate-50 text-sm text-neutral shadow-sm transition focus:border-primary focus:ring-2 focus:ring-primary/30">
