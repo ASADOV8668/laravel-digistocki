@@ -706,6 +706,31 @@ TEXT
         $this->assertDatabaseHas('listing_images', ['media_id' => $media->id]);
     }
 
+    public function test_expired_store_license_shows_a_restriction_in_telegram_import(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seller = User::factory()->create();
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
+        SellerStore::create([
+            'user_id' => $seller->id,
+            'slug' => 'expired-import-'.$seller->id,
+            'name' => 'فروشگاه آزمایشی',
+            'approval_status' => 'approved',
+            'can_post_listings' => true,
+            'business_license_expires_at' => today()->subDay(),
+            'listing_import_parser_id' => $parser->id,
+        ]);
+        $message = TelegramPriceMessage::create([
+            'channel_id' => 987654, 'channel_username' => 'pricechannel',
+            'message_id' => 322, 'message_date' => now(), 'text' => 'iPhone 13 256GB',
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.listing-imports.test.create', [
+            'seller' => $seller->id, 'telegram_message' => $message->id,
+        ]))->assertOk()->assertSeeText('اعتبار جواز کسب این فروشگاه پایان یافته است.');
+    }
+
     public function test_telegram_message_is_reviewed_in_import_preview_then_sent_to_listing_review(): void
     {
         Storage::fake('public');

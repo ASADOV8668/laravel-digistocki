@@ -371,9 +371,11 @@ class ListingImportController extends Controller
             return null;
         }
 
-        return $rules->activeCount($seller) >= ListingRules::MAX_ACTIVE_LISTINGS
-            ? 'این فروشنده به سقف '.ListingRules::MAX_ACTIVE_LISTINGS.' آگهی فعال رسیده است.'
-            : 'ثبت آگهی برای این فروشنده در حال حاضر فعال نیست.';
+        if ($seller->storefront?->business_license_expires_at?->isBefore(today())) {
+            return 'اعتبار جواز کسب این فروشگاه پایان یافته است. برای ثبت آگهی، تاریخ جواز را به‌روزرسانی کنید.';
+        }
+
+        return 'ثبت آگهی برای این فروشنده در حال حاضر فعال نیست.';
     }
 
     private function matchesPreview(Request $request, mixed $preview, User $seller, ListingImportParser $parser): bool
