@@ -117,7 +117,7 @@
                                 @php
                                     $selectedTelegramMedia = (array) old('telegram_media.'.$index, []);
                                 @endphp
-                                <details class="mt-3 rounded-xl border border-info/20 bg-info/5 p-3">
+                                <details open class="mt-3 rounded-xl border border-info/20 bg-info/5 p-3">
                                     <summary class="cursor-pointer text-xs font-black text-info">رسانه‌های پیام برای این آگهی ({{ count($telegramMedia) }})</summary>
                                     <p class="mt-2 text-[11px] leading-5 text-slate-500">رسانه‌های انتخاب‌شده به همین آگهی پیوست می‌شوند.</p>
                                     <div class="mt-3 grid gap-2 sm:grid-cols-2">
