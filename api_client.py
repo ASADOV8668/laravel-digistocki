@@ -5,6 +5,7 @@ import re
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -52,21 +53,62 @@ def _http_error_summary(exc: HTTPError) -> str:
     return f"{status} ({detail})"
 
 
-def _http_success_summary(status: int, body: bytes) -> str:
-    """Return only known count fields from the site response, never its raw body."""
+def _safe_endpoint(url: str) -> str:
+    """Return the configured endpoint without credentials, query, or fragment."""
+    try:
+        parts = urlsplit(url)
+        if parts.scheme not in {"http", "https"} or not parts.hostname:
+            return "configured-endpoint"
+        host = parts.hostname
+        if parts.port is not None:
+            host = f"{host}:{parts.port}"
+        safe_segments = [
+            "[redacted]" if len(segment) >= 32 and re.fullmatch(r"[A-Za-z0-9_-]+", segment) else segment
+            for segment in parts.path.split("/")
+        ]
+        safe_path = "/".join(safe_segments) or "/"
+        return f"{parts.scheme}://{host}{safe_path}"
+    except ValueError:
+        return "configured-endpoint"
+
+
+def _http_success_summary(status: int, body: bytes, content_type: str, route_ack: str) -> str:
+    """Return bounded response metadata and known counts, never the raw body."""
+    media_type = content_type.split(";", 1)[0].strip().lower()
+    if not re.fullmatch(r"[a-z0-9.+-]+/[a-z0-9.+-]+", media_type):
+        media_type = "unknown"
+    metadata = (
+        f"HTTP {status}; content_type={media_type}; "
+        f"body_bytes={len(body)}; route_ack={'present' if route_ack else 'missing'}"
+    )
     try:
         payload = json.loads(body.decode("utf-8"))
     except (UnicodeError, json.JSONDecodeError):
-        return f"HTTP {status}; response_fields=unavailable"
+        return f"{metadata}; response_fields=unavailable"
     if not isinstance(payload, dict):
-        return f"HTTP {status}; response_fields=unavailable"
+        return f"{metadata}; response_fields=unavailable"
 
     fields = ("accepted", "created", "media_received", "media_stored", "media_backfilled")
     values = []
     for field in fields:
         value = payload.get(field)
         values.append(f"{field}={value if isinstance(value, int) and not isinstance(value, bool) else 'unknown'}")
-    return f"HTTP {status}; " + ", ".join(values)
+    return f"{metadata}; " + ", ".join(values)
+
+
+def _accepted_count(response, body: bytes) -> int | None:
+    try:
+        payload = json.loads(body.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError):
+        payload = None
+    accepted = payload.get("accepted") if isinstance(payload, dict) else None
+    if isinstance(accepted, int) and not isinstance(accepted, bool):
+        return accepted
+
+    headers = getattr(response, "headers", {})
+    route_ack = headers.get("X-DigiStocki-Ingest-Ack", "") if hasattr(headers, "get") else ""
+    match = re.fullmatch(r"v1;\s*accepted=(\d+)", str(route_ack).strip(), re.IGNORECASE)
+    return int(match.group(1)) if match else None
 
 
 def fetch_authorized_channels(url: str, token: str, timeout: int = 20) -> tuple[str, ...]:
@@ -210,14 +252,14 @@ def deliver_pending(
                 with urlopen(request, timeout=20) as response:
                     if 200 <= response.status < 300:
                         response_body = response.read(16 * 1024)
-                        summary = _http_success_summary(response.status, response_body)
-                        try:
-                            response_payload = json.loads(response_body.decode("utf-8"))
-                        except (UnicodeError, json.JSONDecodeError):
-                            response_payload = None
-                        accepted = response_payload.get("accepted") if isinstance(response_payload, dict) else None
-                        if not isinstance(accepted, int) or isinstance(accepted, bool) or accepted != 1:
-                            raise RuntimeError(f"API success was not confirmed ({summary})")
+                        headers = getattr(response, "headers", {})
+                        content_type = headers.get("Content-Type", "") if hasattr(headers, "get") else ""
+                        route_ack = headers.get("X-DigiStocki-Ingest-Ack", "") if hasattr(headers, "get") else ""
+                        summary = _http_success_summary(response.status, response_body, str(content_type), str(route_ack))
+                        accepted = _accepted_count(response, response_body)
+                        if accepted != 1:
+                            endpoint = _safe_endpoint(url)
+                            raise RuntimeError(f"API success was not confirmed ({summary}; endpoint={endpoint})")
                         store.delivered(item["channel_id"], item["message_id"])
                         delivered += 1
                         print(

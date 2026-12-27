@@ -16,8 +16,9 @@ from storage import MessageStore
 class FakeResponse:
     status = 200
 
-    def __init__(self, body=b'{"accepted":1}'):
+    def __init__(self, body=b'{"accepted":1}', headers=None):
         self.body = body
+        self.headers = headers or {"Content-Type": "application/json"}
 
     def __enter__(self):
         return self
@@ -135,12 +136,31 @@ class ApiClientTests(unittest.TestCase):
             store.add({"channel_id": 44, "channel_username": "sample", "message_id": 13,
                        "published_at": "2026-12-24T08:30:00+00:00", "text": "price list"})
             output = io.StringIO()
-            with patch("api_client.urlopen", return_value=FakeResponse(b"not-json")):
+            with patch("api_client.urlopen", return_value=FakeResponse(b"not-json", {"Content-Type": "text/html"})):
                 with redirect_stdout(output):
-                    self.assertEqual(deliver_pending(store, "https://example.test/inbox", "secret", attempts=1), 0)
+                    self.assertEqual(deliver_pending(store, "https://user:password@example.test/inbox?token=hidden", "secret", attempts=1), 0)
 
-            self.assertIn("API success was not confirmed (HTTP 200; response_fields=unavailable)", output.getvalue())
+            self.assertIn("API success was not confirmed (HTTP 200; content_type=text/html; body_bytes=8; route_ack=missing; response_fields=unavailable; endpoint=https://example.test/inbox)", output.getvalue())
+            self.assertNotIn("password", output.getvalue())
+            self.assertNotIn("hidden", output.getvalue())
+            self.assertNotIn("secret", output.getvalue())
             self.assertEqual(store.queued_count(), 1)
+
+    def test_empty_json_body_with_site_ingest_ack_is_confirmed_and_delivered(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            store.add({"channel_id": 44, "channel_username": "sample", "message_id": 14,
+                       "published_at": "2026-12-24T08:30:00+00:00", "text": "price list"})
+            response = FakeResponse(b"", {
+                "Content-Type": "application/json",
+                "X-DigiStocki-Ingest-Ack": "v1; accepted=1",
+            })
+
+            with patch("api_client.urlopen", return_value=response):
+                self.assertEqual(deliver_pending(
+                    store, "https://user:password@example.test/inbox?token=hidden", "secret"), 1)
+
+            self.assertEqual(store.queued_count(), 0)
 
     def test_multiple_photo_and_video_files_use_repeated_media_parts(self):
         with tempfile.TemporaryDirectory() as folder:
