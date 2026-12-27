@@ -227,7 +227,10 @@ def deliver_pending(
                 store.failed(item["channel_id"], item["message_id"], "Media file missing or exceeds review-queue limits")
                 continue
             boundary = "----DigiStocki" + uuid.uuid4().hex
-            metadata = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            # The Laravel multipart endpoint expects the `messages` field to
+            # decode directly to the list, unlike the JSON request where it is
+            # wrapped in an outer {"messages": [...]} object.
+            metadata = json.dumps(payload["messages"], ensure_ascii=False).encode("utf-8")
             chunks = [
                 f"--{boundary}\r\nContent-Disposition: form-data; name=\"messages\"\r\nContent-Type: application/json; charset=utf-8\r\n\r\n".encode(),
                 metadata,

@@ -102,6 +102,14 @@ class ApiClientTests(unittest.TestCase):
             self.assertIn(b'name="messages"', request.data)
             self.assertIn(b'name="media[]"', request.data)
             self.assertIn(b"test video bytes", request.data)
+            metadata = request.data.split(b"\r\n\r\n", 1)[1].split(b"\r\n--", 1)[0]
+            self.assertEqual(json.loads(metadata.decode("utf-8")), [{
+                "channel_id": 44,
+                "channel_username": "sample",
+                "message_id": 9,
+                "date_utc": "2026-12-26T08:30:00+00:00",
+                "text": "",
+            }])
             self.assertEqual(store.queued_count(), 0)
 
     def test_media_delivery_logs_site_response_counts_without_raw_payload(self):
