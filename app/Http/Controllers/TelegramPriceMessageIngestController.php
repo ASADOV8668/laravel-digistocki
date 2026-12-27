@@ -6,7 +6,9 @@ use App\Models\SellerStore;
 use App\Models\TelegramPriceMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class TelegramPriceMessageIngestController extends Controller
 {
@@ -65,6 +67,8 @@ class TelegramPriceMessageIngestController extends Controller
         }
 
         $created = 0;
+        $mediaStored = 0;
+        $mediaBackfilled = 0;
         foreach ($validated['messages'] as $message) {
             $mediaItems = [];
             foreach ($uploads as $file) {
@@ -77,27 +81,74 @@ class TelegramPriceMessageIngestController extends Controller
                 ];
             }
             $firstVideo = collect($mediaItems)->first(fn (array $item): bool => str_starts_with($item['mime_type'], 'video/'));
-            $inserted = TelegramPriceMessage::query()->insertOrIgnore([
-                'channel_id' => $message['channel_id'],
-                'channel_username' => strtolower(ltrim($message['channel_username'], '@')),
-                'message_id' => $message['message_id'],
-                'message_date' => $message['date_utc'],
-                'text' => $message['text'] ?? '',
-                'video_path' => $firstVideo['path'] ?? null,
-                'video_original_name' => $firstVideo['name'] ?? null,
-                'video_mime_type' => $firstVideo['mime_type'] ?? null,
-                'video_size_bytes' => $firstVideo['size_bytes'] ?? null,
-                'media_items' => $mediaItems === [] ? null : json_encode($mediaItems, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-                'status' => 'new',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            $created += $inserted;
-            if ($inserted === 0 && $mediaItems !== []) {
+            $mediaJson = $mediaItems === [] ? null : json_encode($mediaItems, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            try {
+                $mediaResult = DB::transaction(function () use ($message, $mediaItems, $firstVideo, $mediaJson): array {
+                    $inserted = TelegramPriceMessage::query()->insertOrIgnore([
+                        'channel_id' => $message['channel_id'],
+                        'channel_username' => strtolower(ltrim($message['channel_username'], '@')),
+                        'message_id' => $message['message_id'],
+                        'message_date' => $message['date_utc'],
+                        'text' => $message['text'] ?? '',
+                        'video_path' => $firstVideo['path'] ?? null,
+                        'video_original_name' => $firstVideo['name'] ?? null,
+                        'video_mime_type' => $firstVideo['mime_type'] ?? null,
+                        'video_size_bytes' => $firstVideo['size_bytes'] ?? null,
+                        'media_items' => $mediaJson,
+                        'status' => 'new',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    if ($inserted === 1) {
+                        return ['created' => true, 'backfilled' => false, 'keep_uploads' => $mediaItems !== []];
+                    }
+
+                    $existing = TelegramPriceMessage::query()
+                        ->where('channel_id', $message['channel_id'])
+                        ->where('message_id', $message['message_id'])
+                        ->lockForUpdate()
+                        ->first();
+                    $disk = Storage::disk('local');
+                    $existingMedia = $existing?->reviewMediaItems() ?? [];
+                    $existingMediaComplete = $existingMedia !== []
+                        && collect($existingMedia)->every(fn (array $item): bool => $disk->exists($item['path']));
+
+                    if ($existing && $mediaItems !== [] && ! $existingMediaComplete) {
+                        $existing->forceFill([
+                            'video_path' => $firstVideo['path'] ?? null,
+                            'video_original_name' => $firstVideo['name'] ?? null,
+                            'video_mime_type' => $firstVideo['mime_type'] ?? null,
+                            'video_size_bytes' => $firstVideo['size_bytes'] ?? null,
+                            'media_items' => $mediaItems,
+                        ])->save();
+
+                        return ['created' => false, 'backfilled' => true, 'keep_uploads' => true];
+                    }
+
+                    return ['created' => false, 'backfilled' => false, 'keep_uploads' => false];
+                });
+            } catch (Throwable $exception) {
+                if ($mediaItems !== []) {
+                    Storage::disk('local')->delete(array_column($mediaItems, 'path'));
+                }
+                throw $exception;
+            }
+
+            $created += (int) $mediaResult['created'];
+            $mediaBackfilled += (int) $mediaResult['backfilled'];
+            if ($mediaResult['keep_uploads']) {
+                $mediaStored += count($mediaItems);
+            } elseif ($mediaItems !== []) {
                 Storage::disk('local')->delete(array_column($mediaItems, 'path'));
             }
         }
 
-        return response()->json(['accepted' => count($validated['messages']), 'created' => $created]);
+        return response()->json([
+            'accepted' => count($validated['messages']),
+            'created' => $created,
+            'media_received' => count($uploads),
+            'media_stored' => $mediaStored,
+            'media_backfilled' => $mediaBackfilled,
+        ]);
     }
 }

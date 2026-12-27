@@ -190,6 +190,44 @@ class TelegramPriceMessageIngestTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->get(route('admin.listing-imports.automatic.media', [$message, 0]))
             ->assertOk()->assertHeader('Content-Type', 'image/jpeg')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->actingAs($admin)->get(route('admin.listing-imports.automatic.index'))
+            ->assertOk()->assertSee('رسانه‌های پیوست')->assertSee('<img', false)->assertSee('<video', false)
+            ->assertSee('phone.jpg')->assertSee('offer.mp4');
+    }
+
+    public function test_media_replay_backfills_an_existing_text_only_message_without_replacing_saved_media(): void
+    {
+        Storage::fake('local');
+        config(['services.telegram_price_reader.token' => 'test-only-token']);
+        $owner = User::factory()->create();
+        SellerStore::create([
+            'user_id' => $owner->id, 'slug' => 'backfill-media-store', 'name' => 'فروشگاه آزمایشی رسانه',
+            'approval_status' => 'approved', 'is_enabled' => true, 'is_admin_disabled' => false,
+            'telegram_channel' => 'backfillchannel', 'telegram_bot_authorized' => true,
+        ]);
+        $message = [
+            'channel_id' => 7881, 'channel_username' => 'backfillchannel', 'message_id' => 94,
+            'date_utc' => '2026-12-26T08:30:00+00:00', 'text' => 'فهرست آزمایشی',
+        ];
+
+        $this->withToken('test-only-token')->postJson('/integrations/telegram/price-messages', ['messages' => [$message]])
+            ->assertOk()->assertJson(['accepted' => 1, 'created' => 1, 'media_received' => 0, 'media_stored' => 0]);
+
+        $this->withToken('test-only-token')->post('/integrations/telegram/price-messages', [
+            'messages' => json_encode([$message]),
+            'media' => [UploadedFile::fake()->create('backfill.jpg', 128, 'image/jpeg')],
+        ])->assertOk()->assertJson(['accepted' => 1, 'created' => 0, 'media_received' => 1, 'media_stored' => 1, 'media_backfilled' => 1]);
+
+        $savedPath = TelegramPriceMessage::query()->sole()->reviewMediaItems()[0]['path'];
+        Storage::disk('local')->assertExists($savedPath);
+
+        $this->withToken('test-only-token')->post('/integrations/telegram/price-messages', [
+            'messages' => json_encode([$message]),
+            'media' => [UploadedFile::fake()->create('duplicate.jpg', 128, 'image/jpeg')],
+        ])->assertOk()->assertJson(['created' => 0, 'media_received' => 1, 'media_stored' => 0, 'media_backfilled' => 0]);
+
+        Storage::disk('local')->assertExists($savedPath);
+        $this->assertCount(1, TelegramPriceMessage::query()->sole()->reviewMediaItems());
     }
 
     public function test_video_playback_route_requires_admin_access_and_streams_private_file(): void
