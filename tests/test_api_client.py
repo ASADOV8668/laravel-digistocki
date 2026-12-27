@@ -16,7 +16,7 @@ from storage import MessageStore
 class FakeResponse:
     status = 200
 
-    def __init__(self, body=b""):
+    def __init__(self, body=b'{"accepted":1}'):
         self.body = body
 
     def __enter__(self):
@@ -102,24 +102,45 @@ class ApiClientTests(unittest.TestCase):
             self.assertIn(b"test video bytes", request.data)
             self.assertEqual(store.queued_count(), 0)
 
-    def test_media_delivery_logs_site_receipt_counts(self):
+    def test_media_delivery_logs_site_response_counts_without_raw_payload(self):
         with tempfile.TemporaryDirectory() as folder:
             photo = Path(folder) / "phone.jpg"
             photo.write_bytes(b"photo bytes")
             store = MessageStore(Path(folder) / "messages.sqlite3")
             store.add({"channel_id": 44, "channel_username": "sample", "message_id": 11,
-                       "published_at": "2026-12-26T08:30:00+00:00", "text": "offer",
+                       "published_at": "2026-12-26T08:30:00+00:00", "text": "private listing text",
                        "media_items": [{"path": str(photo), "name": "phone.jpg", "mime_type": "image/jpeg",
                                         "size_bytes": photo.stat().st_size}]})
-            response = FakeResponse(b'{"accepted":1,"created":1,"media_received":1,"media_stored":1,"media_backfilled":0}')
-
+            response = FakeResponse(json.dumps({
+                "accepted": 1, "created": 1, "media_received": 1, "media_stored": 1,
+                "media_backfilled": 0, "private": "must not be logged",
+            }).encode())
+            output = io.StringIO()
             with patch("api_client.urlopen", return_value=response):
-                output = io.StringIO()
                 with redirect_stdout(output):
                     self.assertEqual(deliver_pending(store, "https://example.test/inbox", "secret"), 1)
 
-            self.assertIn("sent=1, site_received=1, site_stored=1", output.getvalue())
+            logged = output.getvalue()
+            self.assertIn("Delivery response for sample:11: HTTP 200", logged)
+            self.assertIn("accepted=1, created=1, media_received=1, media_stored=1, media_backfilled=0", logged)
+            self.assertIn("sent_media=1", logged)
+            self.assertNotIn("private listing text", logged)
+            self.assertNotIn("must not be logged", logged)
+            self.assertNotIn("secret", logged)
             self.assertEqual(store.queued_count(), 0)
+
+    def test_successful_http_without_json_response_logs_unavailable_fields(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            store.add({"channel_id": 44, "channel_username": "sample", "message_id": 13,
+                       "published_at": "2026-12-24T08:30:00+00:00", "text": "price list"})
+            output = io.StringIO()
+            with patch("api_client.urlopen", return_value=FakeResponse(b"not-json")):
+                with redirect_stdout(output):
+                    self.assertEqual(deliver_pending(store, "https://example.test/inbox", "secret", attempts=1), 0)
+
+            self.assertIn("API success was not confirmed (HTTP 200; response_fields=unavailable)", output.getvalue())
+            self.assertEqual(store.queued_count(), 1)
 
     def test_multiple_photo_and_video_files_use_repeated_media_parts(self):
         with tempfile.TemporaryDirectory() as folder:

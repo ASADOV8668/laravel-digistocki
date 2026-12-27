@@ -6,7 +6,7 @@ import asyncio
 import os
 from collections.abc import Awaitable, Callable
 
-BUILD_MARKER = "telerun-reader-managed-store-channels-v10-media-confirmation"
+BUILD_MARKER = "telerun-reader-managed-store-channels-v11-verified-api-response"
 DEFAULT_INTERVAL_SECONDS = 5 * 60
 
 

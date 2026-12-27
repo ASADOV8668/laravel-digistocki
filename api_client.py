@@ -52,6 +52,23 @@ def _http_error_summary(exc: HTTPError) -> str:
     return f"{status} ({detail})"
 
 
+def _http_success_summary(status: int, body: bytes) -> str:
+    """Return only known count fields from the site response, never its raw body."""
+    try:
+        payload = json.loads(body.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError):
+        return f"HTTP {status}; response_fields=unavailable"
+    if not isinstance(payload, dict):
+        return f"HTTP {status}; response_fields=unavailable"
+
+    fields = ("accepted", "created", "media_received", "media_stored", "media_backfilled")
+    values = []
+    for field in fields:
+        value = payload.get(field)
+        values.append(f"{field}={value if isinstance(value, int) and not isinstance(value, bool) else 'unknown'}")
+    return f"HTTP {status}; " + ", ".join(values)
+
+
 def fetch_authorized_channels(url: str, token: str, timeout: int = 20) -> tuple[str, ...]:
     request = Request(url, method="GET", headers={
         "Authorization": f"Bearer {token}",
@@ -192,23 +209,22 @@ def deliver_pending(
             try:
                 with urlopen(request, timeout=20) as response:
                     if 200 <= response.status < 300:
-                        response_payload = {}
+                        response_body = response.read(16 * 1024)
+                        summary = _http_success_summary(response.status, response_body)
                         try:
-                            decoded = json.loads(response.read(8192).decode("utf-8"))
-                            if isinstance(decoded, dict):
-                                response_payload = decoded
-                        except (OSError, UnicodeError, json.JSONDecodeError):
-                            pass
+                            response_payload = json.loads(response_body.decode("utf-8"))
+                        except (UnicodeError, json.JSONDecodeError):
+                            response_payload = None
+                        accepted = response_payload.get("accepted") if isinstance(response_payload, dict) else None
+                        if not isinstance(accepted, int) or isinstance(accepted, bool) or accepted != 1:
+                            raise RuntimeError(f"API success was not confirmed ({summary})")
                         store.delivered(item["channel_id"], item["message_id"])
                         delivered += 1
-                        if media_items:
-                            received = response_payload.get("media_received")
-                            stored = response_payload.get("media_stored")
-                            print(
-                                f"Delivered media for {item['channel_username']}:{item['message_id']} "
-                                f"(sent={len(media_items)}, site_received={received if isinstance(received, int) else 'unknown'}, "
-                                f"site_stored={stored if isinstance(stored, int) else 'unknown'})."
-                            )
+                        print(
+                            f"Delivery response for {item['channel_username']}:{item['message_id']}: {summary}; "
+                            f"sent_media={len(media_items)}",
+                            flush=True,
+                        )
                         break
                     raise RuntimeError(f"API returned HTTP {response.status}")
             except HTTPError as exc:
