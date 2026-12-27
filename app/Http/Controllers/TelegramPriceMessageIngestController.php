@@ -149,6 +149,12 @@ class TelegramPriceMessageIngestController extends Controller
             'media_received' => count($uploads),
             'media_stored' => $mediaStored,
             'media_backfilled' => $mediaBackfilled,
+        ], 200, [
+            // A proxy can replace or strip a response body while preserving HTTP 200.
+            // This route-specific acknowledgment lets the reader confirm persistence
+            // without treating an unrelated 200 page as successful delivery.
+            'X-DigiStocki-Ingest-Ack' => 'v1; accepted='.count($validated['messages']),
+            'Cache-Control' => 'no-store, private',
         ]);
     }
 }

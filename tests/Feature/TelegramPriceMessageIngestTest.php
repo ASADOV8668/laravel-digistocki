@@ -37,7 +37,8 @@ class TelegramPriceMessageIngestTest extends TestCase
         ]]];
 
         $this->withToken('test-only-token')->postJson('/integrations/telegram/price-messages', $payload)
-            ->assertOk()->assertJson(['accepted' => 1, 'created' => 1]);
+            ->assertOk()->assertJson(['accepted' => 1, 'created' => 1])
+            ->assertHeader('X-DigiStocki-Ingest-Ack', 'v1; accepted=1');
         $this->withToken('test-only-token')->postJson('/integrations/telegram/price-messages', $payload)
             ->assertOk()->assertJson(['accepted' => 1, 'created' => 0]);
 
