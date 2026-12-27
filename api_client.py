@@ -192,8 +192,23 @@ def deliver_pending(
             try:
                 with urlopen(request, timeout=20) as response:
                     if 200 <= response.status < 300:
+                        response_payload = {}
+                        try:
+                            decoded = json.loads(response.read(8192).decode("utf-8"))
+                            if isinstance(decoded, dict):
+                                response_payload = decoded
+                        except (OSError, UnicodeError, json.JSONDecodeError):
+                            pass
                         store.delivered(item["channel_id"], item["message_id"])
                         delivered += 1
+                        if media_items:
+                            received = response_payload.get("media_received")
+                            stored = response_payload.get("media_stored")
+                            print(
+                                f"Delivered media for {item['channel_username']}:{item['message_id']} "
+                                f"(sent={len(media_items)}, site_received={received if isinstance(received, int) else 'unknown'}, "
+                                f"site_stored={stored if isinstance(stored, int) else 'unknown'})."
+                            )
                         break
                     raise RuntimeError(f"API returned HTTP {response.status}")
             except HTTPError as exc:

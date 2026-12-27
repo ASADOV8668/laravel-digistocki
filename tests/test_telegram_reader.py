@@ -118,6 +118,37 @@ class TelegramReaderTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(item["media_items"][0]["mime_type"], "image/jpeg")
             self.assertEqual(Path(item["media_items"][0]["path"]).read_bytes(), b"photo")
 
+    async def test_duplicate_photo_poll_does_not_remove_media_already_queued(self):
+        class PhotoClient(FakeClient):
+            def __init__(self):
+                super().__init__()
+                self.message.message = "phone photo"
+                self.message.photo = object()
+                self.message.file = SimpleNamespace(size=4, mime_type="image/jpeg", name="phone.jpg")
+
+            async def download_media(self, _message, file):
+                Path(file).write_bytes(b"new photo bytes")
+                return file
+
+            async def iter_messages(self, _entity, **kwargs):
+                if kwargs.get("min_id") == 76:
+                    yield self.message
+
+        with tempfile.TemporaryDirectory() as folder:
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            store.initialize_cursor(9001, 76)
+            existing = store.media_directory / "already-queued.jpg"
+            existing.write_bytes(b"original photo bytes")
+            store.add({"channel_id": 9001, "channel_username": "digistocki", "message_id": 77,
+                       "published_at": "2026-12-24T10:00:00+00:00", "text": "phone photo",
+                       "media_items": [{"path": str(existing.relative_to(store.path.parent)), "name": "already-queued.jpg",
+                                        "mime_type": "image/jpeg", "size_bytes": existing.stat().st_size}]})
+
+            await poll_channels(PhotoClient(), ("digistocki",), store)
+
+            self.assertEqual(existing.read_bytes(), b"original photo bytes")
+            self.assertEqual(store.queued_count(), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

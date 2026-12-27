@@ -25,8 +25,8 @@ class FakeResponse:
     def __exit__(self, *_args):
         return False
 
-    def read(self):
-        return self.body
+    def read(self, size=-1):
+        return self.body if size < 0 else self.body[:size]
 
 
 class ApiClientTests(unittest.TestCase):
@@ -100,6 +100,25 @@ class ApiClientTests(unittest.TestCase):
             self.assertIn(b'name="messages"', request.data)
             self.assertIn(b'name="media[]"', request.data)
             self.assertIn(b"test video bytes", request.data)
+            self.assertEqual(store.queued_count(), 0)
+
+    def test_media_delivery_logs_site_receipt_counts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            photo = Path(folder) / "phone.jpg"
+            photo.write_bytes(b"photo bytes")
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            store.add({"channel_id": 44, "channel_username": "sample", "message_id": 11,
+                       "published_at": "2026-12-26T08:30:00+00:00", "text": "offer",
+                       "media_items": [{"path": str(photo), "name": "phone.jpg", "mime_type": "image/jpeg",
+                                        "size_bytes": photo.stat().st_size}]})
+            response = FakeResponse(b'{"accepted":1,"created":1,"media_received":1,"media_stored":1,"media_backfilled":0}')
+
+            with patch("api_client.urlopen", return_value=response):
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    self.assertEqual(deliver_pending(store, "https://example.test/inbox", "secret"), 1)
+
+            self.assertIn("sent=1, site_received=1, site_stored=1", output.getvalue())
             self.assertEqual(store.queued_count(), 0)
 
     def test_multiple_photo_and_video_files_use_repeated_media_parts(self):

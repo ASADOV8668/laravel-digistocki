@@ -3,6 +3,7 @@ from __future__ import annotations
 import getpass
 import mimetypes
 import sys
+import uuid
 from datetime import timezone
 from pathlib import Path
 
@@ -50,6 +51,8 @@ async def poll_channels(
                 print(f"Initialized @{username} at message {latest_id}; old posts skipped.")
                 continue
             added = 0
+            media_messages = 0
+            media_files = 0
             async for message in client.iter_messages(entity, min_id=cursor, reverse=True):
                 when = message.date
                 if when.tzinfo is None:
@@ -70,7 +73,9 @@ async def poll_channels(
                     if advertised_size is not None and advertised_size > per_item_limit:
                         raise RuntimeError("Telegram media exceeds the review-queue size limit")
                     extension = mimetypes.guess_extension(mime_type) or (".mp4" if is_video else ".jpg")
-                    filename = f"{channel_id}-{int(message.id)}-{len(item.get('media_items', [])) + 1}{extension}"
+                    # A unique download path prevents a replayed Telegram message
+                    # from overwriting media already referenced by the durable queue.
+                    filename = f"{channel_id}-{int(message.id)}-{uuid.uuid4().hex}{extension}"
                     target = store.media_directory / filename
                     downloaded = await client.download_media(message, file=str(target))
                     if not downloaded or not target.is_file():
@@ -86,13 +91,15 @@ async def poll_channels(
                         "size_bytes": actual_size,
                     }
                     item.setdefault("media_items", []).append(media_item)
+                    media_messages += 1
+                    media_files += 1
                     if is_video:
                         item.update({"video_path": media_item["path"], "video_original_name": media_item["name"],
                                      "video_mime_type": mime_type, "video_size_bytes": actual_size})
                 elif not text.strip():
                     continue
                 added += int(store.add(item))
-            print(f"@{username}: stored {added} new message(s).")
+            print(f"@{username}: stored {added} new message(s), {media_messages} with media ({media_files} file(s)).")
             total += added
         except Exception as exc:
             # One inaccessible channel must not prevent the remaining channels
