@@ -53,6 +53,7 @@ class ApiClientTests(unittest.TestCase):
             request, timeout = captured[0]
             self.assertEqual(timeout, 20)
             self.assertEqual(request.headers["Authorization"], "Bearer secret")
+            self.assertEqual(request.headers["Accept"], "application/json")
             self.assertEqual(json.loads(request.data.decode()), {"messages": [{
                 "channel_id": 44,
                 "channel_username": "sample",
@@ -136,11 +137,13 @@ class ApiClientTests(unittest.TestCase):
             store.add({"channel_id": 44, "channel_username": "sample", "message_id": 13,
                        "published_at": "2026-12-24T08:30:00+00:00", "text": "price list"})
             output = io.StringIO()
-            with patch("api_client.urlopen", return_value=FakeResponse(b"not-json", {"Content-Type": "text/html"})):
+            response = FakeResponse(b"not-json", {"Content-Type": "text/html"})
+            response.geturl = lambda: "https://example.test/login"
+            with patch("api_client.urlopen", return_value=response):
                 with redirect_stdout(output):
                     self.assertEqual(deliver_pending(store, "https://user:password@example.test/inbox?token=hidden", "secret", attempts=1), 0)
 
-            self.assertIn("API success was not confirmed (HTTP 200; content_type=text/html; body_bytes=8; route_ack=missing; response_fields=unavailable; endpoint=https://example.test/inbox)", output.getvalue())
+            self.assertIn("API success was not confirmed (HTTP 200; content_type=text/html; body_bytes=8; route_ack=missing; response_fields=unavailable; redirect=yes; response_endpoint=https://example.test/login)", output.getvalue())
             self.assertNotIn("password", output.getvalue())
             self.assertNotIn("hidden", output.getvalue())
             self.assertNotIn("secret", output.getvalue())

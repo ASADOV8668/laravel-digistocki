@@ -246,6 +246,7 @@ def deliver_pending(
         for attempt in range(attempts):
             request = Request(url, data=body, method="POST", headers={
                 "Authorization": f"Bearer {token}", "Content-Type": content_type,
+                "Accept": "application/json",
                 "Idempotency-Key": f"telegram:{item['channel_id']}:{item['message_id']}",
             })
             try:
@@ -256,10 +257,16 @@ def deliver_pending(
                         content_type = headers.get("Content-Type", "") if hasattr(headers, "get") else ""
                         route_ack = headers.get("X-DigiStocki-Ingest-Ack", "") if hasattr(headers, "get") else ""
                         summary = _http_success_summary(response.status, response_body, str(content_type), str(route_ack))
+                        response_url = response.geturl() if hasattr(response, "geturl") else url
+                        response_endpoint = _safe_endpoint(response_url)
+                        configured_endpoint = _safe_endpoint(url)
+                        summary += (
+                            f"; redirect={'yes' if response_endpoint != configured_endpoint else 'no'}"
+                            f"; response_endpoint={response_endpoint}"
+                        )
                         accepted = _accepted_count(response, response_body)
                         if accepted != 1:
-                            endpoint = _safe_endpoint(url)
-                            raise RuntimeError(f"API success was not confirmed ({summary}; endpoint={endpoint})")
+                            raise RuntimeError(f"API success was not confirmed ({summary})")
                         store.delivered(item["channel_id"], item["message_id"])
                         delivered += 1
                         print(
