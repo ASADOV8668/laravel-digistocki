@@ -66,7 +66,7 @@
                             @if ($message->reviewMediaItems() !== [])
                                 <div class="min-w-0 self-start rounded-xl border border-slate-200 bg-slate-50 p-2 xl:col-span-2 {{ filled($message->text) ? '' : 'xl:col-start-4' }}" dir="rtl">
                                     <p class="mb-2 text-xs font-bold text-slate-700">رسانه‌های پیوست</p>
-                                    <div class="grid gap-2">
+                                    <div class="grid grid-cols-1 gap-2">
                                         @foreach ($message->reviewMediaItems() as $media)
                                             <div class="min-w-0 rounded-lg border border-slate-200 bg-white p-1.5">
                                                 @if ($media['kind'] === 'video')

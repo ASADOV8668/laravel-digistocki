@@ -195,7 +195,8 @@ class TelegramPriceMessageIngestTest extends TestCase
             ->assertOk()->assertSee('رسانه‌های پیوست')->assertSee('<img', false)->assertSee('<video', false)
             ->assertSee('phone.jpg')->assertSee('offer.mp4')
             ->assertSee('xl:grid-cols-5', false)->assertSee('xl:col-span-3', false)
-            ->assertSee('xl:col-span-2', false)->assertSee('max-h-[28rem]', false);
+            ->assertSee('xl:col-span-2', false)->assertSee('grid grid-cols-1 gap-2', false)
+            ->assertSee('max-h-[28rem]', false);
     }
 
     public function test_media_replay_backfills_an_existing_text_only_message_without_replacing_saved_media(): void
