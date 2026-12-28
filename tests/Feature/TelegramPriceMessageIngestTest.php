@@ -192,7 +192,10 @@ class TelegramPriceMessageIngestTest extends TestCase
         $this->actingAs($admin)->get(route('admin.listing-imports.automatic.media', [$message, 0]))
             ->assertOk()->assertHeader('Content-Type', 'image/jpeg')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->actingAs($admin)->get(route('admin.listing-imports.automatic.index'))
-            ->assertOk()->assertSee('رسانه‌های پیوست')->assertSee('<img', false)->assertSee('<video', false)
+            ->assertOk()->assertDontSee('رسانه‌های پیوست')->assertSee('role="tablist"', false)
+            ->assertSee('>عکس</button>', false)->assertSee('>فیلم</button>', false)
+            ->assertSee("mediaTab = 'image'", false)->assertSee("mediaTab = 'video'", false)
+            ->assertSee('<img', false)->assertSee('<video', false)
             ->assertSee('phone.jpg')->assertSee('offer.mp4')
             ->assertSee('xl:grid-cols-5', false)->assertSee('xl:col-span-3', false)
             ->assertSee('xl:col-span-2', false)->assertSee('grid grid-cols-1 gap-2', false)

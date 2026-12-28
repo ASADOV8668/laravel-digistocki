@@ -38,7 +38,10 @@
 
         <div class="w-full space-y-4" data-inbox-list>
             @foreach ($messages as $message)
-                <article class="admin-card min-w-0 overflow-hidden p-4 sm:p-5" data-inbox-card x-data="{ expanded: false }">
+                @php($reviewMedia = $message->reviewMediaItems())
+                @php($hasReviewImages = collect($reviewMedia)->contains('kind', 'image'))
+                @php($hasReviewVideos = collect($reviewMedia)->contains('kind', 'video'))
+                <article class="admin-card min-w-0 overflow-hidden p-4 sm:p-5" data-inbox-card x-data="{ expanded: false, mediaTab: '{{ $hasReviewImages ? 'image' : 'video' }}' }">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="rounded-full bg-info/10 px-3 py-1 text-xs font-bold text-info" dir="ltr">{{ '@'.$message->channel_username }}</span>
@@ -53,7 +56,7 @@
                             </div>
                         @endif
                     </div>
-                    @if (filled($message->text) || $message->reviewMediaItems() !== [])
+                    @if (filled($message->text) || $reviewMedia !== [])
                         <div class="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-5" dir="ltr">
                             @if (filled($message->text))
                                 <div class="min-w-0 xl:col-span-3" dir="rtl">
@@ -63,12 +66,19 @@
                                     @endif
                                 </div>
                             @endif
-                            @if ($message->reviewMediaItems() !== [])
+                            @if ($reviewMedia !== [])
                                 <div class="min-w-0 self-start rounded-xl border border-slate-200 bg-slate-50 p-2 xl:col-span-2 {{ filled($message->text) ? '' : 'xl:col-start-4' }}" dir="rtl">
-                                    <p class="mb-2 text-xs font-bold text-slate-700">رسانه‌های پیوست</p>
+                                    <div class="mb-2 flex flex-wrap items-center gap-2" role="tablist" aria-label="انتخاب نوع رسانه">
+                                        @if ($hasReviewImages)
+                                            <button type="button" role="tab" @click="mediaTab = 'image'" :aria-selected="mediaTab === 'image'" :class="mediaTab === 'image' ? 'border-info bg-info text-white shadow-sm' : 'border-slate-200 bg-white/80 text-slate-700 hover:bg-white'" class="rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info">عکس</button>
+                                        @endif
+                                        @if ($hasReviewVideos)
+                                            <button type="button" role="tab" @click="mediaTab = 'video'" :aria-selected="mediaTab === 'video'" :class="mediaTab === 'video' ? 'border-info bg-info text-white shadow-sm' : 'border-slate-200 bg-white/80 text-slate-700 hover:bg-white'" class="rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info">فیلم</button>
+                                        @endif
+                                    </div>
                                     <div class="grid grid-cols-1 gap-2">
-                                        @foreach ($message->reviewMediaItems() as $media)
-                                            <div class="min-w-0 rounded-lg border border-slate-200 bg-white p-1.5">
+                                        @foreach ($reviewMedia as $media)
+                                            <div x-show="mediaTab === '{{ $media['kind'] }}'" x-cloak role="tabpanel" class="min-w-0 rounded-lg border border-slate-200 bg-white p-1.5">
                                                 @if ($media['kind'] === 'video')
                                                     <video class="max-h-[28rem] w-full rounded-lg bg-black" controls preload="metadata" playsinline>
                                                         <source src="{{ route('admin.listing-imports.automatic.media', [$message, $media['index']]) }}" type="{{ $media['mime_type'] }}">
