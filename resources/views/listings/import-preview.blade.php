@@ -25,7 +25,7 @@
     @if ($adminImport)
         <p class="px-4 pt-4 text-sm font-bold">فروشنده: {{ $seller->name }}</p>
     @endif
-    <section x-data="listingImportPreview(@js($rows), @js($colorOptions), @js($mediaUrl) )" class="space-y-5 px-4 py-6">
+    <section x-data="listingImportPreview(@js($rows), @js($colorOptions), @js($mediaUrl) )" class="space-y-5 px-4 py-6" @if ($adminImport) data-admin-import-test @endif>
         @if ($errors->any())
             <x-flowbite-alert type="danger">{{ $errors->first() }}</x-flowbite-alert>
         @endif
@@ -60,7 +60,7 @@
                     </ul>
                 </details>
             @endif
-            <div class="flex flex-wrap items-end gap-4 rounded-lg bg-white p-4 shadow-sm dark:bg-slate-900">
+            <div class="{{ $adminImport ? 'admin-import-glass-surface' : 'rounded-lg bg-white shadow-sm dark:bg-slate-900' }} flex flex-wrap items-end gap-4 p-4">
                 <div class="min-w-[220px] flex-1">
                     <label for="preview-listing-date" class="mb-2 block text-sm font-bold text-neutral dark:text-slate-100">تاریخ شمسی آگهی</label>
                     <input id="preview-listing-date" type="text" name="listing_date" dir="ltr" required maxlength="10" placeholder="۱۴۰۵/۰۹/۰۵"
@@ -75,7 +75,7 @@
                     @php
                         $state = $row['inventory_state'] ?? ($row['supported'] ? 'new' : 'unsupported');
                     @endphp
-                    <article class="rounded-lg border {{ $row['supported'] ? 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900' : 'border-slate-200 bg-slate-50 opacity-75 dark:border-slate-800 dark:bg-slate-900/60' }} p-3 shadow-sm">
+                    <article class="{{ $adminImport ? 'admin-import-glass-row' : 'rounded-lg border '.($row['supported'] ? 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900' : 'border-slate-200 bg-slate-50 opacity-75 dark:border-slate-800 dark:bg-slate-900/60').' shadow-sm' }} p-3" @if ($adminImport) data-import-supported="{{ $row['supported'] ? 'true' : 'false' }}" @endif>
                         <input type="hidden" name="rows[{{ $index }}][enabled]" value="{{ $row['supported'] ? 1 : 0 }}">
                         <input type="hidden" name="rows[{{ $index }}][price]" :value="rows[{{ $index }}].price">
                         <input type="hidden" name="rows[{{ $index }}][color]" :value="rows[{{ $index }}].color || ''">
@@ -121,17 +121,17 @@
                                         'video' => ['label' => 'ویدیو', 'items' => collect($telegramMedia)->where('kind', 'video')->values()],
                                     ];
                                 @endphp
-                                <div class="mt-3 rounded-xl border border-info/20 bg-info/5 p-3">
+                                <div class="{{ $adminImport ? 'admin-import-glass-media' : 'rounded-xl border border-info/20 bg-info/5' }} mt-3 p-3">
                                     <p class="text-xs font-black text-info">رسانه‌های مربوط به {{ $row['brand_name'] }} {{ $row['model_name'] }}</p>
                                     <p class="mt-1 text-[11px] leading-5 text-slate-500">رسانه‌ای را که متعلق به این مدل است انتخاب کنید. فقط موارد علامت‌خورده به همین آگهی پیوست می‌شوند.</p>
                                     <div class="mt-3 space-y-2">
                                         @foreach ($telegramMediaGroups as $kind => $group)
                                             @if ($group['items']->isNotEmpty())
-                                                <details open class="rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900">
+                                                <details open class="{{ $adminImport ? 'admin-import-glass-media-group' : 'rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900' }} p-2">
                                                     <summary class="cursor-pointer text-xs font-black text-primary">نمایش {{ $group['label'] }} آگهی ({{ $group['items']->count() }})</summary>
                                                     <div class="mt-3 grid gap-2 sm:grid-cols-2">
                                                         @foreach ($group['items'] as $telegramItem)
-                                                            <div class="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800">
+                                                            <div class="{{ $adminImport ? 'admin-import-glass-media-item' : 'min-w-0 rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800' }} min-w-0 p-2">
                                                                 @if ($kind === 'video')
                                                                     <video class="max-h-48 w-full rounded bg-black" controls preload="none" playsinline>
                                                                         <source src="{{ $telegramItem['url'] }}" type="{{ $telegramItem['mime_type'] }}">

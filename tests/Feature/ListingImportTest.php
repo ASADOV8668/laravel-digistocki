@@ -827,7 +827,7 @@ TEXT
         $this->post(route('admin.listing-imports.automatic.preview', $message), ['seller' => $seller->id])
             ->assertRedirect(route('admin.listing-imports.test.create', ['seller' => $seller->id, 'telegram_message' => $message->id]));
         $this->get(route('admin.listing-imports.test.create', ['seller' => $seller->id, 'telegram_message' => $message->id]))
-            ->assertOk()->assertSee('telegram_message_id')->assertSee('قابل ویرایش است');
+            ->assertOk()->assertSee('data-admin-import-test', false)->assertSee('telegram_message_id')->assertSee('قابل ویرایش است');
 
         $preview = $this->post(route('admin.listing-imports.test.preview', ['seller' => $seller->id]), [
             'text' => "💙13Pro 256g CH 92Bt\n💰165/000m",
@@ -884,6 +884,8 @@ TEXT
             'text' => $message->text,
             'telegram_message_id' => $message->id,
         ])->assertOk()
+            ->assertSee('data-admin-import-test', false)
+            ->assertSee('admin-import-glass-row', false)
             ->assertSee('phone.jpg')
             ->assertSee('offer.mp4')
             ->assertSee('نمایش عکس آگهی')
