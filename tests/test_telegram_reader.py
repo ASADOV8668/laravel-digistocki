@@ -118,6 +118,56 @@ class TelegramReaderTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(item["media_items"][0]["mime_type"], "image/jpeg")
             self.assertEqual(Path(item["media_items"][0]["path"]).read_bytes(), b"photo")
 
+    async def test_photo_and_video_album_is_queued_as_one_message_with_all_media(self):
+        class MixedAlbumClient(FakeClient):
+            def __init__(self):
+                super().__init__()
+                self.messages = [
+                    SimpleNamespace(
+                        id=77, date=datetime(2026, 12, 24, 10, 0, tzinfo=timezone.utc),
+                        message="price list", grouped_id=5001, photo=object(),
+                        file=SimpleNamespace(size=4, mime_type="image/jpeg", name="phone.jpg"),
+                    ),
+                    SimpleNamespace(
+                        id=78, date=datetime(2026, 12, 24, 10, 0, tzinfo=timezone.utc),
+                        message="", grouped_id=5001, video=object(),
+                        file=SimpleNamespace(size=5, mime_type="video/mp4", name="offer.mp4"),
+                    ),
+                ]
+
+            async def get_messages(self, _entity, limit):
+                return [self.messages[-1]] if limit == 1 else []
+
+            async def iter_messages(self, _entity, **kwargs):
+                self.iter_calls.append(kwargs)
+                if kwargs.get("min_id") == 76:
+                    for message in self.messages:
+                        yield message
+
+            async def download_media(self, message, file):
+                payload = b"video" if getattr(message, "video", None) else b"photo"
+                Path(file).write_bytes(payload)
+                return file
+
+        with tempfile.TemporaryDirectory() as folder:
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            store.initialize_cursor(9001, 76)
+            client = MixedAlbumClient()
+
+            count = await poll_channels(client, ("digistocki",), store)
+            item = store.queued()[0]
+
+            self.assertEqual(count, 1)
+            self.assertEqual(store.queued_count(), 1)
+            self.assertEqual(store.cursor(9001), 78)
+            self.assertEqual(item["message_id"], 77)
+            self.assertEqual(item["text"], "price list")
+            self.assertEqual([media["mime_type"] for media in item["media_items"]], ["image/jpeg", "video/mp4"])
+            self.assertEqual([Path(media["path"]).read_bytes() for media in item["media_items"]], [b"photo", b"video"])
+
+            self.assertEqual(await poll_channels(client, ("digistocki",), store), 0)
+            self.assertEqual(store.queued_count(), 1)
+
     async def test_duplicate_photo_poll_does_not_remove_media_already_queued(self):
         class PhotoClient(FakeClient):
             def __init__(self):

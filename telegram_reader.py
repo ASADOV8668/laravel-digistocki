@@ -39,6 +39,7 @@ async def poll_channels(
 ) -> int:
     total = 0
     for channel in channels:
+        uncommitted_media_paths: list[Path] = []
         try:
             entity = await client.get_entity(channel)
             channel_id = int(entity.id)
@@ -53,7 +54,29 @@ async def poll_channels(
             added = 0
             media_messages = 0
             media_files = 0
+            pending_album: dict | None = None
+            pending_album_id: int | None = None
+
+            def save_item(item: dict) -> int:
+                paths = []
+                for media in item.get("media_items", []):
+                    path = Path(media["path"])
+                    if not path.is_absolute():
+                        path = store.path.parent / path
+                    paths.append(path)
+                inserted = int(store.add(item))
+                for path in paths:
+                    if path in uncommitted_media_paths:
+                        uncommitted_media_paths.remove(path)
+                return inserted
+
             async for message in client.iter_messages(entity, min_id=cursor, reverse=True):
+                album_id = getattr(message, "grouped_id", None)
+                if pending_album is not None and album_id != pending_album_id:
+                    added += save_item(pending_album)
+                    pending_album = None
+                    pending_album_id = None
+
                 when = message.date
                 if when.tzinfo is None:
                     when = when.replace(tzinfo=timezone.utc)
@@ -90,6 +113,7 @@ async def poll_channels(
                         "mime_type": mime_type,
                         "size_bytes": actual_size,
                     }
+                    uncommitted_media_paths.append(target)
                     item.setdefault("media_items", []).append(media_item)
                     media_messages += 1
                     media_files += 1
@@ -98,10 +122,30 @@ async def poll_channels(
                                      "video_mime_type": mime_type, "video_size_bytes": actual_size})
                 elif not text.strip():
                     continue
-                added += int(store.add(item))
+
+                if album_id is not None:
+                    if pending_album is None:
+                        pending_album = item
+                        pending_album_id = album_id
+                        pending_album["cursor_message_id"] = int(message.id)
+                    else:
+                        pending_album["cursor_message_id"] = int(message.id)
+                        if not pending_album["text"] and item["text"]:
+                            pending_album["text"] = item["text"]
+                        pending_album.setdefault("media_items", []).extend(item.get("media_items", []))
+                        if not pending_album.get("video_path") and item.get("video_path"):
+                            for key in ("video_path", "video_original_name", "video_mime_type", "video_size_bytes"):
+                                pending_album[key] = item[key]
+                else:
+                    added += save_item(item)
+
+            if pending_album is not None:
+                added += save_item(pending_album)
             print(f"@{username}: stored {added} new message(s), {media_messages} with media ({media_files} file(s)).")
             total += added
         except Exception as exc:
+            for path in uncommitted_media_paths:
+                path.unlink(missing_ok=True)
             # One inaccessible channel must not prevent the remaining channels
             # from being checked. Keep exception text out of logs because it
             # can contain private identifiers or request details.

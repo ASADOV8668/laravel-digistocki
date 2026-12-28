@@ -6,7 +6,7 @@ import asyncio
 import os
 from collections.abc import Awaitable, Callable
 
-BUILD_MARKER = "telerun-reader-managed-store-channels-v13-multipart-message-shape"
+BUILD_MARKER = "telerun-reader-managed-store-channels-v14-grouped-media-albums"
 DEFAULT_INTERVAL_SECONDS = 5 * 60
 
 

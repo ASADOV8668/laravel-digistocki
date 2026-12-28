@@ -84,9 +84,10 @@ class MessageStore:
                 item["message_id"], item["published_at"], item["text"], item.get("video_path"),
                 item.get("video_original_name"), item.get("video_mime_type"), item.get("video_size_bytes"),
                 json.dumps(media_items, ensure_ascii=False) if media_items else None, now))
+            cursor_message_id = int(item.get("cursor_message_id", item["message_id"]))
             db.execute("""INSERT INTO cursors VALUES (?, ?)
                 ON CONFLICT(channel_id) DO UPDATE SET last_message_id=MAX(last_message_id, excluded.last_message_id)""",
-                (item["channel_id"], item["message_id"]))
+                (item["channel_id"], cursor_message_id))
             inserted = result.rowcount == 1
         if not inserted:
             paths = [entry.get("path") for entry in media_items]
