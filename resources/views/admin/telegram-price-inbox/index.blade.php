@@ -10,6 +10,9 @@
     </x-slot>
 
     <section class="space-y-5" data-telegram-inbox>
+        @if (session('status'))
+            <div role="status" class="rounded-xl border border-info/25 bg-info/10 px-4 py-3 text-sm font-bold leading-6 text-info">{{ session('status') }}</div>
+        @endif
         <div class="admin-card telegram-inbox-surface p-5 text-sm leading-7 text-slate-600">
             پیام‌ها پس از دریافت در این صف ذخیره می‌شوند. برای هر پیام فروشگاه را انتخاب کنید تا متن وارد پیش‌نمایش تست ایمپورت شود. ثبت نهایی از همان‌جا آگهی را فقط برای بررسی مدیر می‌سازد.
         </div>

@@ -40,7 +40,14 @@ class TelegramPriceInboxController extends Controller
     public function preview(Request $request, TelegramPriceMessage $telegramPriceMessage): RedirectResponse
     {
         abort_unless($request->user()->canAccessAdminArea('listing-imports'), 403);
-        abort_unless(in_array($telegramPriceMessage->status, ['new', 'previewing'], true), 409);
+        if (! in_array($telegramPriceMessage->status, ['new', 'previewing'], true)) {
+            $status = $telegramPriceMessage->status === 'dismissed' ? 'dismissed' : 'imported';
+            $notice = $telegramPriceMessage->status === 'dismissed'
+                ? 'این پیام در سطل زباله است. ابتدا آن را بازیابی کنید و سپس دوباره پیش‌نمایش بسازید.'
+                : 'این پیام قبلاً به مرحلهٔ بررسی آگهی فرستاده شده و دوباره قابل ایمپورت نیست.';
+
+            return redirect()->route('admin.listing-imports.automatic.index', ['status' => $status])->with('status', $notice);
+        }
         $validated = $request->validate(['seller' => ['required', 'integer', 'exists:users,id']]);
         $seller = User::query()->with('storefront')->findOrFail($validated['seller']);
         abort_unless($seller->isUser() && $seller->isSeller() && $seller->storefront?->approval_status === 'approved', 422);

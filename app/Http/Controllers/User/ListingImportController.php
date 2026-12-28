@@ -30,7 +30,7 @@ use Illuminate\Validation\ValidationException;
 
 class ListingImportController extends Controller
 {
-    public function create(Request $request, ListingRules $rules): View
+    public function create(Request $request, ListingRules $rules): View|RedirectResponse
     {
         $seller = $this->seller($request);
         $parser = $seller?->storefront?->listingImportParser;
@@ -79,7 +79,9 @@ class ListingImportController extends Controller
         $telegramMessage = null;
         if ($adminImport && $request->filled('telegram_message')) {
             $telegramMessage = TelegramPriceMessage::query()->findOrFail((int) $request->query('telegram_message'));
-            abort_unless(in_array($telegramMessage->status, ['new', 'previewing'], true), 409);
+            if (! in_array($telegramMessage->status, ['new', 'previewing'], true)) {
+                return $this->inactiveTelegramMessage($telegramMessage);
+            }
         }
 
         return view('listings.import', compact('parser', 'colorOptions', 'seller', 'restriction', 'sellers', 'telegramMessage'));
@@ -102,7 +104,9 @@ class ListingImportController extends Controller
         $telegramMessage = null;
         if ($request->routeIs('admin.listing-imports.test.*') && filled($validated['telegram_message_id'] ?? null)) {
             $telegramMessage = TelegramPriceMessage::query()->findOrFail((int) $validated['telegram_message_id']);
-            abort_unless(in_array($telegramMessage->status, ['new', 'previewing'], true), 409);
+            if (! in_array($telegramMessage->status, ['new', 'previewing'], true)) {
+                return $this->inactiveTelegramMessage($telegramMessage);
+            }
             $telegramMessage->update(['status' => 'previewing']);
         }
         $inputDate = $validated['listing_date'] ?? null;
@@ -419,6 +423,16 @@ class ListingImportController extends Controller
         }
 
         return redirect()->route('listings.import.create', $parameters);
+    }
+
+    private function inactiveTelegramMessage(TelegramPriceMessage $message): RedirectResponse
+    {
+        $status = $message->status === 'dismissed' ? 'dismissed' : 'imported';
+        $notice = $message->status === 'dismissed'
+            ? 'این پیام در سطل زباله است. ابتدا آن را بازیابی کنید و سپس دوباره پیش‌نمایش بسازید.'
+            : 'این پیام قبلاً به مرحلهٔ بررسی آگهی فرستاده شده و دوباره قابل ایمپورت نیست.';
+
+        return redirect()->route('admin.listing-imports.automatic.index', ['status' => $status])->with('status', $notice);
     }
 
     /** @param array<int, array<string, mixed>> $rows */

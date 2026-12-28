@@ -850,6 +850,17 @@ TEXT
             'reviewed_by' => $admin->id,
         ]);
         $this->assertDatabaseHas('listings', ['user_id' => $seller->id, 'status' => 'pending', 'published_at' => null]);
+
+        $inboxUrl = route('admin.listing-imports.automatic.index', ['status' => 'imported']);
+        $this->post(route('admin.listing-imports.test.preview', ['seller' => $seller->id]), [
+            'text' => $message->text,
+            'telegram_message_id' => $message->id,
+        ])->assertRedirect($inboxUrl)
+            ->assertSessionHas('status', 'این پیام قبلاً به مرحلهٔ بررسی آگهی فرستاده شده و دوباره قابل ایمپورت نیست.');
+
+        $this->get(route('admin.listing-imports.test.create', ['seller' => $seller->id, 'telegram_message' => $message->id]))
+            ->assertRedirect($inboxUrl)
+            ->assertSessionHas('status', 'این پیام قبلاً به مرحلهٔ بررسی آگهی فرستاده شده و دوباره قابل ایمپورت نیست.');
     }
 
     public function test_selected_telegram_photo_and_video_are_attached_to_the_created_pending_listing(): void
