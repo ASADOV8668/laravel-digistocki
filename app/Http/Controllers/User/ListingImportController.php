@@ -5,6 +5,8 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\Attribute;
 use App\Models\ListingImportParser;
+use App\Models\ListingImportRun;
+use App\Models\Listing;
 use App\Models\PhoneModel;
 use App\Models\TelegramPriceMessage;
 use App\Models\User;
@@ -12,6 +14,7 @@ use App\Notifications\PendingListingNotification;
 use App\Services\DefaultListingImage;
 use App\Services\ImageService;
 use App\Services\ListingImport\ImportedListingService;
+use App\Services\ListingImport\ImportEvidenceAnalyzer;
 use App\Services\ListingImport\InventoryMatch;
 use App\Services\ListingImport\ListingImportParserRegistry;
 use App\Services\ListingMediaService;
@@ -124,8 +127,21 @@ class ListingImportController extends Controller
         $token = bin2hex(random_bytes(16));
         $colorOptions = Attribute::query()->where('slug', 'color')->value('options') ?? [];
         $rows = $this->withAttributeDefinitions($rows, $seller, app(DefaultListingImage::class));
+        $rows = app(ImportEvidenceAnalyzer::class)->analyze($rows);
         $rows = app(InventoryMatch::class)->preview($seller, $rows);
         $telegramMedia = $this->telegramMediaForReview($telegramMessage);
+        $importRun = ListingImportRun::query()->create([
+            'token' => $token,
+            'actor_id' => $request->user()->id,
+            'seller_id' => $seller->id,
+            'listing_import_parser_id' => $parser->id,
+            'telegram_price_message_id' => $telegramMessage?->id,
+            'source' => $telegramMessage ? 'telegram' : ($request->routeIs('admin.listing-imports.test.*') ? 'admin_test' : 'manual'),
+            'status' => 'previewed',
+            'original_text' => $validated['text'],
+            'parsed_rows' => $result['items'],
+            'detected_count' => count($rows),
+        ]);
         $request->session()->put('listing_import.preview.'.$token, [
             'actor_id' => $request->user()->id,
             'seller_id' => $seller->id,
@@ -134,6 +150,7 @@ class ListingImportController extends Controller
             'rows' => $rows,
             'date' => $listingDate,
             'telegram_message_id' => $telegramMessage?->id,
+            'import_run_id' => $importRun->id,
         ]);
 
         return view('listings.import-preview', [
@@ -177,11 +194,22 @@ class ListingImportController extends Controller
         $processedIds = [];
         $createdListings = [];
         $createdTelegramMedia = [];
+        $createdListingSnapshots = [];
+        $changedListingSnapshots = [];
+        $auditResults = [];
         $telegramMessage = null;
+        $importRun = is_numeric($preview['import_run_id'] ?? null)
+            ? ListingImportRun::query()->whereKey((int) $preview['import_run_id'])
+                ->where('token', $token)->where('actor_id', $request->user()->id)->first()
+            : null;
         DB::beginTransaction();
         try {
             // Serialize imports for this seller while checking the current inventory.
             User::query()->whereKey($seller->id)->lockForUpdate()->firstOrFail();
+            if ($importRun) {
+                $importRun = ListingImportRun::query()->whereKey($importRun->id)->lockForUpdate()->firstOrFail();
+                abort_unless($importRun->status === 'previewed', 409);
+            }
             $telegramMessageId = $adminImport ? ($preview['telegram_message_id'] ?? null) : null;
             if (is_numeric($telegramMessageId)) {
                 $telegramMessage = TelegramPriceMessage::query()->lockForUpdate()->findOrFail((int) $telegramMessageId);
@@ -192,6 +220,7 @@ class ListingImportController extends Controller
                     continue;
                 }
                 if (($submitted['action'] ?? 'new') === 'skip') {
+                    $auditResults[] = ['row' => (int) $index, 'action' => 'skip'];
                     continue;
                 }
                 $source = $originalRows[$index] ?? null;
@@ -234,8 +263,17 @@ class ListingImportController extends Controller
                 }
                 $action = $submitted['action'] ?? 'new';
                 if ($action === 'update') {
+                    $before = $source['inventory_match'] ?? [];
+                    $beforeListing = Listing::query()->findOrFail((int) ($before['id'] ?? 0));
                     $existing = $inventory->updatePrice($seller, $source, $row, 'rows.'.$index.'.action');
                     $processedIds[] = $existing->id;
+                    $changedListingSnapshots[] = [
+                        'listing_id' => $existing->id,
+                        'before' => ['price' => $before['price'] ?? null, 'price_on_request' => $before['price_on_request'] ?? false],
+                        'after' => ['price' => $existing->price, 'price_on_request' => $existing->price_on_request, 'updated_at' => $existing->fresh()->updated_at?->toISOString()],
+                        'before_updated_at' => $beforeListing->updated_at?->toISOString(),
+                    ];
+                    $auditResults[] = ['row' => (int) $index, 'action' => 'update', 'listing_id' => $existing->id, 'price' => $existing->price, 'price_on_request' => $existing->price_on_request];
                     $updated++;
                     continue;
                 }
@@ -312,7 +350,9 @@ class ListingImportController extends Controller
                     $listing->videos()->create(['media_id' => $videoMedia->id, 'sort_order' => $videoOrder++]);
                 }
                 $createdListings[] = $listing;
+                $createdListingSnapshots[] = app(\App\Services\ListingImport\ListingImportRollbackService::class)->snapshot($listing->fresh());
                 $processedIds[] = $listing->id;
+                $auditResults[] = ['row' => (int) $index, 'action' => 'new', 'listing_id' => $listing->id, 'price' => $listing->price, 'price_on_request' => $listing->price_on_request];
                 $created++;
             }
             if ($adminImport && $processedIds === []) {
@@ -324,6 +364,18 @@ class ListingImportController extends Controller
                     'reviewed_by' => $request->user()->id,
                     'reviewed_at' => now(),
                     'listing_ids' => array_values(array_unique($processedIds)),
+                ])->save();
+            }
+            if ($importRun) {
+                $importRun->forceFill([
+                    'status' => 'completed',
+                    'result_rows' => $auditResults,
+                    'listing_ids' => array_values(array_unique($processedIds)),
+                    'created_listing_snapshots' => $createdListingSnapshots,
+                    'changed_listing_snapshots' => $changedListingSnapshots,
+                    'created_count' => $created,
+                    'updated_count' => $updated,
+                    'completed_at' => now(),
                 ])->save();
             }
             DB::commit();

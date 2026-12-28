@@ -199,6 +199,12 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::get('/listings/media', [AdminListingController::class, 'media'])->name('admin.listings.media.index');
     Route::get('/media', [MediaController::class, 'index'])->name('admin.media.index');
     Route::get('/listing-imports/test', [ListingImportController::class, 'create'])->name('admin.listing-imports.test.create');
+    Route::get('/listing-imports/history', [\App\Http\Controllers\Admin\ListingImportHistoryController::class, 'index'])->name('admin.listing-imports.history.index');
+    Route::post('/listing-imports/history/{run}/rollback', [\App\Http\Controllers\Admin\ListingImportHistoryController::class, 'rollback'])->whereNumber('run')->name('admin.listing-imports.history.rollback');
+    Route::get('/listing-imports/model-aliases', [\App\Http\Controllers\Admin\ListingImportModelAliasController::class, 'index'])->name('admin.listing-imports.model-aliases.index');
+    Route::post('/listing-imports/model-aliases', [\App\Http\Controllers\Admin\ListingImportModelAliasController::class, 'store'])->name('admin.listing-imports.model-aliases.store');
+    Route::patch('/listing-imports/model-aliases/{alias}', [\App\Http\Controllers\Admin\ListingImportModelAliasController::class, 'update'])->whereNumber('alias')->name('admin.listing-imports.model-aliases.update');
+    Route::delete('/listing-imports/model-aliases/{alias}', [\App\Http\Controllers\Admin\ListingImportModelAliasController::class, 'destroy'])->whereNumber('alias')->name('admin.listing-imports.model-aliases.destroy');
     Route::post('/listing-imports/test/preview', [ListingImportController::class, 'preview'])->name('admin.listing-imports.test.preview');
     Route::post('/listing-imports/test/store', [ListingImportController::class, 'store'])->name('admin.listing-imports.test.store');
     Route::get('/listing-imports/automatic', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'index'])->name('admin.listing-imports.automatic.index');

@@ -13,6 +13,8 @@ use App\Models\TelegramPriceMessage;
 use App\Models\User;
 use App\Services\DefaultListingImage;
 use App\Services\ListingImport\ListingImportParserRegistry;
+use App\Services\ListingImport\ImportEvidenceAnalyzer;
+use App\Services\ListingImport\ImportTextNormalizer;
 use App\Services\ListingImport\Parsers\PatternParser;
 use Carbon\Carbon;
 use Database\Seeders\CatalogSeeder;
@@ -24,6 +26,61 @@ use Tests\TestCase;
 class ListingImportTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_import_normalizer_handles_arabic_letters_digits_whitespace_and_preserves_emoji(): void
+    {
+        $normalized = app(ImportTextNormalizer::class)->normalize("آيفون ۱۳\u{200D}پرو  مکس كـي 🟦\r\n\r\n");
+
+        $this->assertSame("آیفون 13\u{200C}پرو مکس کی 🟦", $normalized);
+    }
+
+    public function test_evidence_analyzer_marks_conflicting_claims_for_manual_review(): void
+    {
+        $rows = app(ImportEvidenceAnalyzer::class)->analyze([[
+            'raw' => 'iPhone 13 Pro 256GB battery 105 بدون رجیستر با کد بدون تعمیر تعمیر شده',
+            'model_name' => 'iPhone 13 Pro', 'phone_model_id' => 13, 'price' => 0,
+            'attributes' => [], 'issues' => [],
+        ]]);
+
+        $row = $rows[0];
+        $this->assertSame('manual', $row['field_evidence']['battery_health']['level']);
+        $this->assertSame('manual', $row['field_evidence']['registration_status']['level']);
+        $this->assertSame('manual', $row['field_evidence']['repair_status']['level']);
+        $this->assertSame('manual', $row['field_evidence']['price']['level']);
+        $this->assertCount(4, $row['issues']);
+    }
+
+    public function test_iphone_market_abbreviation_does_not_match_the_base_model_by_substring(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $parser = app(ListingImportParserRegistry::class)->make(
+            ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail()
+        );
+
+        $rows = $parser->parse("13PM 256GB\n💰48 میلیون تومان")['items'];
+
+        $this->assertCount(1, $rows, json_encode($rows, JSON_UNESCAPED_UNICODE));
+        $this->assertSame('iPhone 13 Pro Max', $rows[0]['model_name'], json_encode($rows[0], JSON_UNESCAPED_UNICODE));
+    }
+
+    public function test_admin_approved_model_alias_is_used_and_explained_in_preview_data(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $model = PhoneModel::query()->where('name_en', 'iPhone 13 Pro Max')->firstOrFail();
+        $this->actingAs($admin)->post(route('admin.listing-imports.model-aliases.store'), [
+            'alias' => '۱۳PM', 'phone_model_id' => $model->id,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->get(route('admin.listing-imports.model-aliases.index'))->assertOk()->assertSee('13PM')->assertSee('iPhone 13 Pro Max');
+
+        $parser = app(ListingImportParserRegistry::class)->make(
+            ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail()
+        );
+        $rows = $parser->parse("iPhone 13PM 256GB\n💰48 میلیون تومان")['items'];
+
+        $this->assertSame($model->id, $rows[0]['phone_model_id']);
+        $this->assertSame('approved_alias', $rows[0]['model_match_method']);
+    }
 
     public function test_admin_can_skip_a_row_and_save_a_manually_colored_row_without_a_catalog_image(): void
     {
@@ -40,6 +97,10 @@ class ListingImportTest extends TestCase
         $preview = $this->actingAs($admin)->post(route('admin.listing-imports.test.preview', ['seller' => $seller->id]), [
             'text' => "💙13Pro 256g CH 92Bt\n💰165/000m\n💙13Pro 128g CH 92Bt\n💰160/000m",
         ])->assertOk();
+        $this->assertDatabaseHas('listing_import_runs', [
+            'token' => $preview->viewData('token'), 'seller_id' => $seller->id,
+            'status' => 'previewed', 'detected_count' => 2,
+        ]);
         $colorId = Attribute::where('slug', 'color')->value('id');
         $this->post(route('admin.listing-imports.test.store', ['seller' => $seller->id]), [
             'token' => $preview->viewData('token'),
@@ -52,6 +113,25 @@ class ListingImportTest extends TestCase
         $this->assertDatabaseCount('listings', 1);
         $this->assertDatabaseHas('listing_attribute_values', ['attribute_id' => $colorId, 'value_string' => 'آبی']);
         $this->assertDatabaseCount('listing_images', 0);
+        $this->assertDatabaseHas('listing_import_runs', [
+            'token' => $preview->viewData('token'), 'status' => 'completed', 'created_count' => 1,
+        ]);
+        $this->get(route('admin.listing-imports.history.index'))
+            ->assertOk()->assertSee('سابقهٔ ایمپورت آگهی')->assertSee('ثبت جدید: 1');
+        $historyMigration = require database_path('migrations/2026_12_29_000100_create_listing_import_runs_table.php');
+        try {
+            $historyMigration->down();
+            $this->fail('Rollback must preserve existing import history.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('Archive it before rolling back', $exception->getMessage());
+        }
+        $this->assertDatabaseCount('listing_import_runs', 1);
+        $run = \App\Models\ListingImportRun::query()->where('token', $preview->viewData('token'))->firstOrFail();
+        $createdListingId = $run->created_listing_snapshots[0]['listing_id'];
+        $this->post(route('admin.listing-imports.history.rollback', $run))
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSoftDeleted('listings', ['id' => $createdListingId]);
+        $this->assertDatabaseHas('listing_import_runs', ['id' => $run->id, 'status' => 'rolled_back']);
     }
 
     public function test_unpriced_rows_can_be_skipped_or_created_as_contact_price(): void

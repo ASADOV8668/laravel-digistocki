@@ -14,7 +14,7 @@ class UnifiedParser extends AbstractListingImportParser
 
     private const SYMBOL_PRICE_LINE = '/^[^\pL\pN\s]+\h*\d/u';
 
-    private const MODEL = '/^(?:'.self::EMOJI.'|\s)*(?<model>(?:apple\s+)?(?:(?:iphone|آیفون|ایفون)\s*)?(?:\d{1,2}(?!\d|[.,\/%٪])(?=\s|$|pro|plus|mini|normal|max)|xs(?:\s*max)?\b|xr\b|se\b|duo\b).*|(?:galaxy|samsung|xiaomi|redmi|poco)\b.*)/iu';
+    private const MODEL = '/^(?:'.self::EMOJI.'|\s)*(?<model>(?:apple\s+)?(?:(?:iphone|آیفون|ایفون)\s*)?(?:\d{1,2}(?!\d|[.,\/%٪])(?=\s|$|pro|plus|mini|normal|max|pm|pmax)|xs(?:\s*max)?\b|xr\b|se\b|duo\b).*|(?:galaxy|samsung|xiaomi|redmi|poco)\b.*)/iu';
 
     private const PRICE = '/(?<!\d)(\d{1,4}(?:[.,٬،\/]\d{3}){1,3}|\d{5,12})(?:\s*(m|تومان))?(?!\d)/iu';
 
@@ -120,8 +120,9 @@ class UnifiedParser extends AbstractListingImportParser
             $priceBlock = null;
 
             $heading = preg_match('/^‼️?\s*(.*?)\s*‼️?$/u', $line, $title);
-            $modelLine = preg_match(self::MODEL, $heading ? $title[1] : $line, $model);
             $price = $heading ? null : $this->linePrice($line);
+            $priceLineOnly = ! $heading && preg_match('/^(?:💵|💰|قیمت|\bprice\b)/iu', $line) === 1;
+            $modelLine = ! $priceLineOnly && preg_match(self::MODEL, $heading ? $title[1] : $line, $model);
 
             if (! $modelLine && $record !== null && $price === null
                 && ($this->colorSymbolsInLine($line) !== [] || $this->color($line) !== null)) {

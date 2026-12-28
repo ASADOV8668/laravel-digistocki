@@ -5,7 +5,11 @@
                 <p class="text-xs font-bold text-info">پیام‌های ورودی تلگرام</p>
                 <h1 class="mt-1 text-xl font-black text-slate-900">ایمپورت خودکار آگهی</h1>
             </div>
-            <a href="{{ route('admin.listing-imports.test.create') }}" class="rounded-xl bg-info/10 px-4 py-2 text-sm font-bold text-info">تست ایمپورت آگهی</a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('admin.listing-imports.model-aliases.index') }}" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200">نام‌های مستعار مدل</a>
+                <a href="{{ route('admin.listing-imports.history.index') }}" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200">سابقهٔ ایمپورت</a>
+                <a href="{{ route('admin.listing-imports.test.create') }}" class="rounded-xl bg-info/10 px-4 py-2 text-sm font-bold text-info">تست ایمپورت آگهی</a>
+            </div>
         </div>
     </x-slot>
 

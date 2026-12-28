@@ -96,6 +96,25 @@
                                 @endforeach
                             </div>
                         @endif
+                        @if (!empty($row['field_evidence']))
+                            <details class="mb-3 rounded-lg border border-slate-200/80 bg-white/70 p-3 text-xs dark:border-slate-700 dark:bg-slate-900/50">
+                                <summary class="cursor-pointer font-bold text-slate-700 dark:text-slate-200">
+                                    جزئیات تشخیص · امتیاز راهنمای بازبینی {{ $row['confidence_score'] ?? 0 }} از ۱۰۰
+                                    <span class="font-normal text-slate-500">(امتیاز آماری احتمال نیست)</span>
+                                </summary>
+                                <div class="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                    @foreach ($row['field_evidence'] as $field => $evidence)
+                                        <div class="rounded-md bg-slate-50 p-2 dark:bg-slate-800">
+                                            <p class="font-bold">{{ ['model' => 'مدل', 'price' => 'قیمت', 'storage' => 'حافظه', 'battery_health' => 'سلامت باتری', 'color' => 'رنگ', 'registration_status' => 'رجیستری', 'repair_status' => 'تعمیرات'][$field] ?? $field }} · {{ $evidence['score'] }}/۱۰۰</p>
+                                            <p class="mt-1 text-slate-600 dark:text-slate-300">{{ $evidence['method'] }}</p>
+                                            @if (!empty($evidence['source']))
+                                                <p class="mt-1 break-words text-slate-500" dir="auto">شاهد: {{ $evidence['source'] }}</p>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </details>
+                        @endif
                         <div class="min-w-0">
                             <div class="flex items-start gap-3">
                                 <div class="flex w-20 shrink-0 flex-col items-center gap-1.5">

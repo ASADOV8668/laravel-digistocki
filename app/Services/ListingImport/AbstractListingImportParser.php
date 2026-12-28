@@ -6,6 +6,7 @@ use App\Enums\AttributeType;
 use App\Models\Attribute;
 use App\Models\Brand;
 use App\Models\ListingImportTerm;
+use App\Models\ListingImportModelAlias;
 use App\Models\PhoneModel;
 use App\Support\PersianDigits;
 use App\Support\PersianSearch;
@@ -24,6 +25,10 @@ abstract class AbstractListingImportParser implements ListingImportParser
 
     /** @var array<int, PhoneModel> */
     private array $modelCache = [];
+
+    private array $modelAliasCache = [];
+
+    private ?string $lastModelMatchMethod = null;
 
     private ?Collection $terms = null;
 
@@ -75,11 +80,7 @@ abstract class AbstractListingImportParser implements ListingImportParser
 
     protected function clean(string $text): string
     {
-        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $text = PersianDigits::toEnglish($text);
-        $text = str_replace(["\r\n", "\r"], "\n", $text);
-
-        return trim(preg_replace('/[ \t]+/u', ' ', $text) ?? $text);
+        return app(ImportTextNormalizer::class)->normalize($text);
     }
 
     /** @return array<int, string> */
@@ -221,6 +222,7 @@ abstract class AbstractListingImportParser implements ListingImportParser
             'supported' => $supported,
             'brand_id' => $model?->brand_id,
             'phone_model_id' => $model?->id,
+            'model_match_method' => $this->lastModelMatchMethod,
             'brand_name' => $model?->brand?->name_en ?: $model?->brand?->name,
             'model_name' => $model?->name_en ?: $model?->name,
             'attributes' => $attributes,
@@ -465,10 +467,22 @@ abstract class AbstractListingImportParser implements ListingImportParser
 
     protected function resolveModel(string $text): ?PhoneModel
     {
+        $this->lastModelMatchMethod = null;
         $value = Str::lower($this->clean($text));
         $brand = $this->resolveBrand($value);
         if (! $brand) {
             return null;
+        }
+        $normalized = PersianSearch::normalize($value);
+        $this->modelAliasCache[$brand->id] ??= ListingImportModelAlias::query()->where('is_active', true)
+            ->whereHas('phoneModel', fn ($query) => $query->where('brand_id', $brand->id)->where('is_active', true))
+            ->with('phoneModel')->get();
+        foreach ($this->modelAliasCache[$brand->id] as $alias) {
+            if ($alias->phoneModel && preg_match('/(?<![\pL\pN])'.preg_quote($alias->normalized_alias, '/').'(?![\pL\pN])/iu', $normalized)) {
+                $this->lastModelMatchMethod = 'approved_alias';
+
+                return $alias->phoneModel;
+            }
         }
         $models = PhoneModel::query()->where('brand_id', $brand->id)->where('is_active', true)->get();
         $best = null;
@@ -478,13 +492,15 @@ abstract class AbstractListingImportParser implements ListingImportParser
             foreach (array_filter($names) as $name) {
                 $candidate = Str::lower(preg_replace('/[^\pL\pN]+/u', '', PersianDigits::toEnglish((string) $name)) ?? '');
                 $haystack = Str::lower(preg_replace('/[^\pL\pN]+/u', '', PersianDigits::toEnglish($value)) ?? '');
-                if ($candidate !== '' && str_contains($haystack, $candidate) && mb_strlen($candidate) > $score) {
+                if ($candidate !== '' && $this->containsBoundedModel($haystack, $candidate) && mb_strlen($candidate) > $score) {
                     $best = $model;
                     $score = mb_strlen($candidate);
                 }
             }
         }
         if ($best) {
+            $this->lastModelMatchMethod = 'catalog_name';
+
             return $best;
         }
 
@@ -492,12 +508,20 @@ abstract class AbstractListingImportParser implements ListingImportParser
         if ($canonical === 'duo') {
             $matches = $models->filter(fn (PhoneModel $model): bool => $this->canonicalIphone($model->name_en ?: $model->name) === 'duo');
 
-            return $matches->count() === 1 ? $matches->first() : null;
+            if ($matches->count() === 1) {
+                $this->lastModelMatchMethod = 'canonical_market_name';
+
+                return $matches->first();
+            }
+
+            return null;
         }
         if ($canonical) {
             foreach ($models as $model) {
                 $modelName = Str::lower(implode(' ', array_filter([$model->name_en, $model->name, $model->name_fa])));
                 if ($this->canonicalIphone($modelName) === $canonical) {
+                    $this->lastModelMatchMethod = 'canonical_market_name';
+
                     return $model;
                 }
             }
@@ -517,7 +541,8 @@ abstract class AbstractListingImportParser implements ListingImportParser
             $name = Str::lower((string) $brand->name);
 
             return str_contains($value, $english) || str_contains($value, $name)
-                || ($english === 'apple' && (str_contains($value, 'iphone') || preg_match('/\b(?:xs|max|se)\b/i', $value)))
+                || ($english === 'apple' && (str_contains($value, 'iphone') || preg_match('/\b(?:xs|max|se)\b/i', $value)
+                    || preg_match('/(?<![\pL\pN])\d{1,2}(?:pm|pmax|promax|pro|p|mini|plus)(?![\pL\pN])/iu', $value)))
                 || ($english === 'samsung' && preg_match('/\b(?:s\d{1,2}|a\d{1,2}|galaxy)\b/i', $value))
                 || ($english === 'xiaomi' && preg_match('/\b(?:redmi|poco|mi)\b/i', $value));
         });
@@ -531,11 +556,35 @@ abstract class AbstractListingImportParser implements ListingImportParser
         if (preg_match('/\A(?:iphone\s*)?(?:\d{1,2}\s+)?duo\b/i', $value)) {
             return 'duo';
         }
-        if (! preg_match('/(?:iphone\s*)?(\d{1,2}|xs\s*max|se(?:\s*2020)?)\s*(pro\s*max|promax|pro|plus|mini)?/i', $value, $match)) {
+        if (! preg_match('/(?:iphone\s*)?(\d{1,2}|xs\s*max|se(?:\s*2020)?)\s*(pro\s*max|promax|p\s*max|pm|pro|p|plus|mini)?(?![\pL\pN])/iu', $value, $match)) {
             return null;
         }
 
-        return preg_replace('/\s+/', '', strtolower(($match[1] ?? '').' '.($match[2] ?? ''))) ?: null;
+        $suffix = mb_strtolower(preg_replace('/\s+/u', '', $match[2] ?? '') ?? '');
+        $suffix = match ($suffix) {
+            'pm', 'pmax' => 'promax',
+            'p' => 'pro',
+            default => $suffix,
+        };
+
+        return preg_replace('/\s+/', '', mb_strtolower(($match[1] ?? '').' '.$suffix)) ?: null;
+    }
+
+    private function containsBoundedModel(string $haystack, string $candidate): bool
+    {
+        $offset = 0;
+        while (($position = mb_strpos($haystack, $candidate, $offset)) !== false) {
+            $before = $position > 0 ? mb_substr($haystack, $position - 1, 1) : '';
+            $afterPosition = $position + mb_strlen($candidate);
+            $after = $afterPosition < mb_strlen($haystack) ? mb_substr($haystack, $afterPosition, 1) : '';
+            if (($before === '' || ! preg_match('/[\pL\pN]/u', $before))
+                && ($after === '' || ! preg_match('/[\pL\pN]/u', $after))) {
+                return true;
+            }
+            $offset = $position + 1;
+        }
+
+        return false;
     }
 
     private function applyActivationAttribute(array &$attributes, int $modelId, string $activation): void
