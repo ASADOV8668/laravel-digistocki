@@ -127,7 +127,7 @@
                                     <div class="mt-3 space-y-2">
                                         @foreach ($telegramMediaGroups as $kind => $group)
                                             @if ($group['items']->isNotEmpty())
-                                                <details class="rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900">
+                                                <details open class="rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900">
                                                     <summary class="cursor-pointer text-xs font-black text-primary">نمایش {{ $group['label'] }} آگهی ({{ $group['items']->count() }})</summary>
                                                     <div class="mt-3 grid gap-2 sm:grid-cols-2">
                                                         @foreach ($group['items'] as $telegramItem)

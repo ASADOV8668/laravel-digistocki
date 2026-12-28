@@ -888,6 +888,7 @@ TEXT
             ->assertSee('offer.mp4')
             ->assertSee('نمایش عکس آگهی')
             ->assertSee('نمایش ویدیو آگهی')
+            ->assertSee('<details open', false)
             ->assertSee('رسانه‌های مربوط به');
 
         $this->post(route('admin.listing-imports.test.store', ['seller' => $seller->id]), [
