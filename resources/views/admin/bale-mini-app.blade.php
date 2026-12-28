@@ -52,7 +52,7 @@
                         @if ($value->attribute)
                             <div>
                                 <dt>{{ $value->attribute->name }}</dt>
-                                <dd class="font-bold text-slate-900">{{ $value->value_json ? collect($value->value_json)->implode('، ') : ($value->value_string ?? $value->value_integer ?? $value->value_decimal ?? ($value->value_boolean ? 'بله' : 'خیر')) }} {{ $value->attribute->unit }}</dd>
+                                <dd class="font-bold text-slate-900">{{ $value->attribute->slug === 'color' ? $value->attribute->optionLabel((string) ($value->value_string ?? '')) : ($value->value_json ? collect($value->value_json)->implode('، ') : ($value->value_string ?? $value->value_integer ?? $value->value_decimal ?? ($value->value_boolean ? 'بله' : 'خیر'))) }} {{ $value->attribute->unit }}</dd>
                             </div>
                         @endif
                     @endforeach

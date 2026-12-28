@@ -470,6 +470,7 @@ class ListingImportController extends Controller
                     'type' => $attribute->type->value,
                     'unit' => $attribute->unit,
                     'options' => $attribute->optionsForModel($modelId),
+                    'option_labels' => $attribute->option_labels ?? [],
                 ])
                 ->values()
                 ->all() ?? [];

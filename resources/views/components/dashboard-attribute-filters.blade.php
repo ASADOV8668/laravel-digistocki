@@ -32,7 +32,7 @@
                                     <span
                                         class="h-4 w-4 rounded-full border border-slate-300 peer-checked:ring-2 peer-checked:ring-primary/30"
                                         style="background-color: {{ \App\Support\ColorPalette::hex($option) }}"></span>
-                                    <span>{{ $option }}</span>
+                                    <span>{{ $attribute->optionLabel((string) $option) }}</span>
                                 </label>
                             @endforeach
                         </div>

@@ -219,6 +219,10 @@ class AttributeController extends Controller
             'type' => ['required', Rule::enum(AttributeType::class)],
             'unit' => ['nullable', 'string', 'max:20'],
             'options' => ['nullable', 'string', Rule::requiredIf(fn () => in_array($request->input('type'), [AttributeType::Select->value, AttributeType::MultiSelect->value], true))],
+            'option_keys' => ['nullable', 'array'],
+            'option_keys.*' => ['nullable', 'string', 'max:100'],
+            'option_labels' => ['nullable', 'array'],
+            'option_labels.*' => ['nullable', 'string', 'max:100'],
             'is_filterable' => ['nullable', 'boolean'],
             'is_required' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
@@ -231,6 +235,14 @@ class AttributeController extends Controller
             throw ValidationException::withMessages(['options' => 'حداقل یک گزینه معتبر وارد کنید.']);
         }
         $data['options'] = $options ?: null;
+        $data['option_labels'] = $data['type'] === AttributeType::Select->value
+            && ($attribute?->slug === 'color' || str($data['name'])->lower()->contains('رنگ'))
+                ? collect($data['option_keys'] ?? [])
+                    ->mapWithKeys(fn ($key, $index): array => [(string) $key => trim((string) ($data['option_labels'][$index] ?? ''))])
+                    ->filter(fn (string $label, string $key): bool => $label !== '' && in_array($key, $options, true))
+                    ->all()
+                : null;
+        unset($data['option_keys']);
         $data['is_filterable'] = $request->boolean('is_filterable');
         $data['is_required'] = $request->boolean('is_required');
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);

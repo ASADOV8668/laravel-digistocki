@@ -2767,7 +2767,7 @@ window.listingWizard = () => ({
         if (stage.type === 'series') return this.wizardConfig?.series || [];
         if (stage.type === 'model') return this.wizardConfig?.models || [];
         if (stage.attribute?.type === 'boolean') return [{ id: '1', label: 'بله' }, { id: '0', label: 'خیر' }];
-        return (stage.attribute?.options || []).map((value) => ({ id: value, label: value }));
+        return (stage.attribute?.options || []).map((value) => ({ id: value, label: stage.attribute?.option_labels?.[value] || value }));
     },
 
     fastStageValue(stage) {

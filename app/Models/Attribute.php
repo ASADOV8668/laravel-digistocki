@@ -14,13 +14,14 @@ class Attribute extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'type', 'unit', 'options', 'is_filterable', 'is_required', 'sort_order', 'is_active', 'visibility_rule', 'visibility_model_ids'];
+    protected $fillable = ['name', 'slug', 'type', 'unit', 'options', 'option_labels', 'is_filterable', 'is_required', 'sort_order', 'is_active', 'visibility_rule', 'visibility_model_ids'];
 
     protected function casts(): array
     {
         return [
             'type' => AttributeType::class,
             'options' => 'array',
+            'option_labels' => 'array',
             'is_filterable' => 'boolean',
             'is_required' => 'boolean',
             'is_active' => 'boolean',
@@ -74,6 +75,13 @@ class Attribute extends Model
     public function optionsForModel(?int $phoneModelId = null): array
     {
         return $this->configuredOptionsForModel($phoneModelId);
+    }
+
+    public function optionLabel(string $value): string
+    {
+        return $this->slug === 'color'
+            ? (string) (($this->option_labels ?? [])[$value] ?? $value)
+            : $value;
     }
 
     private function configuredOptionsForModel(?int $phoneModelId): array

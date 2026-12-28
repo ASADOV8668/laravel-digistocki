@@ -543,6 +543,7 @@ class ListingController extends Controller
                         'type' => $attribute->type->value,
                         'unit' => $attribute->unit,
                         'options' => $attribute->optionsForModel($model?->id),
+                        'option_labels' => $attribute->option_labels ?? [],
                     ] : null,
                 ];
             })->values(),
@@ -1855,6 +1856,7 @@ class ListingController extends Controller
             'type' => $attribute->type->value,
             'unit' => $attribute->unit,
             'options' => $attribute->optionsForModel($phoneModelId),
+            'option_labels' => $attribute->option_labels ?? [],
             'is_required' => (bool) ($attribute->pivot->is_required ?? false),
         ])->values()->all();
     }

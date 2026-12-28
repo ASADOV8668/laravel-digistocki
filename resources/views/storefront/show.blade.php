@@ -379,7 +379,7 @@
                                                             <span
                                                                 class="h-3.5 w-3.5 rounded-full border border-slate-300"
                                                                 :style="`background-color: ${colorHex(option)}`"></span>
-                                                            <span x-text="option"></span>
+                                                            <span x-text="attribute.option_labels?.[option] || option"></span>
                                                         </button>
                                                     </template>
                                                 </div>

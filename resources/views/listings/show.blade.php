@@ -13,6 +13,9 @@
                 ?? ($value->value_integer
                     ?? ($value->value_decimal ?? ($value->value_boolean ? 'بله' : 'خیر'))));
         $displayValue = \App\Support\PersianNumber::digits($rawValue);
+        if ($value->attribute?->slug === 'color') {
+            $displayValue = $value->attribute->optionLabel((string) $rawValue);
+        }
         $unit = filled($value->attribute->unit) ? ' '.$value->attribute->unit : '';
 
         return $value->attribute->name.': '.$displayValue.$unit;
@@ -319,12 +322,15 @@
                                     : $value->value_string ??
                                         ($value->value_integer ??
                                             ($value->value_decimal ?? ($value->value_boolean ? 'بله' : 'خیر')));
-                                $displayValue = \App\Support\PersianNumber::digits($displayValue);
+                                $rawDisplayValue = $displayValue;
+                                $displayValue = $value->attribute->slug === 'color'
+                                    ? $value->attribute->optionLabel((string) $rawDisplayValue)
+                                    : \App\Support\PersianNumber::digits($displayValue);
                             @endphp
                             <span class="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] font-bold leading-4 text-neutral">
                                 @if ($value->attribute->slug === 'color' && filled($displayValue))
                                     <span class="h-3 w-3 shrink-0 rounded-full border border-slate-300"
-                                        style="background-color: {{ \App\Support\ColorPalette::hex((string) $displayValue) }}"></span>
+                                        style="background-color: {{ \App\Support\ColorPalette::hex((string) $rawDisplayValue) }}"></span>
                                 @endif
                                 <span class="truncate">{{ $displayValue ?: 'ثبت نشده' }}</span>
                             </span>

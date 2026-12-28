@@ -35,7 +35,9 @@
                         ? 'وضعیت رجیستری'
                         : \App\Support\ListingTitle::attributeName($value->attribute?->slug, $value->attribute?->name, $isEnglishTitle)),
                 'slug' => $value->attribute?->slug,
-                'value' => \App\Support\ListingTitle::attributeValue($value->attribute?->slug, $raw, $isEnglishTitle),
+                'value' => $value->attribute?->slug === 'color'
+                    ? $value->attribute->optionLabel((string) $raw)
+                    : \App\Support\ListingTitle::attributeValue($value->attribute?->slug, $raw, $isEnglishTitle),
                 'boolean' => $value->value_boolean,
                 'color' => $value->attribute?->slug === 'color' ? \App\Support\ColorPalette::hex((string) $raw) : null,
             ];

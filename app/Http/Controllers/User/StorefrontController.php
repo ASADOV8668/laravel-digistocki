@@ -431,7 +431,7 @@ class StorefrontController extends Controller
     {
         return $attributes->map(fn (Attribute $attribute) => [
             'id' => $attribute->id, 'name' => $attribute->name, 'slug' => $attribute->slug,
-            'type' => $attribute->type->value, 'unit' => $attribute->unit, 'options' => $attribute->optionsForModel($phoneModelId),
+            'type' => $attribute->type->value, 'unit' => $attribute->unit, 'options' => $attribute->optionsForModel($phoneModelId), 'option_labels' => $attribute->option_labels ?? [],
         ])->values()->all();
     }
 

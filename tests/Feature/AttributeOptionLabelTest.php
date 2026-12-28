@@ -1,0 +1,43 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Attribute;
+use App\Models\User;
+use Database\Seeders\CatalogSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AttributeOptionLabelTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_can_save_persian_labels_for_color_options_without_changing_canonical_values(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $admin = User::factory()->create()->forceFill(['role' => 'admin']);
+        $admin->save();
+        $color = Attribute::query()->where('slug', 'color')->firstOrFail();
+
+        $this->actingAs($admin)->get(route('admin.attributes.index'))
+            ->assertOk()
+            ->assertSee('نام فارسی هر رنگ')
+            ->assertSee('option_labels[0]');
+
+        $this->actingAs($admin)->patch(route('admin.attributes.update', $color), [
+            'name' => $color->name,
+            'type' => 'select',
+            'options' => 'Space Black, Sky Blue',
+            'option_keys' => ['Space Black', 'Sky Blue'],
+            'option_labels' => ['مشکی فضایی', 'آبی آسمانی'],
+            'visibility_rule' => 'all',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $color->refresh();
+
+        $this->assertSame(['Space Black', 'Sky Blue'], $color->options);
+        $this->assertSame(['Space Black' => 'مشکی فضایی', 'Sky Blue' => 'آبی آسمانی'], $color->option_labels);
+        $this->assertSame('آبی آسمانی', $color->optionLabel('Sky Blue'));
+        $this->assertSame('Unknown Color', $color->optionLabel('Unknown Color'));
+    }
+}

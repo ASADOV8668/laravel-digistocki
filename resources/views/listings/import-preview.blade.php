@@ -239,7 +239,7 @@
                                                             :aria-pressed="isAttributeSelected(rows[{{ $index }}], attribute, option).toString()"
                                                             :class="isAttributeSelected(rows[{{ $index }}], attribute, option) ? 'border-primary bg-primary text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-primary/50 hover:bg-primary-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200'"
                                                             class="rounded-lg border px-2.5 py-1.5 text-xs font-bold transition">
-                                                            <span x-text="option"></span>
+                                                            <span x-text="attribute.option_labels?.[option] || option"></span>
                                                             <span x-show="attribute.unit && attribute.slug !== 'color' && (attribute.slug !== 'storage' || /^\d+$/.test(option))" x-text="attribute.unit"></span>
                                                         </button>
                                                     </template>

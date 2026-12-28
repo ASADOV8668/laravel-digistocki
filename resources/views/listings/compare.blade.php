@@ -45,7 +45,7 @@
                                         }
                                     @endphp
                                     <td class="p-3">
-                                        {{ $slug === 'city' ? ($listing->city?->name ?? '—') : ($display === null ? '—' : \App\Support\PersianNumber::digits((string) $display).' '.($value?->attribute?->unit ?? '')) }}
+                                        {{ $slug === 'city' ? ($listing->city?->name ?? '—') : ($display === null ? '—' : ($slug === 'color' && $value?->attribute ? $value->attribute->optionLabel((string) $display) : \App\Support\PersianNumber::digits((string) $display)).' '.($value?->attribute?->unit ?? '')) }}
                                     </td>
                                 @endforeach
                             </tr>

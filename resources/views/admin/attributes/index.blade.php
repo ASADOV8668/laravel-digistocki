@@ -156,6 +156,24 @@
                                                 value="{{ implode(', ', $attribute->options ?? []) }}"
                                                 placeholder="گزینه‌ها با کاما جدا شوند"
                                                 class="w-full rounded-lg border-slate-200 text-sm focus:border-accent focus:ring-accent">
+                                            @if ($attribute->slug === 'color' && $attribute->type->value === 'select')
+                                                <details class="rounded-xl border border-slate-200 bg-white p-3">
+                                                    <summary class="cursor-pointer text-xs font-bold text-slate-700">نام فارسی هر رنگ</summary>
+                                                    <p class="mt-2 text-[10px] leading-5 text-slate-400">نام انگلیسی مقدار اصلی باقی می‌ماند؛ این برچسب فقط برای نمایش فارسی است.</p>
+                                                    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                                                        @foreach ($attribute->options ?? [] as $optionIndex => $option)
+                                                            <label class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 text-[11px]">
+                                                                <span class="truncate font-semibold text-slate-600" dir="auto">{{ $option }}</span>
+                                                                <input type="hidden" name="option_keys[{{ $optionIndex }}]" value="{{ $option }}">
+                                                                <input name="option_labels[{{ $optionIndex }}]"
+                                                                    value="{{ $attribute->option_labels[$option] ?? '' }}"
+                                                                    placeholder="نام فارسی"
+                                                                    class="rounded-lg border-slate-200 text-xs focus:border-accent focus:ring-accent">
+                                                            </label>
+                                                        @endforeach
+                                                    </div>
+                                                </details>
+                                            @endif
                                             @include('admin.attributes._visibility-fields', ['selectedModelIds' => $attribute->visibility_model_ids ?? [], 'selectedRule' => $attribute->visibility_rule ?? 'all'])
                                             <div class="flex flex-wrap gap-4"><label
                                                     class="flex items-center gap-2 text-xs font-bold text-slate-600"><input

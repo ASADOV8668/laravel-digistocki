@@ -35,15 +35,15 @@
                             <div class="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2">
                                 <input type="hidden" :name="inputName(row)" x-model="row.value">
                                 <template x-for="option in options(row.attributeId)" :key="option">
-                                    <button type="button" @click="row.value = option" :title="option"
-                                        :aria-label="`انتخاب رنگ ${option}`"
+                                    <button type="button" @click="row.value = option" :title="optionLabel(row.attributeId, option)"
+                                        :aria-label="`انتخاب رنگ ${optionLabel(row.attributeId, option)}`"
                                         :aria-pressed="(row.value === option).toString()"
                                         class="inline-flex items-center gap-1.5 rounded-lg border border-transparent px-2 py-1.5 text-xs font-bold text-neutral transition hover:border-primary/30 hover:bg-primary-50"
                                         :class="row.value === option ? 'border-primary bg-primary-50 ring-2 ring-primary/20' :
                                             ''">
                                         <span class="h-4 w-4 rounded-full border border-slate-300 shadow-inner"
                                             :style="`background-color: ${colorHex(option)}`"></span>
-                                        <span x-text="option"></span>
+                                        <span x-text="optionLabel(row.attributeId, option)"></span>
                                     </button>
                                 </template>
                             </div>
