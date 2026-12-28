@@ -172,7 +172,7 @@ class TelegramPriceMessageIngestTest extends TestCase
         $this->withToken('test-only-token')->post('/integrations/telegram/price-messages', [
             'messages' => json_encode([[
                 'channel_id' => 7880, 'channel_username' => 'mixedchannel', 'message_id' => 93,
-                'date_utc' => '2026-12-26T08:30:00+00:00', 'text' => 'آگهی آزمایشی',
+                'date_utc' => '2026-12-26T08:30:00+00:00', 'text' => str_repeat('آگهی آزمایشی ', 50),
             ]]),
             'media' => [
                 UploadedFile::fake()->create('phone.jpg', 128, 'image/jpeg'),
@@ -196,7 +196,7 @@ class TelegramPriceMessageIngestTest extends TestCase
             ->assertSee('phone.jpg')->assertSee('offer.mp4')
             ->assertSee('xl:grid-cols-5', false)->assertSee('xl:col-span-3', false)
             ->assertSee('xl:col-span-2', false)->assertSee('grid grid-cols-1 gap-2', false)
-            ->assertSee('max-h-[28rem]', false);
+            ->assertSee('max-h-[28rem]', false)->assertSee('telegram-text-toggle', false);
     }
 
     public function test_media_replay_backfills_an_existing_text_only_message_without_replacing_saved_media(): void

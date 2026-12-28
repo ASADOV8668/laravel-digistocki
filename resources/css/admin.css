@@ -415,3 +415,46 @@
         .tailadmin-main .admin-card a { transition: none !important; }
     }
 }
+
+.telegram-text-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.5rem;
+    padding: .55rem .95rem;
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 9999px;
+    color: #111827 !important;
+    background: linear-gradient(135deg, rgba(255, 255, 255, .88), rgba(255, 255, 255, .58));
+    box-shadow: 0 5px 16px rgba(31, 41, 55, .10), inset 0 1px 0 rgba(255, 255, 255, .95);
+    -webkit-backdrop-filter: blur(14px) saturate(155%);
+    backdrop-filter: blur(14px) saturate(155%);
+    font-size: .8125rem;
+    font-weight: 700;
+    line-height: 1.25rem;
+    transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.telegram-text-toggle::after {
+    content: '⌄';
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.telegram-text-toggle[aria-expanded='true']::after { content: '⌃'; }
+
+.telegram-text-toggle:hover {
+    transform: translateY(-1px);
+    background: linear-gradient(135deg, rgba(255, 255, 255, .98), rgba(255, 255, 255, .76));
+    box-shadow: 0 8px 20px rgba(31, 41, 55, .14), inset 0 1px 0 #fff;
+}
+
+.telegram-text-toggle:focus-visible {
+    outline: 2px solid rgba(7, 93, 235, .65);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .telegram-text-toggle { transition: none; }
+}

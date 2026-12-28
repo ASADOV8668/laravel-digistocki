@@ -59,7 +59,7 @@
                                 <div class="min-w-0 xl:col-span-3" dir="rtl">
                                     <pre id="telegram-text-{{ $message->id }}" dir="auto" :class="expanded ? 'max-h-none overflow-visible' : 'max-h-80 overflow-y-auto'" class="break-words whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7 text-slate-800">{{ $message->text }}</pre>
                                     @if (mb_strlen($message->text) > 500 || substr_count($message->text, "\n") > 10)
-                                        <button type="button" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="telegram-text-{{ $message->id }}" class="mt-2 text-sm font-bold text-info hover:underline" x-text="expanded ? 'نمایش کمتر' : 'نمایش کامل متن'">نمایش کامل متن</button>
+                                        <button type="button" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="telegram-text-{{ $message->id }}" class="telegram-text-toggle mt-3" x-text="expanded ? 'نمایش کمتر' : 'نمایش کامل متن'">نمایش کامل متن</button>
                                     @endif
                                 </div>
                             @endif
