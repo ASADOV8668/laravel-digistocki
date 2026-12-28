@@ -508,6 +508,61 @@
     box-shadow: 0 10px 22px rgba(7,93,235,.27), inset 0 1px 0 rgba(255,255,255,.32);
 }
 
+.tailadmin-main [data-telegram-inbox] .telegram-inbox-destination-surface {
+    border: 1px solid rgba(255,255,255,.82);
+    border-radius: 1rem;
+    background:
+        radial-gradient(ellipse at 8% 0%, rgba(251,113,133,.10), transparent 38%),
+        linear-gradient(140deg, rgba(255,255,255,.74), rgba(235,243,255,.48));
+    box-shadow: 0 9px 24px rgba(37,52,82,.07), inset 0 1px 0 rgba(255,255,255,.92);
+    -webkit-backdrop-filter: blur(18px) saturate(155%);
+    backdrop-filter: blur(18px) saturate(155%);
+}
+
+.tailadmin-main [data-telegram-inbox] .telegram-inbox-destination-select {
+    min-height: 2.8rem;
+    border-color: rgba(148,163,184,.28);
+    background-color: rgba(255,255,255,.64);
+    color: #1e293b;
+    box-shadow: inset 0 1px 2px rgba(30,41,59,.035), 0 3px 10px rgba(37,52,82,.035);
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
+    backdrop-filter: blur(12px) saturate(145%);
+}
+
+.tailadmin-main [data-telegram-inbox] .telegram-inbox-destination-select:focus {
+    border-color: rgba(37,99,235,.55);
+    box-shadow: 0 0 0 3px rgba(59,130,246,.13), inset 0 1px 2px rgba(30,41,59,.035);
+    outline: none;
+}
+
+.tailadmin-main [data-telegram-inbox] .telegram-inbox-destination-preview {
+    min-height: 2.8rem;
+    border: 1px solid rgba(255,255,255,.4);
+    background: linear-gradient(135deg, #fb3156, #e60035);
+    box-shadow: 0 7px 17px rgba(230,0,53,.2), inset 0 1px 0 rgba(255,255,255,.27);
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+
+.tailadmin-main [data-telegram-inbox] .telegram-inbox-destination-preview:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.04);
+    box-shadow: 0 10px 22px rgba(230,0,53,.25), inset 0 1px 0 rgba(255,255,255,.32);
+}
+
+.tailadmin-main [data-telegram-inbox] .telegram-inbox-destination-dismiss {
+    border-color: rgba(244,63,94,.22);
+    background: rgba(255,255,255,.46);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.82), 0 4px 12px rgba(37,52,82,.045);
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
+    backdrop-filter: blur(12px) saturate(145%);
+    transition: transform .18s ease, background .18s ease;
+}
+
+.tailadmin-main [data-telegram-inbox] .telegram-inbox-destination-dismiss:hover {
+    transform: translateY(-1px);
+    background: rgba(255,228,230,.72);
+}
+
 .tailadmin-main [data-telegram-inbox] .telegram-inbox-nav-item {
     border-color: rgba(255,255,255,.72);
     background: rgba(255,255,255,.52);
@@ -581,6 +636,42 @@
 .dark .tailadmin-main [data-telegram-inbox] .telegram-inbox-filter-select option {
     color: rgb(241 245 249);
     background: #0f172a;
+}
+
+.dark .tailadmin-main [data-telegram-inbox] .telegram-inbox-destination-surface {
+    border-color: rgba(203,213,225,.2);
+    background:
+        radial-gradient(ellipse at 8% 0%, rgba(244,63,94,.12), transparent 38%),
+        linear-gradient(140deg, rgba(30,41,59,.82), rgba(15,23,42,.72));
+    box-shadow: 0 10px 26px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.08);
+}
+
+.dark .tailadmin-main [data-telegram-inbox] .telegram-inbox-destination-select {
+    border-color: rgba(203,213,225,.22);
+    background-color: rgba(15,23,42,.64);
+    color: rgb(241 245 249);
+    color-scheme: dark;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.15), 0 3px 10px rgba(0,0,0,.10);
+}
+
+.dark .tailadmin-main [data-telegram-inbox] .telegram-inbox-destination-select option {
+    color: rgb(241 245 249);
+    background: #0f172a;
+}
+
+.dark .tailadmin-main [data-telegram-inbox] .telegram-inbox-destination-preview {
+    background: linear-gradient(135deg, #e11d48, #be123c);
+    box-shadow: 0 7px 17px rgba(190,18,60,.26), inset 0 1px 0 rgba(255,255,255,.22);
+}
+
+.dark .tailadmin-main [data-telegram-inbox] .telegram-inbox-destination-dismiss {
+    border-color: rgba(251,113,133,.25);
+    background: rgba(30,41,59,.64);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 4px 12px rgba(0,0,0,.14);
+}
+
+.dark .tailadmin-main [data-telegram-inbox] .telegram-inbox-destination-dismiss:hover {
+    background: rgba(136,19,55,.36);
 }
 
 .dark .tailadmin-main [data-telegram-inbox] .telegram-inbox-nav-item {

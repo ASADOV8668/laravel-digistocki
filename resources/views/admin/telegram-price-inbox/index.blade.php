@@ -98,22 +98,22 @@
                         </div>
                     @endif
                     @if (in_array($message->status, ['new', 'previewing'], true))
-                        <div class="mt-4 flex flex-wrap items-end gap-3">
+                        <div class="telegram-inbox-destination-surface mt-4 flex flex-wrap items-end gap-3 p-3 sm:p-4">
                             <form method="POST" action="{{ route('admin.listing-imports.automatic.preview', $message) }}" class="contents">
                                 @csrf
                                 <label class="w-full min-w-0 text-sm font-bold">فروشگاه مقصد
-                                    <select name="seller" required class="mt-2 block w-full min-w-0 rounded-lg border-slate-200 text-sm">
+                                    <select name="seller" required class="telegram-inbox-destination-select mt-2 block w-full min-w-0 rounded-lg border-slate-200 text-sm">
                                         <option value="">انتخاب فروشگاه</option>
                                         @foreach ($sellers as $seller)
                                             <option value="{{ $seller->id }}" @selected((int) $seller->id === (int) ($defaultSellerByChannel[strtolower(ltrim(trim($message->channel_username), '@'))] ?? 0))>{{ $seller->storefront->name }} · {{ $seller->name }}</option>
                                         @endforeach
                                     </select>
                                 </label>
-                                <button class="rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-white">باز کردن پیش‌نمایش</button>
+                                <button class="telegram-inbox-destination-preview rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-white">باز کردن پیش‌نمایش</button>
                             </form>
                             <form method="POST" data-inbox-action action="{{ route('admin.listing-imports.automatic.dismiss', $message) }}">
                                 @csrf @method('PATCH')
-                                <button type="submit" title="انتقال به سطل زباله" aria-label="انتقال پیام به سطل زباله" class="rounded-lg border border-slate-200 p-2.5 text-error hover:bg-error/10"><x-heroicon-o-trash class="h-5 w-5" /></button>
+                                <button type="submit" title="انتقال به سطل زباله" aria-label="انتقال پیام به سطل زباله" class="telegram-inbox-destination-dismiss rounded-lg border border-slate-200 p-2.5 text-error hover:bg-error/10"><x-heroicon-o-trash class="h-5 w-5" /></button>
                             </form>
                         </div>
                     @endif
