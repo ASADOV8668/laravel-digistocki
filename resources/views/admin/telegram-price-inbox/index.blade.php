@@ -10,20 +10,20 @@
     </x-slot>
 
     <section class="space-y-5" data-telegram-inbox>
-        <div class="admin-card p-5 text-sm leading-7 text-slate-600">
+        <div class="admin-card telegram-inbox-surface p-5 text-sm leading-7 text-slate-600">
             پیام‌ها پس از دریافت در این صف ذخیره می‌شوند. برای هر پیام فروشگاه را انتخاب کنید تا متن وارد پیش‌نمایش تست ایمپورت شود. ثبت نهایی از همان‌جا آگهی را فقط برای بررسی مدیر می‌سازد.
         </div>
 
-        <nav aria-label="بخش‌های پیام‌های ایمپورت" class="flex flex-wrap gap-2">
+        <nav aria-label="بخش‌های پیام‌های ایمپورت" class="telegram-inbox-nav flex flex-wrap gap-2">
             @foreach (['all' => 'همه پیام‌های فعال', 'new' => 'جدید', 'previewing' => 'در حال بررسی', 'imported' => 'ارسال‌شده‌ها', 'dismissed' => 'سطل زباله'] as $value => $label)
                 <a href="{{ route('admin.listing-imports.automatic.index', [...request()->only('channel'), 'status' => $value]) }}"
                     @if ($status === $value) aria-current="page" @endif
-                    class="rounded-lg border px-4 py-2 text-sm font-bold {{ $status === $value ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200' }}">
+                    class="telegram-inbox-nav-item rounded-lg border px-4 py-2 text-sm font-bold {{ $status === $value ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200' }}">
                     {{ $label }}
                 </a>
             @endforeach
         </nav>
-        <form method="GET" class="admin-card flex flex-wrap items-end gap-3 p-4">
+        <form method="GET" class="admin-card telegram-inbox-surface flex flex-wrap items-end gap-3 p-4">
             <input type="hidden" name="status" value="{{ $status }}">
             <label class="min-w-48 flex-1 text-sm font-bold">کانال
                 <select name="channel" class="mt-2 block w-full rounded-lg border-slate-200 text-sm">
@@ -41,7 +41,7 @@
                 @php($reviewMedia = $message->reviewMediaItems())
                 @php($hasReviewImages = collect($reviewMedia)->contains('kind', 'image'))
                 @php($hasReviewVideos = collect($reviewMedia)->contains('kind', 'video'))
-                <article class="admin-card min-w-0 overflow-hidden p-4 sm:p-5" data-inbox-card x-data="{ expanded: false, mediaTab: '{{ $hasReviewImages ? 'image' : 'video' }}' }">
+                <article class="admin-card telegram-inbox-surface min-w-0 overflow-hidden p-4 sm:p-5" data-inbox-card x-data="{ expanded: false, mediaTab: '{{ $hasReviewImages ? 'image' : 'video' }}' }">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="rounded-full bg-info/10 px-3 py-1 text-xs font-bold text-info" dir="ltr">{{ '@'.$message->channel_username }}</span>
@@ -60,25 +60,25 @@
                         <div class="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-5" dir="ltr">
                             @if (filled($message->text))
                                 <div class="min-w-0 xl:col-span-3" dir="rtl">
-                                    <pre id="telegram-text-{{ $message->id }}" dir="auto" :class="expanded ? 'max-h-none overflow-visible' : 'max-h-80 overflow-y-auto'" class="break-words whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7 text-slate-800">{{ $message->text }}</pre>
+                                    <pre id="telegram-text-{{ $message->id }}" dir="auto" :class="expanded ? 'max-h-none overflow-visible' : 'max-h-80 overflow-y-auto'" class="telegram-inbox-copy break-words whitespace-pre-wrap rounded-xl p-4 text-sm leading-7 text-slate-800">{{ $message->text }}</pre>
                                     @if (mb_strlen($message->text) > 500 || substr_count($message->text, "\n") > 10)
                                         <button type="button" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="telegram-text-{{ $message->id }}" class="telegram-text-toggle mt-3" x-text="expanded ? 'نمایش کمتر' : 'نمایش کامل متن'">نمایش کامل متن</button>
                                     @endif
                                 </div>
                             @endif
                             @if ($reviewMedia !== [])
-                                <div class="min-w-0 self-start rounded-xl border border-slate-200 bg-slate-50 p-2 xl:col-span-2 {{ filled($message->text) ? '' : 'xl:col-start-4' }}" dir="rtl">
+                                <div class="telegram-inbox-media min-w-0 self-start rounded-xl p-2 xl:col-span-2 {{ filled($message->text) ? '' : 'xl:col-start-4' }}" dir="rtl">
                                     <div class="mb-2 flex flex-wrap items-center gap-2" role="tablist" aria-label="انتخاب نوع رسانه">
                                         @if ($hasReviewImages)
-                                            <button type="button" role="tab" @click="mediaTab = 'image'" :aria-selected="mediaTab === 'image'" :class="mediaTab === 'image' ? 'border-info bg-info text-white shadow-sm' : 'border-slate-200 bg-white/80 text-slate-700 hover:bg-white'" class="rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info">عکس</button>
+                                            <button type="button" role="tab" @click="mediaTab = 'image'" :aria-selected="mediaTab === 'image'" :class="mediaTab === 'image' ? 'telegram-inbox-tab-active border-info bg-info text-white shadow-sm' : 'telegram-inbox-tab'" class="rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info">عکس</button>
                                         @endif
                                         @if ($hasReviewVideos)
-                                            <button type="button" role="tab" @click="mediaTab = 'video'" :aria-selected="mediaTab === 'video'" :class="mediaTab === 'video' ? 'border-info bg-info text-white shadow-sm' : 'border-slate-200 bg-white/80 text-slate-700 hover:bg-white'" class="rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info">فیلم</button>
+                                            <button type="button" role="tab" @click="mediaTab = 'video'" :aria-selected="mediaTab === 'video'" :class="mediaTab === 'video' ? 'telegram-inbox-tab-active border-info bg-info text-white shadow-sm' : 'telegram-inbox-tab'" class="rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info">فیلم</button>
                                         @endif
                                     </div>
                                     <div class="grid grid-cols-1 gap-2">
                                         @foreach ($reviewMedia as $media)
-                                            <div x-show="mediaTab === '{{ $media['kind'] }}'" x-cloak role="tabpanel" class="min-w-0 rounded-lg border border-slate-200 bg-white p-1.5">
+                                            <div x-show="mediaTab === '{{ $media['kind'] }}'" x-cloak role="tabpanel" class="telegram-inbox-media-item min-w-0 rounded-lg p-1.5">
                                                 @if ($media['kind'] === 'video')
                                                     <video class="max-h-[28rem] w-full rounded-lg bg-black" controls preload="metadata" playsinline>
                                                         <source src="{{ route('admin.listing-imports.automatic.media', [$message, $media['index']]) }}" type="{{ $media['mime_type'] }}">

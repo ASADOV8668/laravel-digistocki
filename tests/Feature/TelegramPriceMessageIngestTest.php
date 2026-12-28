@@ -195,6 +195,8 @@ class TelegramPriceMessageIngestTest extends TestCase
             ->assertOk()->assertDontSee('رسانه‌های پیوست')->assertSee('role="tablist"', false)
             ->assertSee('>عکس</button>', false)->assertSee('>فیلم</button>', false)
             ->assertSee("mediaTab = 'image'", false)->assertSee("mediaTab = 'video'", false)
+            ->assertSee('telegram-inbox-surface')->assertSee('telegram-inbox-copy')
+            ->assertSee('telegram-inbox-media')->assertSee('telegram-inbox-tab')
             ->assertSee('<img', false)->assertSee('<video', false)
             ->assertSee('phone.jpg')->assertSee('offer.mp4')
             ->assertSee('xl:grid-cols-5', false)->assertSee('xl:col-span-3', false)
