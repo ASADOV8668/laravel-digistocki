@@ -23,17 +23,17 @@
                 </a>
             @endforeach
         </nav>
-        <form method="GET" class="admin-card telegram-inbox-surface flex flex-wrap items-end gap-3 p-4">
+        <form method="GET" class="admin-card telegram-inbox-surface telegram-inbox-filter flex flex-wrap items-end gap-3 p-4">
             <input type="hidden" name="status" value="{{ $status }}">
             <label class="min-w-48 flex-1 text-sm font-bold">کانال
-                <select name="channel" class="mt-2 block w-full rounded-lg border-slate-200 text-sm">
+                <select name="channel" class="telegram-inbox-filter-select mt-2 block w-full rounded-lg border-slate-200 text-sm">
                     <option value="">همه کانال‌ها</option>
                     @foreach ($channels as $channel)
                         <option value="{{ $channel }}" @selected(request('channel') === $channel)>{{ '@'.$channel }}</option>
                     @endforeach
                 </select>
             </label>
-            <button class="rounded-lg bg-info px-5 py-2.5 text-sm font-bold text-white">اعمال فیلتر</button>
+            <button class="telegram-inbox-filter-button rounded-lg bg-info px-5 py-2.5 text-sm font-bold text-white">اعمال فیلتر</button>
         </form>
 
         <div class="w-full space-y-4" data-inbox-list>

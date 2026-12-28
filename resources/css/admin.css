@@ -468,6 +468,46 @@
     backdrop-filter: blur(20px) saturate(155%);
 }
 
+.tailadmin-main [data-telegram-inbox] .telegram-inbox-filter {
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 92% 0%, rgba(147,197,253,.24), transparent 42%),
+        linear-gradient(138deg, rgba(255,255,255,.82), rgba(235,243,255,.55));
+    border-color: rgba(255,255,255,.88);
+    box-shadow: 0 14px 34px rgba(37,52,82,.10), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(148,163,184,.08);
+}
+
+.tailadmin-main [data-telegram-inbox] .telegram-inbox-filter-select {
+    min-height: 2.75rem;
+    border-color: rgba(148,163,184,.28);
+    background-color: rgba(255,255,255,.62);
+    color: #1e293b;
+    box-shadow: inset 0 1px 2px rgba(30,41,59,.035), 0 3px 10px rgba(37,52,82,.035);
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
+    backdrop-filter: blur(12px) saturate(145%);
+}
+
+.tailadmin-main [data-telegram-inbox] .telegram-inbox-filter-select:focus {
+    border-color: rgba(37,99,235,.55);
+    box-shadow: 0 0 0 3px rgba(59,130,246,.13), inset 0 1px 2px rgba(30,41,59,.035);
+    outline: none;
+}
+
+.tailadmin-main [data-telegram-inbox] .telegram-inbox-filter-button {
+    min-height: 2.75rem;
+    border: 1px solid rgba(255,255,255,.42);
+    background: linear-gradient(135deg, #2875ee, #075deb);
+    box-shadow: 0 7px 17px rgba(7,93,235,.22), inset 0 1px 0 rgba(255,255,255,.28);
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+
+.tailadmin-main [data-telegram-inbox] .telegram-inbox-filter-button:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.04);
+    box-shadow: 0 10px 22px rgba(7,93,235,.27), inset 0 1px 0 rgba(255,255,255,.32);
+}
+
 .tailadmin-main [data-telegram-inbox] .telegram-inbox-nav-item {
     border-color: rgba(255,255,255,.72);
     background: rgba(255,255,255,.52);
@@ -520,6 +560,27 @@
     background: linear-gradient(138deg, rgba(30,41,59,.82), rgba(15,23,42,.72));
     border-color: rgba(203,213,225,.2);
     box-shadow: 0 14px 34px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.09);
+}
+
+.dark .tailadmin-main [data-telegram-inbox] .telegram-inbox-filter {
+    background:
+        radial-gradient(ellipse at 92% 0%, rgba(59,130,246,.16), transparent 42%),
+        linear-gradient(138deg, rgba(30,41,59,.88), rgba(15,23,42,.78));
+    border-color: rgba(203,213,225,.22);
+    box-shadow: 0 14px 34px rgba(0,0,0,.26), inset 0 1px 0 rgba(255,255,255,.10), inset 0 -1px 0 rgba(0,0,0,.12);
+}
+
+.dark .tailadmin-main [data-telegram-inbox] .telegram-inbox-filter-select {
+    border-color: rgba(203,213,225,.22);
+    background-color: rgba(15,23,42,.64);
+    color: rgb(241 245 249);
+    color-scheme: dark;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.15), 0 3px 10px rgba(0,0,0,.10);
+}
+
+.dark .tailadmin-main [data-telegram-inbox] .telegram-inbox-filter-select option {
+    color: rgb(241 245 249);
+    background: #0f172a;
 }
 
 .dark .tailadmin-main [data-telegram-inbox] .telegram-inbox-nav-item {
