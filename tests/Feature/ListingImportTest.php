@@ -890,6 +890,8 @@ TEXT
             ->assertSee('offer.mp4')
             ->assertSee('نمایش عکس آگهی')
             ->assertSee('نمایش ویدیو آگهی')
+            ->assertSee('عکس نمونهٔ مدل به‌صورت پیش‌فرض حفظ می‌شود')
+            ->assertSee('ویدیو جداگانه به گالری کارت آگهی افزوده می‌شود')
             ->assertSee('<details open', false)
             ->assertSee('رسانه‌های مربوط به');
 
@@ -909,6 +911,10 @@ TEXT
         $listing->update(['status' => 'approved', 'published_at' => now()]);
         $this->get(route('listings.show', $listing))->assertOk()
             ->assertSee('ویدیوهای آگهی')->assertSee('<video', false)->assertSee('offer.mp4');
+        $this->get(route('home'))->assertOk()
+            ->assertSee('data-listing-card-gallery', false)
+            ->assertSee('<video', false)
+            ->assertSee('offer.mp4');
     }
 
     public function test_preview_prefills_catalog_image_as_editable_default(): void

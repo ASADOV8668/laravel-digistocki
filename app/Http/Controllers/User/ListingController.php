@@ -716,7 +716,7 @@ class ListingController extends Controller
                 $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
             })
             ->when($activeOnly, fn (Builder $query) => $query->where('is_user_disabled', false))
-            ->with(['brand', 'phoneModel', 'province', 'city', 'primaryImage', 'images', 'attributeValues.attribute', 'user.storefront'])
+            ->with(['brand', 'phoneModel', 'province', 'city', 'primaryImage', 'images.media', 'videos.media', 'attributeValues.attribute', 'user.storefront'])
             ->withViewerFavorite(auth()->id());
 
         $query->when($selectedBrandId, fn (Builder $query) => $query->where('brand_id', $selectedBrandId));
@@ -1000,7 +1000,7 @@ class ListingController extends Controller
         $relatedListings = Listing::query()
             ->published()
             ->whereKeyNot($listing->id)
-            ->with(['brand', 'phoneModel', 'province', 'city', 'primaryImage', 'attributeValues.attribute', 'user.storefront'])
+            ->with(['brand', 'phoneModel', 'province', 'city', 'primaryImage', 'images.media', 'videos.media', 'attributeValues.attribute', 'user.storefront'])
             ->withViewerFavorite(auth()->id())
             ->where(function (Builder $query) use ($listing, $attributePairs) {
                 $query->where('phone_model_id', $listing->phone_model_id)->orWhere('brand_id', $listing->brand_id);

@@ -3122,18 +3122,18 @@ window.favoriteToggle = (endpoint, initialFavorited = false, authenticated = fal
     },
 });
 
-window.listingCardGallery = (images = [], fallbackImage = '') => ({
-    images: Array.isArray(images) ? images : [],
+window.listingCardGallery = (items = [], fallbackImage = '') => ({
+    items: Array.isArray(items) ? items : [],
     fallbackImage,
     index: 0,
 
-    get currentImage() {
-        return this.images[this.index] || this.fallbackImage;
+    get currentMedia() {
+        return this.items[this.index] || { type: 'image', url: this.fallbackImage };
     },
 
     move(direction) {
-        if (this.images.length < 2) return;
-        this.index = (this.index + direction + this.images.length) % this.images.length;
+        if (this.items.length < 2) return;
+        this.index = (this.index + direction + this.items.length) % this.items.length;
     },
 });
 

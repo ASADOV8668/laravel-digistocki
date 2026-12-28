@@ -21,7 +21,7 @@ class HomeController extends Controller
         $locationPreference = LocationPreference::viewPayload($request);
         $location = LocationPreference::resolve($request);
         $latestListings = $this->locationQuery(Listing::query()->published(), $location)
-            ->with(['brand', 'phoneModel', 'province', 'city', 'primaryImage', 'attributeValues.attribute', 'user.storefront'])
+            ->with(['brand', 'phoneModel', 'province', 'city', 'primaryImage', 'images.media', 'videos.media', 'attributeValues.attribute', 'user.storefront'])
             ->withViewerFavorite(auth()->id())
             ->latest('published_at')
             ->paginate($options->homeListingsPerPage())

@@ -123,7 +123,7 @@
                                 @endphp
                                 <div class="{{ $adminImport ? 'admin-import-glass-media' : 'rounded-xl border border-info/20 bg-info/5' }} mt-3 p-3">
                                     <p class="text-xs font-black text-info">رسانه‌های مربوط به {{ $row['brand_name'] }} {{ $row['model_name'] }}</p>
-                                    <p class="mt-1 text-[11px] leading-5 text-slate-500">رسانه‌ای را که متعلق به این مدل است انتخاب کنید. فقط موارد علامت‌خورده به همین آگهی پیوست می‌شوند.</p>
+                                    <p class="mt-1 text-[11px] leading-5 text-slate-500">عکس نمونهٔ مدل به‌صورت پیش‌فرض حفظ می‌شود. فقط عکس یا ویدیویی را که برای همین ردیف است علامت بزنید؛ انتخاب عکس تلگرام عکس نمونه را جایگزین می‌کند و ویدیو جداگانه به گالری کارت آگهی افزوده می‌شود.</p>
                                     <div class="mt-3 space-y-2">
                                         @foreach ($telegramMediaGroups as $kind => $group)
                                             @if ($group['items']->isNotEmpty())

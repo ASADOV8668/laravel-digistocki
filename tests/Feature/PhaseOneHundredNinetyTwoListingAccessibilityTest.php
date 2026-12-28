@@ -37,9 +37,10 @@ class PhaseOneHundredNinetyTwoListingAccessibilityTest extends TestCase
         $this->assertStringContainsString('data-listing-gallery-next', $card);
         $this->assertStringContainsString('تصویر قبلی آگهی', $card);
         $this->assertStringContainsString('تصویر بعدی آگهی', $card);
-        $this->assertStringContainsString('images.length > 1', $card);
+        $this->assertStringContainsString('currentMedia.type === \'video\'', $card);
+        $this->assertStringContainsString('items.length > 1', $card);
         $this->assertStringContainsString('window.listingCardGallery =', $script);
-        $this->assertStringContainsString('this.index = (this.index + direction + this.images.length) % this.images.length;', $script);
+        $this->assertStringContainsString('this.index = (this.index + direction + this.items.length) % this.items.length;', $script);
         $this->assertStringContainsString('listingCardGallery', $builtScript);
     }
 }

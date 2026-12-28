@@ -245,7 +245,7 @@ class StorefrontController extends Controller
         $options = app(SystemOptions::class);
         $paginationMode = $options->listingsPaginationType();
         $listings = $query
-            ->with(['brand', 'phoneModel', 'province', 'city', 'primaryImage', 'attributeValues.attribute', 'user.storefront'])
+            ->with(['brand', 'phoneModel', 'province', 'city', 'primaryImage', 'images.media', 'videos.media', 'attributeValues.attribute', 'user.storefront'])
             ->withViewerFavorite($request->user()?->id)
             ->paginate($options->storefrontListingsPerPage())
             ->withQueryString();
