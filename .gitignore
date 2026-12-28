@@ -3,6 +3,8 @@
 /public/hot
 /public/storage
 /storage/*.key
+# Temporary uploads created by Spatie Media Library.
+/storage/media-library/temp/
 /vendor
 /work/
 .env
