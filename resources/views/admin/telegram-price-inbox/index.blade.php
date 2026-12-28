@@ -36,7 +36,7 @@
             <button class="rounded-lg bg-info px-5 py-2.5 text-sm font-bold text-white">اعمال فیلتر</button>
         </form>
 
-        <div class="mx-auto w-full space-y-4 xl:w-[calc(50%-0.5rem)]" data-inbox-list>
+        <div class="w-full space-y-4" data-inbox-list>
             @foreach ($messages as $message)
                 <article class="admin-card min-w-0 overflow-hidden p-4 sm:p-5" data-inbox-card x-data="{ expanded: false }">
                     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -53,32 +53,38 @@
                             </div>
                         @endif
                     </div>
-                    @if (filled($message->text))
-                        <pre id="telegram-text-{{ $message->id }}" dir="auto" :class="expanded ? 'max-h-none overflow-visible' : 'max-h-80 overflow-y-auto'" class="mt-4 break-words whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7 text-slate-800">{{ $message->text }}</pre>
-                        @if (mb_strlen($message->text) > 500 || substr_count($message->text, "\n") > 10)
-                            <button type="button" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="telegram-text-{{ $message->id }}" class="mt-2 text-sm font-bold text-info hover:underline" x-text="expanded ? 'نمایش کمتر' : 'نمایش کامل متن'">نمایش کامل متن</button>
-                        @endif
-                    @endif
-                    @if ($message->reviewMediaItems() !== [])
-                        <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                            <p class="mb-3 text-sm font-bold text-slate-700">رسانه‌های پیوست</p>
-                            <div class="grid gap-3 sm:grid-cols-2">
-                                @foreach ($message->reviewMediaItems() as $media)
-                                    <div class="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
-                                        @if ($media['kind'] === 'video')
-                                            <video class="max-h-[28rem] w-full rounded-lg bg-black" controls preload="metadata" playsinline>
-                                                <source src="{{ route('admin.listing-imports.automatic.media', [$message, $media['index']]) }}" type="{{ $media['mime_type'] }}">
-                                                مرورگر شما پخش ویدیو را پشتیبانی نمی‌کند.
-                                            </video>
-                                        @else
-                                            <a href="{{ route('admin.listing-imports.automatic.media', [$message, $media['index']]) }}" target="_blank" rel="noopener" aria-label="نمایش تصویر پیوست {{ $loop->iteration }}">
-                                                <img src="{{ route('admin.listing-imports.automatic.media', [$message, $media['index']]) }}" alt="تصویر پیوست {{ $loop->iteration }}" loading="lazy" class="max-h-[28rem] w-full rounded-lg bg-slate-100 object-contain">
-                                            </a>
-                                        @endif
-                                        <p class="mt-2 break-all text-xs text-slate-500">{{ $media['name'] }}</p>
+                    @if (filled($message->text) || $message->reviewMediaItems() !== [])
+                        <div class="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-5" dir="ltr">
+                            @if (filled($message->text))
+                                <div class="min-w-0 xl:col-span-3" dir="rtl">
+                                    <pre id="telegram-text-{{ $message->id }}" dir="auto" :class="expanded ? 'max-h-none overflow-visible' : 'max-h-80 overflow-y-auto'" class="break-words whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-7 text-slate-800">{{ $message->text }}</pre>
+                                    @if (mb_strlen($message->text) > 500 || substr_count($message->text, "\n") > 10)
+                                        <button type="button" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="telegram-text-{{ $message->id }}" class="mt-2 text-sm font-bold text-info hover:underline" x-text="expanded ? 'نمایش کمتر' : 'نمایش کامل متن'">نمایش کامل متن</button>
+                                    @endif
+                                </div>
+                            @endif
+                            @if ($message->reviewMediaItems() !== [])
+                                <div class="min-w-0 self-start rounded-xl border border-slate-200 bg-slate-50 p-2 xl:col-span-2 {{ filled($message->text) ? '' : 'xl:col-start-4' }}" dir="rtl">
+                                    <p class="mb-2 text-xs font-bold text-slate-700">رسانه‌های پیوست</p>
+                                    <div class="grid gap-2">
+                                        @foreach ($message->reviewMediaItems() as $media)
+                                            <div class="min-w-0 rounded-lg border border-slate-200 bg-white p-1.5">
+                                                @if ($media['kind'] === 'video')
+                                                    <video class="max-h-[28rem] w-full rounded-lg bg-black" controls preload="metadata" playsinline>
+                                                        <source src="{{ route('admin.listing-imports.automatic.media', [$message, $media['index']]) }}" type="{{ $media['mime_type'] }}">
+                                                        مرورگر شما پخش ویدیو را پشتیبانی نمی‌کند.
+                                                    </video>
+                                                @else
+                                                    <a href="{{ route('admin.listing-imports.automatic.media', [$message, $media['index']]) }}" target="_blank" rel="noopener" aria-label="نمایش تصویر پیوست {{ $loop->iteration }}">
+                                                        <img src="{{ route('admin.listing-imports.automatic.media', [$message, $media['index']]) }}" alt="تصویر پیوست {{ $loop->iteration }}" loading="lazy" class="max-h-[28rem] w-full rounded-lg bg-slate-100 object-contain">
+                                                    </a>
+                                                @endif
+                                                <p class="mt-1.5 break-all text-[11px] leading-4 text-slate-500">{{ $media['name'] }}</p>
+                                            </div>
+                                        @endforeach
                                     </div>
-                                @endforeach
-                            </div>
+                                </div>
+                            @endif
                         </div>
                     @endif
                     @if (in_array($message->status, ['new', 'previewing'], true))
