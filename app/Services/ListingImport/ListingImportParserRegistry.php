@@ -8,7 +8,7 @@ use App\Services\ListingImport\Parsers\UnifiedParser;
 
 class ListingImportParserRegistry
 {
-    public function make(ListingImportParserModel $parser): ListingImportParser
+    public function make(ListingImportParserModel $parser, ?string $defaultPriceUnit = null): ListingImportParser
     {
         $class = $parser->class_name;
         if ($parser->pattern !== null) {
@@ -16,7 +16,7 @@ class ListingImportParserRegistry
         }
 
         if ($class === UnifiedParser::class) {
-            return new UnifiedParser(($parser->symbol_map ?? [])['color'] ?? []);
+            return new UnifiedParser(($parser->symbol_map ?? [])['color'] ?? [], $defaultPriceUnit);
         }
 
         abort_unless(is_a($class, ListingImportParser::class, true), 500, 'کلاس Parser ایمپورت معتبر نیست.');

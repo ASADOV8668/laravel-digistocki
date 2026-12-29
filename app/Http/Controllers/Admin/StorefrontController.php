@@ -321,7 +321,7 @@ class StorefrontController extends Controller
 
         $store = DB::transaction(function () use ($store, $payload, $validated): SellerStore {
             $store = $store ? tap($store)->update($payload) : SellerStore::create($payload);
-            $permissions = array_intersect_key($validated, array_flip(['can_post_listings', 'listing_import_parser_id']));
+            $permissions = array_intersect_key($validated, array_flip(['can_post_listings', 'listing_import_parser_id', 'listing_import_price_unit']));
             if ($permissions !== []) {
                 $store->update($permissions);
             }

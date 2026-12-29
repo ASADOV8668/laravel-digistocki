@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\BuildListingImportPreview;
 use App\Models\Attribute;
 use App\Models\Listing;
+use App\Models\ListingImportFeedback;
 use App\Models\ListingImportParser;
+use App\Models\ListingImportRun;
 use App\Models\ListingImportTerm;
 use App\Models\ModelAttribute;
 use App\Models\PhoneModel;
@@ -12,14 +15,15 @@ use App\Models\SellerStore;
 use App\Models\TelegramPriceMessage;
 use App\Models\User;
 use App\Services\DefaultListingImage;
-use App\Services\ListingImport\ListingImportParserRegistry;
 use App\Services\ListingImport\ImportEvidenceAnalyzer;
 use App\Services\ListingImport\ImportTextNormalizer;
+use App\Services\ListingImport\ListingImportParserRegistry;
 use App\Services\ListingImport\Parsers\PatternParser;
 use Carbon\Carbon;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -63,6 +67,71 @@ class ListingImportTest extends TestCase
         $this->assertSame('iPhone 13 Pro Max', $rows[0]['model_name'], json_encode($rows[0], JSON_UNESCAPED_UNICODE));
     }
 
+    public function test_smart_mode_corrects_a_high_similarity_variant_typo_without_collapsing_pro_max(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        config(['listing_import.smart_mode' => true]);
+        $parser = app(ListingImportParserRegistry::class)->make(
+            ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail()
+        );
+
+        $rows = $parser->parse("iPhone 13 Pro Mx 256GB\n💰48 میلیون تومان")['items'];
+
+        $this->assertCount(1, $rows, json_encode($rows, JSON_UNESCAPED_UNICODE));
+        $this->assertNull($rows[0]['phone_model_id'], json_encode($rows[0], JSON_UNESCAPED_UNICODE));
+        $this->assertSame('iPhone 13 Pro Max', $rows[0]['model_candidates'][0]['name']);
+        $this->assertContains('مدل دقیق قطعی نیست؛ پیشنهادهای نزدیک را بررسی کنید یا مدل را دستی انتخاب کنید.', $rows[0]['issues']);
+    }
+
+    public function test_long_import_preview_is_queued_and_returns_a_processing_page(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        config(['queue.default' => 'database', 'listing_import.async_threshold_bytes' => 80]);
+        Queue::fake();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seller = User::factory()->create();
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
+        SellerStore::create([
+            'user_id' => $seller->id, 'slug' => 'async-preview-'.$seller->id,
+            'name' => 'فروشگاه آزمایشی', 'is_active' => true, 'approval_status' => 'approved',
+            'listing_import_parser_id' => $parser->id,
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('admin.listing-imports.test.preview', ['seller' => $seller->id]), [
+            'text' => str_repeat("iPhone 13 Pro 256GB\n💰48 میلیون تومان\n", 8),
+        ]);
+
+        $response->assertStatus(202)->assertViewIs('listings.import-processing');
+        $run = ListingImportRun::query()->where('seller_id', $seller->id)->latest('id')->firstOrFail();
+        $this->assertSame('queued', $run->status);
+        Queue::assertPushed(BuildListingImportPreview::class, fn (BuildListingImportPreview $job): bool => $job->runId === $run->id);
+        (new BuildListingImportPreview($run->id))->handle(app(ListingImportParserRegistry::class));
+        $run->refresh();
+        $this->assertSame('ready', $run->status);
+        $status = $this->get(route('listings.import.processing-status', $run));
+        $status->assertOk()->assertJsonPath('status', 'ready')->assertJsonStructure(['redirect_url']);
+        $this->assertSame('previewed', $run->fresh()->status);
+    }
+
+    public function test_labelled_samples_measure_unified_parser_model_and_price_exact_matches(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $parserModel = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
+        $parser = app(ListingImportParserRegistry::class)->make($parserModel);
+        $cases = file(base_path('tests/fixtures/listing-import-labeled.jsonl'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        $modelCorrect = $priceCorrect = 0;
+        foreach ($cases as $line) {
+            $case = json_decode($line, true, flags: JSON_THROW_ON_ERROR);
+            $row = $parser->parse($case['text'])['items'][0] ?? [];
+            $modelCorrect += (int) (($row['model_name'] ?? null) === $case['expected_model']);
+            $priceCorrect += (int) (($row['price'] ?? null) === $case['expected_price']);
+        }
+
+        $this->assertCount(6, $cases);
+        $this->assertSame(6, $modelCorrect, 'Labeled model accuracy regressed.');
+        $this->assertSame(6, $priceCorrect, 'Labeled price accuracy regressed.');
+    }
+
     public function test_admin_approved_model_alias_is_used_and_explained_in_preview_data(): void
     {
         $this->seed(CatalogSeeder::class);
@@ -80,6 +149,25 @@ class ListingImportTest extends TestCase
 
         $this->assertSame($model->id, $rows[0]['phone_model_id']);
         $this->assertSame('approved_alias', $rows[0]['model_match_method']);
+    }
+
+    public function test_admin_can_approve_seller_model_correction_as_alias(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seller = User::factory()->create();
+        $model = PhoneModel::query()->where('name_en', 'iPhone 13 Pro Max')->firstOrFail();
+        $feedback = ListingImportFeedback::query()->create([
+            'seller_id' => $seller->id, 'actor_id' => $seller->id, 'phone_model_id' => $model->id,
+            'field_key' => 'model', 'source_phrase' => '13PMX', 'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.listing-imports.model-aliases.feedback.approve', $feedback))
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('listing_import_model_aliases', [
+            'normalized_alias' => '13pmx', 'phone_model_id' => $model->id, 'approved_by' => $admin->id, 'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('listing_import_feedback', ['id' => $feedback->id, 'status' => 'approved']);
     }
 
     public function test_admin_can_skip_a_row_and_save_a_manually_colored_row_without_a_catalog_image(): void
@@ -126,12 +214,34 @@ class ListingImportTest extends TestCase
             $this->assertStringContainsString('Archive it before rolling back', $exception->getMessage());
         }
         $this->assertDatabaseCount('listing_import_runs', 1);
-        $run = \App\Models\ListingImportRun::query()->where('token', $preview->viewData('token'))->firstOrFail();
+        $run = ListingImportRun::query()->where('token', $preview->viewData('token'))->firstOrFail();
         $createdListingId = $run->created_listing_snapshots[0]['listing_id'];
         $this->post(route('admin.listing-imports.history.rollback', $run))
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSoftDeleted('listings', ['id' => $createdListingId]);
         $this->assertDatabaseHas('listing_import_runs', ['id' => $run->id, 'status' => 'rolled_back']);
+    }
+
+    public function test_preview_requires_price_unit_confirmation_when_store_has_no_default(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        config(['listing_import.smart_mode' => false]);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seller = User::factory()->create();
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
+        SellerStore::create([
+            'user_id' => $seller->id, 'slug' => 'ambiguous-price-'.$seller->id,
+            'name' => 'فروشگاه آزمایشی', 'is_active' => true, 'approval_status' => 'approved',
+            'listing_import_parser_id' => $parser->id,
+        ]);
+
+        $preview = $this->actingAs($admin)->post(route('admin.listing-imports.test.preview', ['seller' => $seller->id]), [
+            'text' => "iPhone 13 Pro 128GB\n💰68500",
+        ])->assertOk();
+        $row = $preview->viewData('rows')[0];
+        $this->assertTrue($row['price_unit_confirmation_required']);
+        $this->assertSame('manual', $row['field_evidence']['price']['level']);
+        $this->assertStringContainsString('تأیید', implode(' ', $row['issues']));
     }
 
     public function test_unpriced_rows_can_be_skipped_or_created_as_contact_price(): void

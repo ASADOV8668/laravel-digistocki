@@ -16,19 +16,29 @@ final class ImportEvidenceAnalyzer
                 'approved_alias' => 'تطبیق با نام مستعار ثبت و تأییدشدهٔ مدیر',
                 'canonical_market_name' => 'تطبیق مخفف شناخته‌شده با مدل کاتالوگ',
                 'catalog_name' => 'تطبیق مرزبندی‌شده با نام مدل کاتالوگ',
+                'php_fuzzy_high_similarity' => 'تطبیق تقریبی PHP با نام کاتالوگ و فاصلهٔ کافی از گزینهٔ بعدی',
+                'manual_candidate_selection' => 'مدیر/فروشنده مدل را از فهرست پیشنهادهای همین ردیف انتخاب کرده است',
                 default => ! empty($row['phone_model_id']) ? 'تطبیق با مدل فعال کاتالوگ' : 'مدل با کاتالوگ تطبیق نشد',
             };
             $this->field($evidence, 'model', $row['model_name'] ?? null, $raw,
-                ! empty($row['phone_model_id']) ? (($row['model_match_method'] ?? null) === 'approved_alias' ? 94 : 96) : 0,
+                ! empty($row['phone_model_id']) ? match ($row['model_match_method'] ?? null) {
+                    'approved_alias' => 94,
+                    'manual_candidate_selection' => 100,
+                    'php_fuzzy_high_similarity' => min(92, (int) ($row['model_match_score'] ?? 0)),
+                    default => 96,
+                } : 0,
                 $modelMethod);
             $price = $row['price'] ?? null;
-            $hasExplicitUnit = preg_match('/(?:میلیون|میلیارد|هزار|تومان|تومن|\b(?:m|million)\b)/iu', $raw) === 1;
+            $hasExplicitUnit = preg_match('/(?:میلیون|میلیارد|هزار|تومان|تومن|ریال|\b(?:m|million|rial)\b)/iu', $raw) === 1;
+            $unitNeedsConfirmation = ! empty($row['price_unit_confirmation_required']);
             $shortBarePrice = $price !== null && (int) $price > 0 && (int) $price < 1000000 && ! $hasExplicitUnit;
-            $priceScore = $price === null ? 0 : ($shortBarePrice ? 55 : 90);
+            $priceScore = $price === null ? 0 : ($unitNeedsConfirmation ? 20 : ($shortBarePrice ? 55 : 90));
             $priceMethod = $price === null ? 'قیمت مشخصی پیدا نشد'
-                : ($hasExplicitUnit ? 'عدد همراه با واحد پول/مقیاس صریح' : 'تفسیر عدد با قواعد قیمت موجود پروژه؛ واحد در متن صریح نیست');
+                : ($hasExplicitUnit ? 'عدد همراه با واحد پول/مقیاس صریح' : ($unitNeedsConfirmation ? 'واحد پیش‌فرض فروشگاه موجود نیست؛ تأیید فروشنده لازم است' : 'تفسیر عدد با واحد پیش‌فرض یا قواعد قیمت پروژه'));
             $this->field($evidence, 'price', $price, $raw, $priceScore, $priceMethod);
-            if ($shortBarePrice) {
+            if ($unitNeedsConfirmation) {
+                $issues[] = 'واحد قیمت مبهم است؛ تا انتخاب و تأیید واحد، ثبت این ردیف مجاز نیست.';
+            } elseif ($shortBarePrice) {
                 $issues[] = 'واحد قیمت روشن نیست؛ مبلغ پیشنهادی را پیش از ثبت بررسی کنید.';
             }
             $storage = $this->attributeBySlug($row, 'storage');

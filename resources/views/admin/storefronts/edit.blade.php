@@ -277,6 +277,17 @@
                     </select>
                     <p class="mt-1 text-xs text-slate-500">انتخاب قالب، ایمپورت را برای فروشگاه تأییدشده‌ای که اجازهٔ ثبت آگهی دارد فعال می‌کند.</p>
                 </div>
+                <div>
+                    <label for="admin-store-import-price-unit" class="mb-2 block text-sm font-bold text-slate-700">واحد پیش‌فرض قیمت ایمپورت</label>
+                    <select id="admin-store-import-price-unit" name="listing_import_price_unit" class="w-full rounded-xl border-slate-200 text-sm focus:border-primary focus:ring-primary">
+                        <option value="">بدون پیش‌فرض؛ مبلغ مبهم باید تأیید شود</option>
+                        <option value="toman" @selected(old('listing_import_price_unit', $store?->listing_import_price_unit) === 'toman')>تومان</option>
+                        <option value="thousand_toman" @selected(old('listing_import_price_unit', $store?->listing_import_price_unit) === 'thousand_toman')>هزار تومان</option>
+                        <option value="million_toman" @selected(old('listing_import_price_unit', $store?->listing_import_price_unit) === 'million_toman')>میلیون تومان</option>
+                        <option value="rial" @selected(old('listing_import_price_unit', $store?->listing_import_price_unit) === 'rial')>ریال؛ تبدیل به تومان</option>
+                    </select>
+                    <p class="mt-1 text-xs text-slate-500">این تنظیم فقط وقتی متن خودش واحد قیمت نداشته باشد استفاده می‌شود و در پیش‌نمایش اعلام خواهد شد.</p>
+                </div>
                 <div><label for="admin-sort-order" class="mb-2 block text-sm font-bold text-slate-700">اولویت نمایش
                         (Sort)</label><input id="admin-sort-order" name="sort_order" type="number" min="0"
                         value="{{ old('sort_order', $store?->sort_order ?? 0) }}"

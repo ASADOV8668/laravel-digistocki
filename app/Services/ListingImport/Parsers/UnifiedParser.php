@@ -16,7 +16,7 @@ class UnifiedParser extends AbstractListingImportParser
 
     private const MODEL = '/^(?:'.self::EMOJI.'|\s)*(?<model>(?:apple\s+)?(?:(?:iphone|آیفون|ایفون)\s*)?(?:\d{1,2}(?!\d|[.,\/%٪])(?=\s|$|pro|plus|mini|normal|max|pm|pmax)|xs(?:\s*max)?\b|xr\b|se\b|duo\b).*|(?:galaxy|samsung|xiaomi|redmi|poco)\b.*)/iu';
 
-    private const PRICE = '/(?<!\d)(\d{1,4}(?:[.,٬،\/]\d{3}){1,3}|\d{5,12})(?:\s*(m|تومان))?(?!\d)/iu';
+    private const PRICE = '/(?<!\d)(\d{1,4}(?:[.,٬،\/]\d{3}){1,3}|\d{5,12})(?:\s*(m|million|میلیون|هزار|تومان|تومن|ریال|rial))?(?!\d)/iu';
 
     private const CAPACITY = '\d{1,4}\h*(?:[gt]b?|گیگ(?:ابایت)?|ترابایت)(?![\pL\pN])';
 
@@ -24,7 +24,7 @@ class UnifiedParser extends AbstractListingImportParser
 
     private const PART = '/\b(ZAA|ZA|CHA|CH|LLA|LL|JPA|JAP|JP|AE|AH|HN|B|KH|TA|TH|VN)\b/i';
 
-    public function __construct(private readonly array $colorSymbols = []) {}
+    public function __construct(private readonly array $colorSymbols = [], private readonly ?string $defaultPriceUnit = null) {}
 
     private ?array $knownColorSymbols = null;
 
@@ -82,6 +82,7 @@ class UnifiedParser extends AbstractListingImportParser
                     $this->appendRecord($items, $record);
                 }
                 $record = $header = $priceBlock = null;
+
                 continue;
             }
             if ($this->isRegistrationHeading($line) && ($status = $this->registrationStatus($line)) !== null) {
@@ -546,7 +547,27 @@ class UnifiedParser extends AbstractListingImportParser
 
         $unit = mb_strtolower($price[2] ?? '');
         $legacyGrouping = preg_match('/^\d{4}[.,\/]\d{3}$/D', $price[1]);
+        $multiplier = match ($unit) {
+            'm', 'million', 'میلیون' => 1000000,
+            'هزار' => 1000,
+            'ریال', 'rial' => null,
+            'تومان', 'تومن' => 1,
+            default => match ($this->defaultPriceUnit) {
+                'toman' => 1,
+                'thousand_toman' => 1000,
+                'million_toman' => 1000000,
+                'rial' => null,
+                default => ($amount < 1000000 || $legacyGrouping) ? 1000 : 1,
+            },
+        };
 
-        return $unit === 'm' || ($unit !== 'تومان' && ($amount < 1000000 || $legacyGrouping)) ? $amount * 1000 : $amount;
+        if ($unit === 'ریال' || $unit === 'rial' || ($unit === '' && $this->defaultPriceUnit === 'rial')) {
+            return (int) intdiv($amount, 10);
+        }
+        if (! is_int($multiplier) || $amount > intdiv(PHP_INT_MAX, $multiplier)) {
+            return null;
+        }
+
+        return $amount * $multiplier;
     }
 }

@@ -5,8 +5,8 @@ namespace App\Services\ListingImport;
 use App\Enums\AttributeType;
 use App\Models\Attribute;
 use App\Models\Brand;
-use App\Models\ListingImportTerm;
 use App\Models\ListingImportModelAlias;
+use App\Models\ListingImportTerm;
 use App\Models\PhoneModel;
 use App\Support\PersianDigits;
 use App\Support\PersianSearch;
@@ -29,6 +29,11 @@ abstract class AbstractListingImportParser implements ListingImportParser
     private array $modelAliasCache = [];
 
     private ?string $lastModelMatchMethod = null;
+
+    /** @var array<int, array{phone_model_id: int, brand_id: int, name: string, score: int}> */
+    private array $lastModelCandidates = [];
+
+    private ?int $lastModelMatchScore = null;
 
     private ?Collection $terms = null;
 
@@ -193,7 +198,9 @@ abstract class AbstractListingImportParser implements ListingImportParser
 
         $supported = $model !== null && in_array($this->brandKey($model->brand_id), ['apple', 'samsung', 'xiaomi'], true);
         if (! $model) {
-            $issues[] = 'مدل گوشی در کاتالوگ پیدا نشد.';
+            $issues[] = $this->lastModelCandidates !== []
+                ? 'مدل دقیق قطعی نیست؛ پیشنهادهای نزدیک را بررسی کنید یا مدل را دستی انتخاب کنید.'
+                : 'مدل گوشی در کاتالوگ پیدا نشد.';
         } elseif (! $supported) {
             $issues[] = 'این محصول فعلاً فقط برای گوشی‌های اپل، سامسونگ و شیائومی قابل وارد کردن است.';
         }
@@ -223,6 +230,8 @@ abstract class AbstractListingImportParser implements ListingImportParser
             'brand_id' => $model?->brand_id,
             'phone_model_id' => $model?->id,
             'model_match_method' => $this->lastModelMatchMethod,
+            'model_match_score' => $this->lastModelMatchScore,
+            'model_candidates' => $this->lastModelCandidates,
             'brand_name' => $model?->brand?->name_en ?: $model?->brand?->name,
             'model_name' => $model?->name_en ?: $model?->name,
             'attributes' => $attributes,
@@ -468,6 +477,8 @@ abstract class AbstractListingImportParser implements ListingImportParser
     protected function resolveModel(string $text): ?PhoneModel
     {
         $this->lastModelMatchMethod = null;
+        $this->lastModelCandidates = [];
+        $this->lastModelMatchScore = null;
         $value = Str::lower($this->clean($text));
         $brand = $this->resolveBrand($value);
         if (! $brand) {
@@ -498,6 +509,15 @@ abstract class AbstractListingImportParser implements ListingImportParser
                 }
             }
         }
+        if (config('listing_import.smart_mode')) {
+            $fuzzy = $this->resolveFuzzyModel($value, $models);
+            if ($fuzzy !== null) {
+                return $fuzzy;
+            }
+            if ($this->lastModelCandidates !== []) {
+                return null;
+            }
+        }
         if ($best) {
             $this->lastModelMatchMethod = 'catalog_name';
 
@@ -525,6 +545,34 @@ abstract class AbstractListingImportParser implements ListingImportParser
                     return $model;
                 }
             }
+        }
+
+        return null;
+    }
+
+    /** @param Collection<int, PhoneModel> $models */
+    private function resolveFuzzyModel(string $value, Collection $models): ?PhoneModel
+    {
+        $ranked = app(ProductModelMatcher::class)->rank($value, $models);
+        $suggestionFloor = (int) config('listing_import.model_match.suggestion_score', 70);
+        $ranked = array_values(array_filter($ranked, static fn (array $candidate): bool => $candidate['score'] >= $suggestionFloor));
+        $this->lastModelCandidates = array_map(static fn (array $candidate): array => [
+            'phone_model_id' => $candidate['model']->id,
+            'brand_id' => $candidate['model']->brand_id,
+            'name' => (string) ($candidate['model']->name_en ?: $candidate['model']->name_fa ?: $candidate['model']->name),
+            'score' => $candidate['score'],
+        ], $ranked);
+        $top = $ranked[0] ?? null;
+        $second = $ranked[1] ?? null;
+        $minimumScore = (int) config('listing_import.model_match.auto_select_score', 92);
+        $minimumMargin = (int) config('listing_import.model_match.minimum_margin', 12);
+        if ($top !== null && $top['score'] >= $minimumScore
+            && ($second === null || $minimumMargin <= $top['score'] - $second['score'])) {
+            $this->lastModelMatchMethod = 'php_fuzzy_high_similarity';
+            $this->lastModelMatchScore = $top['score'];
+            $this->lastModelCandidates = [];
+
+            return $top['model'];
         }
 
         return null;
@@ -610,6 +658,7 @@ abstract class AbstractListingImportParser implements ListingImportParser
             };
             if ($status === $activation) {
                 $attributes[$attribute->id] = $option;
+
                 return;
             }
         }

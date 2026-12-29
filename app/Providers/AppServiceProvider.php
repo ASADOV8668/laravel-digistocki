@@ -10,6 +10,8 @@ use App\Policies\ChatConversationPolicy;
 use App\Policies\ListingPolicy;
 use App\Policies\TicketPolicy;
 use App\Services\SystemOptions;
+use App\Services\ListingImport\PhpProductModelMatcher;
+use App\Services\ListingImport\ProductModelMatcher;
 use App\Services\MySqlSearchEngine;
 use App\Support\PersianNumber;
 use Illuminate\Http\UploadedFile;
@@ -27,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SystemOptions::class, fn () => new SystemOptions);
+        $this->app->singleton(ProductModelMatcher::class, PhpProductModelMatcher::class);
         $this->app->singleton(SearchEngine::class, function ($app): SearchEngine {
             return match (config('search.engine', 'mysql')) {
                 'mysql' => $app->make(MySqlSearchEngine::class),

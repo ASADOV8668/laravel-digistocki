@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\BuildListingImportPreview;
 use App\Models\Attribute;
+use App\Models\Listing;
+use App\Models\ListingImportFeedback;
 use App\Models\ListingImportParser;
 use App\Models\ListingImportRun;
-use App\Models\Listing;
 use App\Models\PhoneModel;
 use App\Models\TelegramPriceMessage;
 use App\Models\User;
@@ -17,6 +19,7 @@ use App\Services\ListingImport\ImportedListingService;
 use App\Services\ListingImport\ImportEvidenceAnalyzer;
 use App\Services\ListingImport\InventoryMatch;
 use App\Services\ListingImport\ListingImportParserRegistry;
+use App\Services\ListingImport\ListingImportRollbackService;
 use App\Services\ListingMediaService;
 use App\Services\ListingRules;
 use App\Services\SystemOptions;
@@ -24,8 +27,10 @@ use App\Support\PersianDate;
 use App\Support\PersianDigits;
 use App\Support\StorageCapacity;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -55,6 +60,9 @@ class ListingImportController extends Controller
                     continue;
                 }
                 $row['action'] = $submitted['action'] ?? ($row['supported'] && ! isset($row['inventory_match']) ? 'new' : 'skip');
+                $row['suggested_model_id'] = is_scalar($submitted['suggested_model_id'] ?? null) ? (string) $submitted['suggested_model_id'] : '';
+                $row['price_unit_choice'] = is_scalar($submitted['price_unit_choice'] ?? null) ? (string) $submitted['price_unit_choice'] : '';
+                $row['price_unit_confirmed'] = filter_var($submitted['price_unit_confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN);
                 $row['price'] = is_scalar($submitted['price'] ?? null) ? $submitted['price'] : $row['price'];
                 if (array_key_exists('price_on_request', $submitted)) {
                     $row['price_on_request'] = filter_var($submitted['price_on_request'], FILTER_VALIDATE_BOOLEAN);
@@ -90,7 +98,7 @@ class ListingImportController extends Controller
         return view('listings.import', compact('parser', 'colorOptions', 'seller', 'restriction', 'sellers', 'telegramMessage'));
     }
 
-    public function preview(Request $request, ListingImportParserRegistry $registry, ListingRules $rules): RedirectResponse|View
+    public function preview(Request $request, ListingImportParserRegistry $registry, ListingRules $rules): RedirectResponse|View|Response
     {
         $seller = $this->seller($request);
         $parser = $seller?->storefront?->listingImportParser;
@@ -119,11 +127,52 @@ class ListingImportController extends Controller
                 ->withErrors(['listing_date' => 'تاریخ آگهی معتبر نیست. یک تاریخ شمسی با قالب سال/ماه/روز وارد کنید.'])
                 ->withInput();
         }
-        $result = $registry->make($parser)->parse($validated['text'], $listingDate);
+        $asyncThreshold = max(1, (int) config('listing_import.async_threshold_bytes', 12000));
+        if (strlen($validated['text']) >= $asyncThreshold && config('queue.default') !== 'sync') {
+            $token = bin2hex(random_bytes(16));
+            $run = ListingImportRun::query()->create([
+                'token' => $token,
+                'actor_id' => $request->user()->id,
+                'seller_id' => $seller->id,
+                'listing_import_parser_id' => $parser->id,
+                'telegram_price_message_id' => $telegramMessage?->id,
+                'source' => $telegramMessage ? 'telegram' : ($request->routeIs('admin.listing-imports.test.*') ? 'admin_test' : 'manual'),
+                'status' => 'queued',
+                'original_text' => $validated['text'],
+                'parsed_rows' => [],
+                'result_rows' => ['date' => $listingDate],
+            ]);
+            BuildListingImportPreview::dispatch($run->id);
+
+            return response()->view('listings.import-processing', [
+                'statusUrl' => route('listings.import.processing-status', $run),
+                'adminImport' => $request->routeIs('admin.listing-imports.test.*'),
+            ], 202);
+        }
+        $defaultPriceUnit = $seller->storefront?->listing_import_price_unit;
+        $result = $registry->make($parser, $defaultPriceUnit)->parse($validated['text'], $listingDate);
         $rows = $result['items'];
         if ($rows === []) {
             return back()->withErrors(['text' => 'از متن واردشده هیچ ردیف قابل تشخیصی پیدا نشد.'])->withInput();
         }
+        $maximumRows = max(1, (int) config('listing_import.max_detected_rows', 250));
+        if (count($rows) > $maximumRows) {
+            return back()->withErrors(['text' => 'تعداد ردیف‌های قابل تشخیص از سقف مجاز '.$maximumRows.' ردیف بیشتر است. متن را به چند بخش کوتاه‌تر تقسیم کنید.'])->withInput();
+        }
+        foreach ($rows as &$row) {
+            $hasUnitInText = preg_match('/(?:میلیارد|میلیون|هزار|تومان|تومن|ریال|\b(?:m|million|rial)\b)/iu', (string) ($row['raw'] ?? '')) === 1;
+            $row['price_unit'] = $hasUnitInText ? 'text' : ($defaultPriceUnit ?: '');
+            $row['price_unit_label'] = $hasUnitInText ? 'واحد از متن پیام' : match ($defaultPriceUnit) {
+                'toman' => 'تومان · پیش‌فرض فروشگاه',
+                'thousand_toman' => 'هزار تومان · پیش‌فرض فروشگاه',
+                'million_toman' => 'میلیون تومان · پیش‌فرض فروشگاه',
+                'rial' => 'ریال · پیش‌فرض فروشگاه',
+                default => 'نیازمند تعیین واحد',
+            };
+            $row['price_raw_amount'] = $this->rawPriceAmount((string) ($row['raw'] ?? ''));
+            $row['price_unit_confirmation_required'] = ($row['price'] ?? null) !== null && ! $hasUnitInText && ! $defaultPriceUnit;
+        }
+        unset($row);
         $token = bin2hex(random_bytes(16));
         $colorOptions = Attribute::query()->where('slug', 'color')->value('options') ?? [];
         $rows = $this->withAttributeDefinitions($rows, $seller, app(DefaultListingImage::class));
@@ -162,6 +211,54 @@ class ListingImportController extends Controller
             'colorOptions' => $colorOptions,
             'telegramMedia' => $telegramMedia,
         ]);
+    }
+
+    public function processingStatus(Request $request, ListingImportRun $run): JsonResponse
+    {
+        abort_unless($run->actor_id === $request->user()->id && $run->status !== 'cancelled', 404);
+        if ($run->status === 'failed') {
+            return response()->json(['status' => 'failed', 'message' => 'پردازش فهرست کامل نشد. متن را کوتاه‌تر کنید و دوباره تلاش کنید.']);
+        }
+        if ($run->status !== 'ready') {
+            return response()->json(['status' => $run->status]);
+        }
+
+        $seller = User::query()->with('storefront.listingImportParser')->findOrFail($run->seller_id);
+        $parserModel = $seller->storefront?->listingImportParser;
+        abort_unless($parserModel && $parserModel->id === $run->listing_import_parser_id, 409);
+        $isAdmin = $run->source === 'admin_test';
+        $parser = app(ListingImportParserRegistry::class)->make($parserModel, $seller->storefront?->listing_import_price_unit);
+        $rows = $run->parsed_rows ?? [];
+        foreach ($rows as &$row) {
+            $raw = (string) ($row['raw'] ?? '');
+            $hasUnit = preg_match('/(?:میلیارد|میلیون|هزار|تومان|تومن|ریال|\b(?:m|million|rial)\b)/iu', $raw) === 1;
+            $unit = $seller->storefront?->listing_import_price_unit;
+            $row['price_unit'] = $hasUnit ? 'text' : ($unit ?: '');
+            $row['price_unit_label'] = $hasUnit ? 'واحد از متن پیام' : match ($unit) {
+                'toman' => 'تومان · پیش‌فرض فروشگاه', 'thousand_toman' => 'هزار تومان · پیش‌فرض فروشگاه',
+                'million_toman' => 'میلیون تومان · پیش‌فرض فروشگاه', 'rial' => 'ریال · پیش‌فرض فروشگاه',
+                default => 'نیازمند تعیین واحد',
+            };
+            $row['price_raw_amount'] = $this->rawPriceAmount($raw);
+            $row['price_unit_confirmation_required'] = ($row['price'] ?? null) !== null && ! $hasUnit && ! $unit;
+        }
+        unset($row);
+        $rows = $this->withAttributeDefinitions($rows, $seller, app(DefaultListingImage::class));
+        $rows = app(ImportEvidenceAnalyzer::class)->analyze($rows);
+        $rows = app(InventoryMatch::class)->preview($seller, $rows);
+        $telegramMessage = $run->telegram_price_message_id ? TelegramPriceMessage::query()->find($run->telegram_price_message_id) : null;
+        $token = $run->token;
+        $request->session()->put('listing_import.preview.'.$token, [
+            'actor_id' => $request->user()->id, 'seller_id' => $seller->id, 'admin' => $isAdmin,
+            'parser_id' => $parserModel->id, 'rows' => $rows, 'date' => $run->result_rows['date'] ?? today('Asia/Tehran')->toDateString(),
+            'telegram_message_id' => $telegramMessage?->id, 'import_run_id' => $run->id,
+        ]);
+        $run->update(['status' => 'previewed', 'result_rows' => ['date' => $run->result_rows['date'] ?? today('Asia/Tehran')->toDateString()]]);
+        $url = $isAdmin
+            ? route('admin.listing-imports.test.create', ['seller' => $seller->id, 'preview' => $token])
+            : route('listings.import.create', ['preview' => $token]);
+
+        return response()->json(['status' => 'ready', 'redirect_url' => $url]);
     }
 
     public function store(Request $request, ImportedListingService $service, ListingRules $rules, ImageService $imageService, ListingMediaService $mediaService, InventoryMatch $inventory): RedirectResponse
@@ -216,23 +313,79 @@ class ListingImportController extends Controller
                 abort_unless($telegramMessage->status === 'previewing', 409);
             }
             foreach ($rows as $index => $submitted) {
-                if (! is_array($submitted) || ! filter_var($submitted['enabled'] ?? true, FILTER_VALIDATE_BOOLEAN)) {
+                if (! is_array($submitted)) {
+                    continue;
+                }
+                $source = $originalRows[$index] ?? null;
+                if (! is_array($source)) {
+                    continue;
+                }
+                $selectedModelId = filter_var($submitted['suggested_model_id'] ?? null, FILTER_VALIDATE_INT);
+                if ($selectedModelId && $selectedModelId > 0) {
+                    $candidate = collect($source['model_candidates'] ?? [])->first(fn (array $item): bool => (int) ($item['phone_model_id'] ?? 0) === $selectedModelId);
+                    if (! $candidate) {
+                        throw ValidationException::withMessages(['rows.'.$index.'.suggested_model_id' => 'مدل انتخاب‌شده جزو پیشنهادهای همین ردیف نیست. پیش‌نمایش را دوباره بسازید.']);
+                    }
+                    $selectedModel = PhoneModel::query()->with('brand')->whereKey($selectedModelId)->where('is_active', true)->first();
+                    if (! $selectedModel || $selectedModel->brand_id !== (int) ($candidate['brand_id'] ?? 0)) {
+                        throw ValidationException::withMessages(['rows.'.$index.'.suggested_model_id' => 'مدل انتخاب‌شده دیگر فعال یا معتبر نیست.']);
+                    }
+                    $source['phone_model_id'] = $selectedModel->id;
+                    $source['brand_id'] = $selectedModel->brand_id;
+                    $source['brand_name'] = $selectedModel->brand?->name_en ?: $selectedModel->brand?->name;
+                    $source['model_name'] = $selectedModel->name_en ?: $selectedModel->name_fa ?: $selectedModel->name;
+                    $source['model_match_method'] = 'manual_candidate_selection';
+                    $source['manual_model_candidate_id'] = $selectedModel->id;
+                    $source['supported'] = in_array(mb_strtolower((string) $source['brand_name']), ['apple', 'samsung', 'xiaomi'], true);
+                    $source['unsupported'] = ! $source['supported'];
+                    $source['attributes'] = [];
+                    $source = $this->withAttributeDefinitions([$source], $seller, app(DefaultListingImage::class))[0];
+                    $source = app(InventoryMatch::class)->preview($seller, [$source])[0];
+                }
+                if (! filter_var($submitted['enabled'] ?? true, FILTER_VALIDATE_BOOLEAN)) {
                     continue;
                 }
                 if (($submitted['action'] ?? 'new') === 'skip') {
                     $auditResults[] = ['row' => (int) $index, 'action' => 'skip'];
+
                     continue;
                 }
-                $source = $originalRows[$index] ?? null;
                 if (! is_array($source) || ! ($source['supported'] ?? false)) {
                     continue;
+                }
+                if (! empty($source['manual_model_candidate_id'])) {
+                    $phrase = $this->sourceModelPhrase((string) ($source['raw'] ?? ''));
+                    if ($phrase !== '') {
+                        ListingImportFeedback::query()->firstOrCreate([
+                            'seller_id' => $seller->id,
+                            'phone_model_id' => (int) $source['manual_model_candidate_id'],
+                            'source_phrase' => $phrase,
+                        ], [
+                            'actor_id' => $request->user()->id,
+                            'listing_import_run_id' => $importRun?->id,
+                            'field_key' => 'model',
+                            'status' => 'pending',
+                        ]);
+                    }
+                }
+                if (! empty($source['price_unit_confirmation_required'])) {
+                    $confirmedUnit = (string) ($submitted['price_unit_choice'] ?? '');
+                    if (! in_array($confirmedUnit, ['toman', 'thousand_toman', 'million_toman', 'rial'], true)
+                        || ! filter_var($submitted['price_unit_confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                        throw ValidationException::withMessages(['rows.'.$index.'.price_unit_choice' => 'واحد و مبلغ این ردیف را انتخاب و تأیید کنید یا ردیف را رد کنید.']);
+                    }
                 }
                 $row = $source;
                 $row['price_on_request'] = filter_var($submitted['price_on_request'] ?? $source['price_on_request'] ?? false, FILTER_VALIDATE_BOOLEAN);
                 if ($row['price_on_request'] && ! app(SystemOptions::class)->allowContactPrice()) {
                     throw ValidationException::withMessages(['rows.'.$index.'.price' => 'امکان انتخاب «تماس بگیرید» در تنظیمات سیستم فعال نیست.']);
                 }
-                $row['price'] = $row['price_on_request'] ? null : $this->normalizePrice($submitted['price'] ?? $source['price'] ?? null, (int) ($source['price'] ?? 0));
+                $row['price'] = $row['price_on_request'] ? null : (! empty($source['price_unit_confirmation_required'])
+                    ? $this->confirmedTomanPrice($submitted['price'] ?? null)
+                    : $this->normalizePrice($submitted['price'] ?? $source['price'] ?? null, (int) ($source['price'] ?? 0)));
+                if (! $row['price_on_request'] && ! empty($source['price_unit_confirmation_required']) && $row['price'] === null) {
+                    throw ValidationException::withMessages(['rows.'.$index.'.price' => 'مبلغ نهایی برحسب تومان معتبر نیست.']);
+                }
                 $row['description'] = trim((string) ($submitted['description'] ?? $source['description'] ?? ''));
                 $row['part_number'] = trim((string) ($submitted['part_number'] ?? $source['part_number'] ?? '')) ?: null;
                 if ($row['part_number'] !== null && ! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9\/-]{0,79}$/D', $row['part_number'])) {
@@ -275,6 +428,7 @@ class ListingImportController extends Controller
                     ];
                     $auditResults[] = ['row' => (int) $index, 'action' => 'update', 'listing_id' => $existing->id, 'price' => $existing->price, 'price_on_request' => $existing->price_on_request];
                     $updated++;
+
                     continue;
                 }
                 if ($action !== 'new') {
@@ -350,7 +504,7 @@ class ListingImportController extends Controller
                     $listing->videos()->create(['media_id' => $videoMedia->id, 'sort_order' => $videoOrder++]);
                 }
                 $createdListings[] = $listing;
-                $createdListingSnapshots[] = app(\App\Services\ListingImport\ListingImportRollbackService::class)->snapshot($listing->fresh());
+                $createdListingSnapshots[] = app(ListingImportRollbackService::class)->snapshot($listing->fresh());
                 $processedIds[] = $listing->id;
                 $auditResults[] = ['row' => (int) $index, 'action' => 'new', 'listing_id' => $listing->id, 'price' => $listing->price, 'price_on_request' => $listing->price_on_request];
                 $created++;
@@ -490,14 +644,15 @@ class ListingImportController extends Controller
     /** @param array<int, array<string, mixed>> $rows */
     private function withAttributeDefinitions(array $rows, User $user, DefaultListingImage $gallery): array
     {
-        $modelIds = collect($rows)->pluck('phone_model_id')->filter()->map(fn ($id): int => (int) $id)->unique()->values();
+        $modelIds = collect($rows)->pluck('phone_model_id')->merge(collect($rows)->flatMap(fn (array $row): array => collect($row['model_candidates'] ?? [])->pluck('phone_model_id')->all()))
+            ->filter()->map(fn ($id): int => (int) $id)->unique()->values();
         if ($modelIds->isEmpty()) {
             return $rows;
         }
 
         $models = PhoneModel::query()
             ->whereIn('id', $modelIds)
-            ->with(['attributes' => fn ($query) => $query
+            ->with(['brand', 'attributes' => fn ($query) => $query
                 ->where('attributes.is_active', true)
                 ->with('optionRestrictions')
                 ->orderBy('model_attributes.sort_order')])
@@ -527,6 +682,44 @@ class ListingImportController extends Controller
                 ->values()
                 ->all() ?? [];
 
+            $row['model_candidate_details'] = collect($row['model_candidates'] ?? [])->mapWithKeys(function (array $candidate) use ($models): array {
+                $candidateId = (int) ($candidate['phone_model_id'] ?? 0);
+                $candidateModel = $models->get($candidateId);
+                if (! $candidateModel) {
+                    return [];
+                }
+
+                $definitions = $candidateModel->attributes
+                    ->filter(fn (Attribute $attribute): bool => $attribute->isVisibleForModel($candidateId))
+                    ->map(fn (Attribute $attribute): array => [
+                        'id' => $attribute->id,
+                        'name' => $attribute->name,
+                        'slug' => $attribute->slug,
+                        'type' => $attribute->type->value,
+                        'unit' => $attribute->unit,
+                        'options' => $attribute->optionsForModel($candidateId),
+                        'option_labels' => $attribute->option_labels ?? [],
+                    ])->values()->all();
+                $color = collect($definitions)->firstWhere('slug', 'color');
+                $colorImages = [];
+                foreach ($color['options'] ?? [] as $option) {
+                    if (is_string($option)) {
+                        $colorImages[$option] = $gallery->forModel($candidateId, $candidateModel->slug, $option);
+                    }
+                }
+
+                return [$candidateId => [
+                    'phone_model_id' => $candidateId,
+                    'brand_id' => $candidateModel->brand_id,
+                    'brand_name' => $candidateModel->brand?->name_en ?: $candidateModel->brand?->name,
+                    'model_name' => $candidateModel->name_en ?: $candidateModel->name_fa ?: $candidateModel->name,
+                    'attribute_definitions' => $definitions,
+                    'color_image_urls' => $colorImages,
+                    'media_url' => $gallery->forModel($candidateId, $candidateModel->slug, ''),
+                    'default_image_source' => $gallery->sourcePath($candidateId, '', $candidateModel->slug),
+                ]];
+            })->all();
+
             $storage = collect($row['attribute_definitions'])->firstWhere('slug', 'storage');
             if ($storage && isset($row['attributes'][$storage['id']])) {
                 $row['attributes'][$storage['id']] = StorageCapacity::forAttribute($row['attributes'][$storage['id']], $storage);
@@ -552,6 +745,28 @@ class ListingImportController extends Controller
 
             return $row;
         }, $rows);
+    }
+
+    private function rawPriceAmount(string $text): ?int
+    {
+        if (! preg_match_all('/(?<!\d)(\d{1,4}(?:[.,٬،\/]\d{3}){1,3}|\d{5,12})(?!\d)/u', $text, $matches)
+            || ($matches[1] ?? []) === []) {
+            return null;
+        }
+
+        $value = end($matches[1]);
+
+        return is_string($value) ? (int) preg_replace('/\D/u', '', $value) : null;
+    }
+
+    private function sourceModelPhrase(string $raw): string
+    {
+        $line = trim((string) (preg_split('/\R/u', $raw, 2)[0] ?? ''));
+        $line = preg_replace('/\s+(?:\d{1,4}\s*(?:gb|tb|g|گیگ(?:ابایت)?|حافظه)|ram|رم|battery|باتری|price|قیمت)\b.*$/iu', '', $line) ?? $line;
+        $line = preg_replace('/[^\pL\pN\s-]/u', ' ', $line) ?? '';
+        $line = trim(preg_replace('/\s+/u', ' ', $line) ?? '');
+
+        return mb_substr($line, 0, 100);
     }
 
     private function parseImportDate(string $value): ?string
@@ -590,5 +805,20 @@ class ListingImportController extends Controller
         $number = (int) $normalized;
 
         return $hasThousandsSeparator || $number < 1000000 ? $number * 1000 : $number;
+    }
+
+    private function confirmedTomanPrice(mixed $value): ?int
+    {
+        $value = PersianDigits::toEnglish($value);
+        if (! is_scalar($value)) {
+            return null;
+        }
+        $digits = preg_replace('/\D/u', '', trim((string) $value)) ?? '';
+        if ($digits === '' || strlen($digits) > 15) {
+            return null;
+        }
+        $price = (int) $digits;
+
+        return $price > 0 ? $price : null;
     }
 }

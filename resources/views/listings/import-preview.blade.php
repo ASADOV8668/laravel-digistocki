@@ -76,8 +76,9 @@
                         $state = $row['inventory_state'] ?? ($row['supported'] ? 'new' : 'unsupported');
                     @endphp
                     <article class="{{ $adminImport ? 'admin-import-glass-row' : 'rounded-lg border '.($row['supported'] ? 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900' : 'border-slate-200 bg-slate-50 opacity-75 dark:border-slate-800 dark:bg-slate-900/60').' shadow-sm' }} p-3" @if ($adminImport) data-import-supported="{{ $row['supported'] ? 'true' : 'false' }}" @endif>
-                        <input type="hidden" name="rows[{{ $index }}][enabled]" value="{{ $row['supported'] ? 1 : 0 }}">
+                        <input type="hidden" name="rows[{{ $index }}][enabled]" :value="rows[{{ $index }}].supported ? 1 : 0">
                         <input type="hidden" name="rows[{{ $index }}][price]" :value="rows[{{ $index }}].price">
+                        <input type="hidden" name="rows[{{ $index }}][price_unit]" :value="rows[{{ $index }}].price_unit || ''">
                         <input type="hidden" name="rows[{{ $index }}][color]" :value="rows[{{ $index }}].color || ''">
                         <input type="hidden" name="media_ids[{{ $index }}]" :value="rows[{{ $index }}].media_id || ''">
                         @php
@@ -189,7 +190,7 @@
                                     <legend class="mb-1 text-xs font-bold text-slate-500">عملیات این ردیف</legend>
                                     @foreach ($actions as $action => $label)
                                         <label class="inline-flex items-center gap-1.5">
-                                            <input type="radio" name="rows[{{ $index }}][action]" value="{{ $action }}" @checked($selectedAction === $action) x-model="rows[{{ $index }}].action" @disabled(! $row['supported'] && $action !== 'skip') class="border-slate-300 text-primary focus:ring-primary">
+                                            <input type="radio" name="rows[{{ $index }}][action]" value="{{ $action }}" @checked($selectedAction === $action) x-model="rows[{{ $index }}].action" @disabled(! $row['supported'] && empty($row['model_candidates']) && $action !== 'skip') class="border-slate-300 text-primary focus:ring-primary">
                                             {{ $label }}
                                         </label>
                                     @endforeach
@@ -208,10 +209,41 @@
                                         </p>
                                     @endforeach
                                 @endif
+                                @if (!empty($row['model_candidates']))
+                                    <div class="mb-3 rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+                                        <p class="font-bold">مدل‌های نزدیک برای بررسی</p>
+                                        <label class="mt-2 block text-xs font-bold">انتخاب مدل درست
+                                            <select name="rows[{{ $index }}][suggested_model_id]" x-model="rows[{{ $index }}].suggested_model_id" @change="selectSuggestedModel({{ $index }})" class="mt-1 w-full rounded-lg border-amber-300 bg-white text-sm text-slate-900">
+                                                <option value="">هنوز انتخاب نشده</option>
+                                                @foreach ($row['model_candidates'] as $candidate)
+                                                    <option value="{{ $candidate['phone_model_id'] }}">{{ $candidate['name'] }} · شباهت متنی {{ $candidate['score'] }} از ۱۰۰</option>
+                                                @endforeach
+                                            </select>
+                                        </label>
+                                        <p class="mt-1 text-xs">این امتیاز احتمال صحت نیست و سیستم مدل مبهم را خودکار انتخاب نکرده است.</p>
+                                    </div>
+                                @endif
                             <div class="mt-3 grid gap-3 sm:grid-cols-2">
                                     <label class="block"><span class="mb-2 block text-xs font-bold text-slate-500">پارت نامبر</span><input type="text" dir="ltr" name="rows[{{ $index }}][part_number]" value="{{ old("rows.$index.part_number", $row['part_number'] ?? '') }}" class="w-full rounded-lg border-slate-200 text-sm dark:border-slate-700 dark:bg-slate-800"></label>
                                     <div>
                                         <label class="block"><span class="mb-1 block text-xs font-bold text-slate-500">قیمت (تومان)</span><input type="text" inputmode="numeric" dir="ltr" x-model="rows[{{ $index }}].price" :disabled="rows[{{ $index }}].price_on_request" class="w-full rounded-lg border-slate-200 text-sm focus:border-primary focus:ring-primary disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800"></label>
+                                        @if (!empty($row['price_unit_confirmation_required']))
+                                            <label class="mt-2 block text-xs font-bold text-amber-800">واحد مبلغ این ردیف مشخص نیست
+                                                <select name="rows[{{ $index }}][price_unit_choice]" x-model="rows[{{ $index }}].price_unit_choice" @change="applyPriceUnit({{ $index }})" class="mt-1 w-full rounded-lg border-amber-300 text-sm">
+                                                    <option value="">واحد را انتخاب کنید</option>
+                                                    <option value="toman">تومان</option>
+                                                    <option value="thousand_toman">هزار تومان</option>
+                                                    <option value="million_toman">میلیون تومان</option>
+                                                    <option value="rial">ریال</option>
+                                                </select>
+                                            </label>
+                                            <label class="mt-2 inline-flex items-center gap-2 text-xs font-bold text-amber-900">
+                                                <input type="checkbox" name="rows[{{ $index }}][price_unit_confirmed]" value="1" x-model="rows[{{ $index }}].price_unit_confirmed" :required="rows[{{ $index }}].action !== 'skip' && !rows[{{ $index }}].price_on_request" class="rounded border-amber-400 text-primary">
+                                                واحد و مبلغ نمایش‌داده‌شده را تأیید می‌کنم
+                                            </label>
+                                        @elseif (!empty($row['price_unit_label']))
+                                            <p class="mt-1 text-xs text-slate-500">{{ $row['price_unit_label'] }}</p>
+                                        @endif
                                         @if (app(\App\Services\SystemOptions::class)->allowContactPrice())
                                             <input type="hidden" name="rows[{{ $index }}][price_on_request]" value="0">
                                             <label class="mt-2 inline-flex items-center gap-2 text-xs font-bold">
@@ -302,8 +334,13 @@
         <script>
             function listingImportPreview(initialRows, colorOptions, mediaEndpoint) {
                 return {
-                    rows: initialRows.map(row => ({...row, action: row.action || (row.inventory_state === 'price_change' ? 'update' : row.inventory_state === 'new' ? 'new' : 'skip'), attributes: row.attributes || {}, attribute_definitions: row.attribute_definitions || [], media_id: row.media_id || null, media_url: row.media_url || '', upload_name: ''})),
+                    rows: initialRows.map(row => ({...row, action: row.action || (row.inventory_state === 'price_change' ? 'update' : row.inventory_state === 'new' ? 'new' : 'skip'), attributes: row.attributes || {}, attribute_definitions: row.attribute_definitions || [], media_id: row.media_id || null, media_url: row.media_url || '', upload_name: '', suggested_model_id: row.suggested_model_id || '', price_unit_choice: row.price_unit_choice || '', price_unit_confirmed: Boolean(row.price_unit_confirmed)})),
                     colorOptions, mediaEndpoint, mediaItems: [], mediaOpen: false, activeRow: null,
+                    init() {
+                        this.rows.forEach((row, index) => {
+                            if (row.suggested_model_id) this.selectSuggestedModel(index);
+                        });
+                    },
                     visibleIssues(row) {
                         const color = row.attribute_definitions.find(attribute => attribute.slug === 'color');
                         return (row.issues || []).filter(issue => !(color && issue.includes('رنگ') && this.attributeValue(row, color)));
@@ -351,6 +388,33 @@
                         if (attribute.slug === 'color' && !row.media_id && !row.upload_name) {
                             row.media_url = row.color_image_urls?.[String(value)] || '';
                         }
+                    },
+                    applyPriceUnit(index) {
+                        const row = this.rows[index];
+                        const amount = Number(row.price_raw_amount || 0);
+                        const multiplier = {toman: 1, thousand_toman: 1000, million_toman: 1000000, rial: 0.1}[row.price_unit_choice];
+                        if (Number.isFinite(amount) && multiplier) {
+                            row.price = String(Math.floor(amount * multiplier));
+                        }
+                    },
+                    selectSuggestedModel(index) {
+                        const row = this.rows[index];
+                        const candidate = (row.model_candidates || []).find(item => String(item.phone_model_id) === String(row.suggested_model_id));
+                        if (!candidate) return;
+                        const details = row.model_candidate_details?.[String(candidate.phone_model_id)];
+                        if (!details) return;
+                        row.model_name = details.model_name;
+                        row.brand_name = details.brand_name;
+                        row.brand_id = details.brand_id;
+                        row.phone_model_id = Number(details.phone_model_id);
+                        row.manual_model_candidate_id = Number(candidate.phone_model_id);
+                        row.attributes = {};
+                        row.attribute_definitions = details.attribute_definitions || [];
+                        row.color_image_urls = details.color_image_urls || {};
+                        row.media_url = details.media_url || '';
+                        row.default_image_source = details.default_image_source || '';
+                        row.action = 'new';
+                        row.supported = true;
                     },
                     toggleAttribute(index, attribute, option) {
                         const row = this.rows[index];

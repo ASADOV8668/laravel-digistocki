@@ -91,6 +91,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::delete('/dashboard/saved-searches/{search}', [SavedListingSearchController::class, 'destroy'])->whereNumber('search')->name('listings.searches.destroy');
     Route::get('/dashboard/listings/import', [ListingImportController::class, 'create'])->name('listings.import.create');
     Route::post('/dashboard/listings/import/preview', [ListingImportController::class, 'preview'])->name('listings.import.preview');
+    Route::get('/dashboard/listings/import/processing/{run}', [ListingImportController::class, 'processingStatus'])->whereNumber('run')->name('listings.import.processing-status');
     Route::post('/dashboard/listings/import/store', [ListingImportController::class, 'store'])->block(60, 10)->name('listings.import.store');
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::delete('/favorites', [FavoriteController::class, 'destroyAll'])->name('favorites.destroy-all');
@@ -234,9 +235,12 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::post('/listing-imports/history/{run}/rollback', [\App\Http\Controllers\Admin\ListingImportHistoryController::class, 'rollback'])->whereNumber('run')->name('admin.listing-imports.history.rollback');
     Route::get('/listing-imports/model-aliases', [\App\Http\Controllers\Admin\ListingImportModelAliasController::class, 'index'])->name('admin.listing-imports.model-aliases.index');
     Route::post('/listing-imports/model-aliases', [\App\Http\Controllers\Admin\ListingImportModelAliasController::class, 'store'])->name('admin.listing-imports.model-aliases.store');
+    Route::post('/listing-imports/model-alias-feedback/{feedback}/approve', [\App\Http\Controllers\Admin\ListingImportModelAliasController::class, 'approveFeedback'])->whereNumber('feedback')->name('admin.listing-imports.model-aliases.feedback.approve');
+    Route::post('/listing-imports/model-alias-feedback/{feedback}/reject', [\App\Http\Controllers\Admin\ListingImportModelAliasController::class, 'rejectFeedback'])->whereNumber('feedback')->name('admin.listing-imports.model-aliases.feedback.reject');
     Route::patch('/listing-imports/model-aliases/{alias}', [\App\Http\Controllers\Admin\ListingImportModelAliasController::class, 'update'])->whereNumber('alias')->name('admin.listing-imports.model-aliases.update');
     Route::delete('/listing-imports/model-aliases/{alias}', [\App\Http\Controllers\Admin\ListingImportModelAliasController::class, 'destroy'])->whereNumber('alias')->name('admin.listing-imports.model-aliases.destroy');
-    Route::post('/listing-imports/test/preview', [ListingImportController::class, 'preview'])->name('admin.listing-imports.test.preview');
+    Route::post('/listing-imports/test/preview', [ListingImportController::class, 'preview'])->middleware('throttle:10,1')->name('admin.listing-imports.test.preview');
+    Route::get('/listing-imports/test/processing/{run}', [ListingImportController::class, 'processingStatus'])->whereNumber('run')->name('admin.listing-imports.test.processing-status');
     Route::post('/listing-imports/test/store', [ListingImportController::class, 'store'])->name('admin.listing-imports.test.store');
     Route::get('/listing-imports/automatic', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'index'])->name('admin.listing-imports.automatic.index');
     Route::get('/listing-imports/automatic/{telegramPriceMessage}/video', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'video'])->whereNumber('telegramPriceMessage')->name('admin.listing-imports.automatic.video');

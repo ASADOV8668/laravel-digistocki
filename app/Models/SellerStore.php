@@ -42,6 +42,7 @@ class SellerStore extends Model
         'listing_approval_mode',
         'can_post_listings',
         'listing_import_parser_id',
+        'listing_import_price_unit',
         'province_id',
         'city_id',
         'logo_path',
