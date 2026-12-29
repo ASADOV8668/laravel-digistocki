@@ -20,7 +20,7 @@ class StoreChannelModerationController extends Controller
         $reports = StoreChannelReport::query()->with(['channel.storefront', 'post', 'reporter', 'reviewer'])
             ->when($status !== 'all', fn ($query) => $query->where('status', $status))
             ->latest('id')->paginate(30)->withQueryString();
-        $channels = StoreChannel::query()->with('storefront')->withCount('members')->latest('id')->paginate(30, ['*'], 'channels_page');
+        $channels = StoreChannel::query()->with(['storefront', 'group'])->withCount('members')->latest('id')->paginate(30, ['*'], 'channels_page');
 
         return view('admin.store-channels.index', compact('reports', 'channels', 'status'));
     }

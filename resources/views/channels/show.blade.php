@@ -11,6 +11,15 @@
                     <p class="truncate text-xs text-slate-500">{{ $channel->storefront->name }} · @{{ $channel->slug }} · {{ \App\Support\PersianNumber::digits($channel->members()->count()) }} عضو</p>
                 </div>
             </div>
+            @if ($channel->group?->is_active)
+                <a href="{{ route('channels.groups.show', $channel->slug) }}" class="mt-3 flex items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 p-3 transition hover:bg-primary/10">
+                    <span class="flex min-w-0 items-center gap-3">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/10 text-primary">@if ($channel->group->image_path)<img src="{{ asset('storage/'.$channel->group->image_path) }}" alt="" class="h-full w-full object-cover">@else<x-heroicon-o-user-group class="h-5 w-5" />@endif</span>
+                        <span class="min-w-0"><span class="block truncate text-sm font-black text-neutral dark:text-white">گروه گفت‌وگوی {{ $channel->group->name }}</span><span class="block text-xs text-slate-500">{{ \App\Support\PersianNumber::digits($channel->group->memberships_count) }} عضو</span></span>
+                    </span>
+                    <span class="shrink-0 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white">مشاهدهٔ گروه</span>
+                </a>
+            @endif
             @if ($channel->description)<p class="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">{{ $channel->description }}</p>@endif
             <div class="mt-4 flex flex-wrap gap-2">
                 @auth

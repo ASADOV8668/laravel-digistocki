@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class StoreChannel extends Model
 {
@@ -25,6 +26,7 @@ class StoreChannel extends Model
                 app(ImageService::class)->delete($channel->image_path);
             }
             $channel->posts()->get()->each->delete();
+            $channel->group()->get()->each->delete();
         });
     }
 
@@ -59,6 +61,16 @@ class StoreChannel extends Model
     public function posts(): HasMany
     {
         return $this->hasMany(StoreChannelPost::class);
+    }
+
+    public function group(): HasOne
+    {
+        return $this->hasOne(StoreChannelGroup::class);
+    }
+
+    public function views(): HasMany
+    {
+        return $this->hasMany(StoreChannelView::class);
     }
 
     public function reports(): HasMany

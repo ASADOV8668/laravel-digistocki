@@ -7,6 +7,7 @@ use App\Http\Requests\SendChatMessageRequest;
 use App\Models\ChatConversation;
 use App\Models\ChatMessage;
 use App\Models\Listing;
+use App\Models\StoreChannelGroupMembership;
 use App\Services\ImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -48,9 +49,21 @@ class ChatController extends Controller
                         ->orWhereNull('store_channel_memberships.last_read_at'))])
                 ->latest('store_channels.updated_at')->limit(8)->get()
             : collect();
+        $joinedGroups = config('store_channels.enabled')
+            ? StoreChannelGroupMembership::query()->where('user_id', $userId)
+                ->whereHas('group', fn ($query) => $query->where('is_active', true))
+                ->with(['group.channel.storefront'])->latest('updated_at')->limit(8)->get()
+                ->each(function (StoreChannelGroupMembership $membership) use ($userId): void {
+                    $messages = $membership->group->messages()->where('user_id', '!=', $userId);
+                    if ($membership->last_read_at) {
+                        $messages->where('created_at', '>', $membership->last_read_at);
+                    }
+                    $membership->setAttribute('unread_messages_count', $messages->count());
+                })
+            : collect();
         $unreadCount = ChatMessage::unreadCountForUser($userId);
 
-        return view('chats.index', compact('conversations', 'joinedChannels', 'unreadCount', 'term'));
+        return view('chats.index', compact('conversations', 'joinedChannels', 'joinedGroups', 'unreadCount', 'term'));
     }
 
     public function fromListing(Request $request, Listing $listing): RedirectResponse

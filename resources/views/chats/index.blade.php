@@ -46,6 +46,32 @@
             </section>
         @endif
 
+        @if ($joinedGroups->isNotEmpty())
+            <section class="space-y-3" aria-labelledby="joined-store-groups-title">
+                <h2 id="joined-store-groups-title" class="text-lg font-black text-neutral dark:text-white">گروه‌های فروشگاه</h2>
+                <div class="chat-glass overflow-hidden rounded-2xl">
+                    @foreach ($joinedGroups as $groupMembership)
+                        @php
+                            $group = $groupMembership->group;
+                        @endphp
+                        <a href="{{ route('channels.groups.show', $group->channel->slug) }}" class="flex min-w-0 items-center gap-3 border-b border-white/60 p-4 transition last:border-b-0 hover:bg-primary/5 dark:border-white/10 dark:hover:bg-white/5">
+                            <span class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/10 text-primary">
+                                @if ($group->image_path)
+                                    <img src="{{ asset('storage/'.$group->image_path) }}" alt="" class="h-full w-full object-cover">
+                                @else
+                                    <x-heroicon-o-user-group class="h-5 w-5" />
+                                @endif
+                            </span>
+                            <span class="min-w-0 flex-1"><span class="block truncate text-sm font-black text-neutral dark:text-white">{{ $group->name }}</span><span class="block truncate text-xs text-slate-500">{{ $group->channel->storefront?->name }}</span></span>
+                            @if ($groupMembership->unread_messages_count > 0)
+                                <span class="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-primary px-2 text-[10px] font-black text-white">{{ \App\Support\PersianNumber::digits($groupMembership->unread_messages_count) }}</span>
+                            @endif
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         <section class="space-y-3" aria-labelledby="private-chats-title">
             <div class="flex items-center justify-between gap-3">
                 <h2 id="private-chats-title" class="text-lg font-black text-neutral dark:text-white">گفتگوهای خصوصی</h2>

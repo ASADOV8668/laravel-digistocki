@@ -23,6 +23,59 @@
         @endif
 
         @if ($channel)
+            @php($group = $channel->group)
+            <section class="chat-glass space-y-3 rounded-2xl p-4">
+                <h2 class="font-black text-neutral dark:text-white">آمار بازدید کانال</h2>
+                <p class="text-xs leading-6 text-slate-500">بازدیدکنندهٔ یکتا برای هر روز شمرده می‌شود. بازدید مالک و مدیران کانال در آمار وارد نمی‌شود و نشانی IP ذخیره نمی‌شود.</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-white/45 p-3 dark:bg-slate-950/25"><p class="text-xs text-slate-500">بازدیدکننده‌روز ثبت‌شده</p><p class="mt-1 text-xl font-black text-neutral dark:text-white">{{ \App\Support\PersianNumber::digits(number_format($channel->views_count)) }}</p></div>
+                    <div class="rounded-xl bg-white/45 p-3 dark:bg-slate-950/25"><p class="text-xs text-slate-500">امروز</p><p class="mt-1 text-xl font-black text-neutral dark:text-white">{{ \App\Support\PersianNumber::digits(number_format($viewsToday)) }}</p></div>
+                </div>
+                @if ($viewsLast7Days->isNotEmpty())
+                    <div class="space-y-1 border-t border-slate-200/50 pt-3 dark:border-slate-700/50">
+                        <p class="mb-2 text-xs font-bold text-slate-500">۷ روز اخیر</p>
+                        @foreach ($viewsLast7Days as $day)
+                            <div class="flex items-center justify-between text-xs"><time datetime="{{ $day->viewed_on }}" class="text-slate-500">{{ \App\Support\PersianNumber::digits(\App\Support\PersianDate::format(\Illuminate\Support\Carbon::parse($day->viewed_on), 'Y/m/d')) }}</time><span class="font-bold text-neutral dark:text-white">{{ \App\Support\PersianNumber::digits(number_format($day->total)) }}</span></div>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+
+            <form method="POST" action="{{ route('channels.groups.save', $channel->slug) }}" enctype="multipart/form-data" class="chat-glass space-y-4 rounded-2xl p-4 sm:p-5">
+                @csrf
+                <h2 class="font-black text-neutral dark:text-white">گروه گفت‌وگوی فروشگاه</h2>
+                <p class="text-xs leading-6 text-slate-500">اعضای گروه می‌توانند پیام بفرستند. مدیران کانال می‌توانند پیام‌ها را سنجاق کنند یا دسترسی اعضا را محدود کنند.</p>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300">نام گروه<input required name="name" maxlength="120" value="{{ old('name', $group?->name ?? $channel->name.' · گفت‌وگو') }}" class="profile-glass-field mt-2 rounded-xl"></label>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300">توضیحات<textarea name="description" maxlength="1000" rows="2" class="profile-glass-field mt-2 rounded-xl">{{ old('description', $group?->description) }}</textarea></label>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300">قوانین گروه<textarea name="rules" maxlength="3000" rows="3" class="profile-glass-field mt-2 rounded-xl">{{ old('rules', $group?->rules) }}</textarea></label>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300">تصویر گروه<input name="image" type="file" accept="image/jpeg,image/png,image/webp" class="public-file mt-2"></label>
+                <input type="hidden" name="is_active" value="0"><label class="flex items-center gap-2 text-sm font-bold text-neutral dark:text-white"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $group?->is_active ?? false)) class="public-check"> گروه فعال و قابل استفاده باشد</label>
+                <button class="rounded-xl bg-primary px-5 py-3 text-sm font-black text-white">ذخیرهٔ تنظیمات گروه</button>
+            </form>
+            @if ($group?->is_active)
+                <section class="chat-glass space-y-3 rounded-2xl p-4">
+                    <a href="{{ route('channels.groups.show', $channel->slug) }}" class="inline-flex rounded-xl bg-primary/10 px-4 py-3 text-sm font-bold text-primary">بازکردن گروه · {{ \App\Support\PersianNumber::digits($group->memberships->count()) }} عضو</a>
+                    @if ($group->memberships->isNotEmpty())
+                        <div class="space-y-2 border-t border-slate-200/50 pt-3 dark:border-slate-700/50">
+                            <h3 class="text-xs font-black text-slate-600 dark:text-slate-300">مدیریت دسترسی اعضا</h3>
+                            @foreach ($group->memberships as $groupMembership)
+                                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/45 p-3 dark:bg-slate-950/25">
+                                    <span class="text-sm font-bold text-neutral dark:text-white">{{ $groupMembership->user?->name ?? 'کاربر حذف‌شده' }}</span>
+                                    <div class="flex gap-2">
+                                        @if ($groupMembership->is_banned)
+                                            <form method="POST" action="{{ route('channels.groups.members.moderate', [$channel->slug, $groupMembership->user_id]) }}">@csrf @method('PATCH')<input type="hidden" name="action" value="unban"><button class="rounded-lg bg-primary/10 px-3 py-2 text-xs font-bold text-primary">رفع مسدودی</button></form>
+                                        @else
+                                            <form method="POST" action="{{ route('channels.groups.members.moderate', [$channel->slug, $groupMembership->user_id]) }}">@csrf @method('PATCH')<input type="hidden" name="action" value="{{ $groupMembership->is_restricted ? 'unrestrict' : 'restrict' }}"><button class="rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-700 dark:text-amber-300">{{ $groupMembership->is_restricted ? 'رفع محدودیت' : 'محدودکردن پیام' }}</button></form>
+                                            <form method="POST" action="{{ route('channels.groups.members.moderate', [$channel->slug, $groupMembership->user_id]) }}" onsubmit="return confirm('عضویت این کاربر در گروه مسدود شود؟')">@csrf @method('PATCH')<input type="hidden" name="action" value="ban"><button class="rounded-lg bg-error/10 px-3 py-2 text-xs font-bold text-error">مسدودکردن</button></form>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </section>
+            @endif
+
             @if ($isChannelOwner && ! $channel->is_public && $channel->invite_code)
                 <aside class="chat-glass rounded-2xl p-4">
                     <p class="text-sm font-black text-neutral dark:text-white">لینک دعوت کانال خصوصی</p>

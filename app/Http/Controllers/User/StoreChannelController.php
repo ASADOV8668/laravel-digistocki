@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SellerStore;
 use App\Models\StoreChannel;
 use App\Models\StoreChannelPost;
+use App\Models\StoreChannelView;
 use App\Models\User;
 use App\Notifications\StoreChannelPostPublished;
 use App\Services\ImageService;
@@ -44,7 +45,9 @@ class StoreChannelController extends Controller
     {
         $this->ensureEnabled();
         $this->authorize('view', $channel);
-        $channel->load(['storefront.user', 'storefront.city', 'storefront.province']);
+        $channel->load(['storefront.user', 'storefront.city', 'storefront.province', 'group']);
+        $channel->group?->loadCount('memberships');
+        $this->recordDailyView($request, $channel);
         $posts = $channel->posts()->whereNotNull('published_at')->with(['author', 'products.listing.primaryImage'])
             ->orderByDesc('is_pinned')->latest('published_at')
             ->paginate((int) config('store_channels.posts_per_page', 20));
@@ -111,12 +114,18 @@ class StoreChannelController extends Controller
         $this->ensureEnabled();
         [$store, $channel] = $this->managementScope($request);
         $isChannelOwner = (int) $store->user_id === (int) $request->user()->id;
-        $channel?->loadCount('members');
-        $channel?->load(['posts' => fn ($query) => $query->with('products.listing')->latest('published_at')->limit(20)]);
+        $channel?->loadCount(['members', 'views']);
+        $channel?->load([
+            'group.memberships.user',
+            'posts' => fn ($query) => $query->with('products.listing')->latest('published_at')->limit(20),
+        ]);
+        $viewsToday = $channel?->views()->whereDate('viewed_on', today())->count() ?? 0;
+        $viewsLast7Days = $channel?->views()->whereBetween('viewed_on', [today()->subDays(6), today()])
+            ->selectRaw('viewed_on, COUNT(*) AS total')->groupBy('viewed_on')->orderBy('viewed_on')->get() ?? collect();
         $listings = $store->user->listings()->published()->with(['brand', 'phoneModel', 'primaryImage'])
             ->latest('published_at')->limit(200)->get();
 
-        return view('channels.manage', compact('store', 'channel', 'listings', 'isChannelOwner'));
+        return view('channels.manage', compact('store', 'channel', 'listings', 'isChannelOwner', 'viewsToday', 'viewsLast7Days'));
     }
 
     public function saveChannel(Request $request, ImageService $images): RedirectResponse
@@ -241,6 +250,7 @@ class StoreChannelController extends Controller
             ->where(fn (Builder $query) => $query->where('username', $needle)->orWhere('mobile', $needle))->first();
         abort_if(! $manager || $manager->id === $store->user_id, 422, 'کاربر فعال با این نام کاربری یا شماره پیدا نشد.');
         $channel->managers()->syncWithoutDetaching([$manager->id]);
+        $channel->group()->where('is_active', true)->first()?->memberships()->firstOrCreate(['user_id' => $manager->id]);
 
         return back()->with('status', 'مدیر کانال اضافه شد.');
     }
@@ -282,6 +292,26 @@ class StoreChannelController extends Controller
     private function ensureEnabled(): void
     {
         abort_unless(config('store_channels.enabled'), 404);
+    }
+
+    private function recordDailyView(Request $request, StoreChannel $channel): void
+    {
+        if ($request->user() && $channel->isManagedBy($request->user())) {
+            return;
+        }
+
+        $identity = $request->user()
+            ? 'user:'.$request->user()->getKey()
+            : 'session:'.$request->session()->getId();
+        $viewerKey = hash_hmac('sha256', $identity, (string) config('app.key'));
+
+        StoreChannelView::query()->insertOrIgnore([
+            'store_channel_id' => $channel->id,
+            'viewer_key' => $viewerKey,
+            'viewed_on' => today()->toDateString(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     private function normalize(string $value): string

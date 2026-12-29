@@ -174,6 +174,13 @@ class User extends Authenticatable implements HasMedia
             ->withPivot(['notifications_muted', 'last_read_at'])->withTimestamps();
     }
 
+    public function storeChannelGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(StoreChannelGroup::class, 'store_channel_group_memberships')
+            ->withPivot(['notifications_muted', 'is_restricted', 'is_banned', 'last_read_at'])
+            ->withTimestamps();
+    }
+
     public function canImportListings(): bool
     {
         $store = $this->storefront;

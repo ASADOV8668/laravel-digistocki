@@ -36,6 +36,7 @@ use App\Http\Controllers\User\ReportController as UserReportController;
 use App\Http\Controllers\User\SavedListingSearchController;
 use App\Http\Controllers\User\StorefrontController;
 use App\Http\Controllers\User\StoreChannelController;
+use App\Http\Controllers\User\StoreChannelGroupController;
 use App\Http\Controllers\User\SupportController;
 use Illuminate\Support\Facades\Route;
 
@@ -78,6 +79,7 @@ Route::get('/listings/{listing}', [ListingController::class, 'show'])->name('lis
 Route::get('/channels', [StoreChannelController::class, 'index'])->middleware('throttle:60,1')->name('channels.index');
 Route::get('/channels/invite/{inviteCode}', [StoreChannelController::class, 'showInvite'])->middleware(['auth', 'active', 'throttle:20,1'])->where('inviteCode', '[a-f0-9]{48}')->name('channels.invite');
 Route::get('/channels/{channel:slug}', [StoreChannelController::class, 'show'])->name('channels.show');
+Route::get('/channels/{channel:slug}/group', [StoreChannelGroupController::class, 'show'])->middleware('auth')->name('channels.groups.show');
 
 Route::get('/dashboard', [UserDashboardController::class, 'index'])->middleware(['auth', 'active', 'verified'])->name('dashboard');
 
@@ -102,6 +104,12 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/chats/{conversation}/messages', [ChatController::class, 'messages'])->name('chats.messages.index');
     Route::post('/chats/{conversation}/messages', [ChatController::class, 'send'])->name('chats.messages.store');
     Route::post('/channels/{channel:slug}/join', [StoreChannelController::class, 'join'])->middleware('throttle:30,1')->name('channels.join');
+    Route::post('/channels/{channel:slug}/group/join', [StoreChannelGroupController::class, 'join'])->middleware('throttle:30,1')->name('channels.groups.join');
+    Route::delete('/channels/{channel:slug}/group/leave', [StoreChannelGroupController::class, 'leave'])->middleware('throttle:30,1')->name('channels.groups.leave');
+    Route::patch('/channels/{channel:slug}/group/notifications', [StoreChannelGroupController::class, 'toggleNotifications'])->middleware('throttle:30,1')->name('channels.groups.notifications.toggle');
+    Route::post('/channels/{channel:slug}/group/messages', [StoreChannelGroupController::class, 'storeMessage'])->middleware('throttle:20,1')->name('channels.groups.messages.store');
+    Route::delete('/channels/{channel:slug}/group/messages/{message}', [StoreChannelGroupController::class, 'destroyMessage'])->middleware('throttle:30,1')->name('channels.groups.messages.destroy');
+    Route::patch('/channels/{channel:slug}/group/messages/{message}/pin', [StoreChannelGroupController::class, 'togglePin'])->middleware('throttle:30,1')->name('channels.groups.messages.pin');
     Route::post('/channels/invite/{inviteCode}', [StoreChannelController::class, 'joinByInvite'])->middleware(['active', 'throttle:20,1'])->where('inviteCode', '[a-f0-9]{48}')->name('channels.invite.join');
     Route::delete('/channels/{channel:slug}/leave', [StoreChannelController::class, 'leave'])->middleware('throttle:30,1')->name('channels.leave');
     Route::patch('/channels/{channel:slug}/notifications', [StoreChannelController::class, 'mute'])->middleware('throttle:30,1')->name('channels.notifications.toggle');
@@ -109,6 +117,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/channels/{channel:slug}/posts/{post}/reports', [\App\Http\Controllers\User\StoreChannelReportController::class, 'store'])->middleware('throttle:10,1')->name('channels.posts.reports.store');
     Route::get('/my-store/channel', [StoreChannelController::class, 'manage'])->name('channels.manage');
     Route::post('/my-store/channel', [StoreChannelController::class, 'saveChannel'])->middleware('throttle:10,1')->name('channels.save');
+    Route::post('/my-store/channel/{channel:slug}/group', [StoreChannelGroupController::class, 'saveSettings'])->middleware('throttle:10,1')->name('channels.groups.save');
+    Route::patch('/my-store/channel/{channel:slug}/group/members/{member}', [StoreChannelGroupController::class, 'moderateMember'])->middleware('throttle:30,1')->name('channels.groups.members.moderate');
     Route::post('/my-store/channel/posts', [StoreChannelController::class, 'publishPost'])->middleware('throttle:20,1')->name('channels.posts.publish');
     Route::post('/my-store/channel/managers', [StoreChannelController::class, 'addManager'])->middleware('throttle:10,1')->name('channels.managers.store');
     Route::delete('/my-store/channel/{channel:slug}/managers/{manager}', [StoreChannelController::class, 'removeManager'])->middleware('throttle:20,1')->name('channels.managers.destroy');

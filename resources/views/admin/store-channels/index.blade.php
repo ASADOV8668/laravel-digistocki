@@ -44,7 +44,7 @@
             <div class="space-y-2">
                 @forelse ($channels as $channel)
                     <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-                        <div class="min-w-0"><p class="truncate text-sm font-black text-slate-900 dark:text-white">{{ $channel->name }} · {{ $channel->storefront->name }}</p><p class="mt-1 text-xs text-slate-500">@{{ $channel->slug }} · {{ \App\Support\PersianNumber::digits($channel->members_count) }} عضو · {{ $channel->is_public ? 'عمومی' : 'خصوصی' }}</p></div>
+                        <div class="min-w-0"><p class="truncate text-sm font-black text-slate-900 dark:text-white">{{ $channel->name }} · {{ $channel->storefront->name }}</p><p class="mt-1 text-xs text-slate-500">@{{ $channel->slug }} · {{ \App\Support\PersianNumber::digits($channel->members_count) }} عضو · {{ $channel->is_public ? 'عمومی' : 'خصوصی' }} · گروه {{ $channel->group?->is_active ? 'فعال' : 'خاموش' }}</p></div>
                         <form method="POST" action="{{ route('admin.store-channels.status.update', $channel) }}">@csrf @method('PATCH')<input type="hidden" name="is_active" value="{{ $channel->is_active ? 0 : 1 }}"><button class="rounded-lg px-3 py-2 text-xs font-bold {{ $channel->is_active ? 'bg-error/10 text-error' : 'bg-success/10 text-success' }}">{{ $channel->is_active ? 'غیرفعال‌کردن برای بررسی' : 'فعال‌کردن' }}</button></form>
                     </div>
                 @empty<div class="rounded-xl bg-slate-50 p-8 text-center text-sm text-slate-500 dark:bg-slate-900">کانالی ثبت نشده است.</div>@endforelse
