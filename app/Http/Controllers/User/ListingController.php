@@ -91,6 +91,10 @@ class ListingController extends Controller
 
     public function searchSuggestions(Request $request, SearchSuggestionRanker $ranker)
     {
+        if ($request->query('target') === 'price-lists') {
+            return app(\App\Services\PriceListSearchSuggestions::class)->suggest($request, $ranker);
+        }
+
         $rawTerm = trim((string) $request->input('q'));
         $term = $this->normalizeSearchTerm($rawTerm);
         $correction = PersianSearch::correction($rawTerm);

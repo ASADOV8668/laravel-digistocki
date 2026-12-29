@@ -53,6 +53,23 @@ class PriceListTest extends TestCase
             ->assertSee('آیفون');
     }
 
+    public function test_shared_catalog_suggestions_rank_models_from_visible_price_lists(): void
+    {
+        $seller = User::factory()->create();
+        $store = $this->storeFor($seller);
+        $list = $this->listFor($seller, $store, 'لیست کاتالوگ');
+        $model = $list->items()->firstOrFail()->phoneModel;
+        $term = $model->name_fa ?: $model->name;
+
+        $this->getJson(route('listings.search.suggestions', ['target' => 'price-lists', 'q' => $term]))
+            ->assertOk()
+            ->assertJsonPath('models.0.id', $model->id)
+            ->assertJsonPath('models.0.type', 'model');
+
+        $this->get(route('price-lists.index', ['q' => $term, 'phone_model_id' => $model->id]))
+            ->assertOk()->assertSee($list->title);
+    }
+
     public function test_seller_analyzes_with_the_store_parser_and_publishes_structured_rows_without_creating_listings(): void
     {
         $seller = User::factory()->create();

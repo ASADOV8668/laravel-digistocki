@@ -40,12 +40,12 @@
     "src": "node_modules/leaflet/dist/leaflet.css"
   },
   "resources/css/admin.css": {
-    "file": "assets/admin-DDjNqj2T.css",
+    "file": "assets/admin-De_ya1XB.css",
     "src": "resources/css/admin.css",
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-Bb6cs9K3.css",
+    "file": "assets/app-7ZsFrWK2.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -70,7 +70,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-CtZxjNro.js",
+    "file": "assets/app-Cpu27N1C.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

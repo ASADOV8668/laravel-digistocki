@@ -1180,7 +1180,9 @@ window.homeSearch = (citiesEndpoint, suggestionsEndpoint, attributesEndpoint = '
         try {
             const params = new URLSearchParams({ q: query });
             if (this.catalogSearch && this.selectedModelId) params.set('model_id', this.selectedModelId);
-            const response = await fetch(`${this.suggestionsEndpoint}?${params}`, {
+            const suggestionUrl = new URL(this.suggestionsEndpoint, window.location.origin);
+            params.forEach((value, key) => suggestionUrl.searchParams.set(key, value));
+            const response = await fetch(suggestionUrl.toString(), {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 signal: controller.signal,
             });

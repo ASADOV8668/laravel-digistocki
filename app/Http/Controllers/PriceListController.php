@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\PriceList;
 use App\Models\PriceListReport;
+use App\Models\PriceListItem;
+use App\Models\Attribute;
+use App\Contracts\SearchEngine;
 use App\Support\LocationPreference;
 use App\Support\PersianSearch;
 use Illuminate\Http\RedirectResponse;
@@ -27,15 +30,29 @@ class PriceListController extends Controller
             'city_id' => ['nullable', 'integer', 'exists:cities,id'],
             'city_ids' => ['nullable', 'array', 'max:100'],
             'city_ids.*' => ['integer', 'distinct', 'exists:cities,id'],
+            'phone_model_id' => ['nullable', 'integer', 'exists:phone_models,id'],
+            'model_id' => ['nullable', 'integer', 'exists:phone_models,id'],
+            'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
+            'filters' => ['nullable', 'array'],
+            'filters.*' => ['nullable', 'string', 'max:100'],
         ]);
         $queryText = trim((string) ($validated['q'] ?? ''));
         $locationPreference = LocationPreference::viewPayload($request);
+        $intent = $queryText !== '' ? app(SearchEngine::class)->interpret($queryText) : null;
+        $selectedModelId = (int) ($validated['phone_model_id'] ?? $validated['model_id'] ?? 0);
+        $intentModelIds = collect($intent?->modelIds ?? [])->map(fn ($id): int => (int) $id)->unique()->values();
+        if ($selectedModelId > 0) {
+            $intentModelIds = collect([$selectedModelId]);
+        }
+        $intentFilters = (array) ($intent?->attributeFilters ?? []);
+        $explicitFilters = collect($validated['filters'] ?? [])->filter(fn ($value) => $value !== null && $value !== '');
 
         $lists = PriceList::query()->publiclyVisible()
             ->with(['store.city', 'store.user', 'items.phoneModel'])
             ->when($locationPreference['province_id'], fn ($query, int $provinceId) => $query->whereHas('store', fn ($store) => $store->where('province_id', $provinceId)))
             ->when($locationPreference['city_ids'] !== [], fn ($query) => $query->whereIn('city_id', $locationPreference['city_ids']))
-            ->when($queryText !== '', function ($query) use ($queryText): void {
+            ->when(! $intent || ($intentModelIds->isEmpty() && $intentFilters === []), function ($query) use ($queryText): void {
+                if ($queryText === '') return;
                 $needle = '%'.addcslashes(PersianSearch::normalize($queryText), '%_\\').'%';
                 $query->where(function ($search) use ($needle): void {
                     $search->where('title', 'like', $needle)
@@ -44,6 +61,23 @@ class PriceListController extends Controller
                         ->orWhereHas('items', fn ($item) => $item->where('model_name', 'like', $needle))
                         ->orWhereHas('items.phoneModel', fn ($model) => $model->where('name', 'like', $needle)
                             ->orWhere('name_fa', 'like', $needle)->orWhere('name_en', 'like', $needle));
+                });
+            })
+            ->when($intentModelIds->isNotEmpty() || ! empty($validated['brand_id']) || $intentFilters !== [] || $explicitFilters->isNotEmpty(), function ($query) use ($intentModelIds, $validated, $intentFilters, $explicitFilters): void {
+                $filters = collect($intentFilters)->merge($explicitFilters)->unique();
+                $attributes = Attribute::query()->whereIn('id', $filters->keys())->where('is_active', true)->get(['id', 'slug'])->keyBy('id');
+                $query->whereHas('items', function ($items) use ($intentModelIds, $validated, $filters, $attributes): void {
+                    if ($intentModelIds->isNotEmpty()) $items->whereIn('phone_model_id', $intentModelIds);
+                    if (! empty($validated['brand_id'])) $items->where('brand_id', (int) $validated['brand_id']);
+                    foreach ($filters as $attributeId => $value) {
+                        $slug = $attributes->get((int) $attributeId)?->slug;
+                        if (! $slug || ! is_scalar($value)) continue;
+                        $column = in_array($slug, ['color', 'storage', 'ram', 'condition', 'battery_health'], true) ? $slug : null;
+                        $items->where(function ($match) use ($slug, $column, $value): void {
+                            if ($column) $match->where($column, 'like', '%'.addcslashes((string) $value, '%_\\').'%');
+                            $match->orWhereJsonContains('attributes->'.$slug, $value);
+                        });
+                    }
                 });
             })
             ->latest('published_at')
