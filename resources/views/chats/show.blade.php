@@ -9,8 +9,14 @@
             const error = document.getElementById('chat-error');
             const image = document.getElementById('chat-image');
             const imageName = document.getElementById('chat-image-name');
+            const body = document.getElementById('chat-body');
             const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
             let polling = true;
+
+            const syncSendButton = () => {
+                const button = form.querySelector('button[type="submit"]');
+                if (button && !button.dataset.submitting) button.disabled = !body.value.trim() && !image.files.length;
+            };
 
             const scrollToBottom = () => {
                 messages.scrollTop = messages.scrollHeight;
@@ -39,12 +45,16 @@
             image.addEventListener('change', () => {
                 imageName.textContent = image.files[0]?.name || '';
                 imageName.classList.toggle('hidden', !image.files.length);
+                syncSendButton();
             });
+            body.addEventListener('input', syncSendButton);
 
             form.addEventListener('submit', async (event) => {
                 event.preventDefault();
                 error.classList.add('hidden');
                 const button = form.querySelector('button[type="submit"]');
+                if (button.disabled) return;
+                button.dataset.submitting = '1';
                 button.disabled = true;
                 try {
                     const response = await fetch(form.action, {
@@ -65,11 +75,14 @@
                 } catch (_) {
                     showError('ارتباط با سامانه برقرار نشد. دوباره تلاش کنید.');
                 } finally {
+                    delete button.dataset.submitting;
                     button.disabled = false;
+                    syncSendButton();
                 }
             });
 
             scrollToBottom();
+            syncSendButton();
             const timer = window.setInterval(refresh, 1000);
             window.addEventListener('pagehide', () => {
                 polling = false;
@@ -80,7 +93,7 @@
 @endpush
 
 <x-app-layout title="چت با فروشنده">
-    <section class="mx-auto max-w-3xl px-4 pb-28 pt-5 sm:px-6" dir="rtl"
+    <section class="chat-page mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-3xl flex-col px-4 pb-28 pt-5 sm:px-6" dir="rtl"
         data-chat-room
         data-chat-messages-url="{{ route('chats.messages.index', $conversation) }}"
         data-chat-send-url="{{ route('chats.messages.store', $conversation) }}">
@@ -92,8 +105,8 @@
                 ? $conversation->seller
                 : $conversation->buyer;
         @endphp
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div class="flex items-center gap-3 border-b border-slate-100 p-4 dark:border-slate-800">
+        <div class="chat-glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl">
+            <div class="chat-glass flex items-center gap-3 rounded-none border-x-0 border-t-0 p-4">
                 <a href="{{ $listing ? route('listings.show', $listing) : route('chats.index') }}"
                     class="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 transition hover:bg-slate-50 dark:hover:bg-slate-800">
                     <div class="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
@@ -112,12 +125,12 @@
                 </a>
             </div>
 
-            <div id="chat-messages" class="max-h-[calc(100vh-19rem)] min-h-80 space-y-3 overflow-y-auto bg-slate-50 p-4 dark:bg-slate-950/50">
+            <div id="chat-messages" class="min-h-80 flex-1 space-y-3 overflow-y-auto bg-white/25 p-4 dark:bg-slate-950/20">
                 @include('chats.partials.messages', ['messages' => $messages, 'currentUserId' => $currentUserId])
             </div>
 
             <form id="chat-send-form" method="POST" action="{{ route('chats.messages.store', $conversation) }}" enctype="multipart/form-data"
-                class="border-t border-slate-100 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+                class="chat-composer chat-glass mt-2 rounded-2xl p-3">
                 @csrf
                 <div class="flex items-end gap-2">
                     <label for="chat-image" aria-label="ارسال تصویر"
@@ -128,7 +141,7 @@
                     <div class="min-w-0 flex-1">
                         <label for="chat-body" class="sr-only">متن پیام</label>
                         <textarea id="chat-body" name="body" rows="2" maxlength="5000" placeholder="پیام خود را بنویسید..."
-                            class="block max-h-40 min-h-20 w-full resize-y overflow-y-auto rounded-xl border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-800 focus:border-primary focus:ring-primary dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                            class="profile-glass-field block max-h-40 min-h-14 w-full resize-y overflow-y-auto rounded-xl px-4 py-3 text-sm leading-6"
                             dir="rtl"></textarea>
                         <p id="chat-image-name" class="mt-1 hidden text-[10px] text-slate-400"></p>
                     </div>

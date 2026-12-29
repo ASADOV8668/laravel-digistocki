@@ -47,6 +47,11 @@
                 @if ($store?->isApproved())
             <div class="rounded-lg border border-success/20 bg-success/10 p-4 text-sm font-bold text-success">فروشگاه
                 شما تأیید شده است. اطلاعات قابل ویرایش هستند، اما آدرس فروشگاه قابل تغییر نیست.</div>
+            @if (config('store_channels.enabled'))
+                <a href="{{ route('channels.manage') }}" class="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white">
+                    <x-heroicon-o-megaphone class="h-5 w-5" /> مدیریت کانال فروشگاه
+                </a>
+            @endif
         @endif
 
         @if (! $store?->isPending())

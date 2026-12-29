@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Services\AdminPermissions;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -165,6 +166,12 @@ class User extends Authenticatable implements HasMedia
     public function storefront(): HasOne
     {
         return $this->hasOne(SellerStore::class);
+    }
+
+    public function storeChannels(): BelongsToMany
+    {
+        return $this->belongsToMany(StoreChannel::class, 'store_channel_memberships')
+            ->withPivot(['notifications_muted', 'last_read_at'])->withTimestamps();
     }
 
     public function canImportListings(): bool

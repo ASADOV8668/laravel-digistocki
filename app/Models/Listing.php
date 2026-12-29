@@ -38,6 +38,7 @@ class Listing extends Model
         static::created(function (Listing $listing): void {
             if ($listing->status === ListingStatus::Approved && ! $listing->is_user_disabled) {
                 DB::afterCommit(fn () => rescue(fn () => app(SavedListingSearchAlerts::class)->send($listing->id, false)));
+                DB::afterCommit(fn () => rescue(fn () => app(\App\Services\StoreChannelListingAnnouncements::class)->publish($listing, 'stock')));
             }
         });
         static::updated(function (Listing $listing): void {
@@ -46,6 +47,11 @@ class Listing extends Model
             }
             $priceDrop = $listing->wasChanged('price') && $listing->price !== null && $listing->previous_price > $listing->price;
             $becameAvailable = $listing->wasChanged(['status', 'is_user_disabled']);
+            if ($becameAvailable) {
+                DB::afterCommit(fn () => rescue(fn () => app(\App\Services\StoreChannelListingAnnouncements::class)->publish($listing, 'stock')));
+            } elseif ($listing->wasChanged(['price', 'price_on_request'])) {
+                DB::afterCommit(fn () => rescue(fn () => app(\App\Services\StoreChannelListingAnnouncements::class)->publish($listing, 'price_change')));
+            }
             if ($priceDrop || $becameAvailable) {
                 DB::afterCommit(fn () => rescue(fn () => app(SavedListingSearchAlerts::class)->send($listing->id, $priceDrop)));
             }

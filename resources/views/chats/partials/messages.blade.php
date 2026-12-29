@@ -13,7 +13,7 @@
                 <p class="whitespace-pre-line break-words text-sm leading-7">{{ $message->body }}</p>
             @endif
             <p class="mt-1 text-[10px] {{ $isMine ? 'text-white/70' : 'text-slate-400 dark:text-slate-500' }}">
-                {{ \App\Support\PersianNumber::digits(\App\Support\PersianDate::human($message->created_at)) }}
+                {{ \App\Support\PersianNumber::digits(\App\Support\PersianDate::format($message->created_at, 'H:i')) }}
             </p>
         </div>
     </div>

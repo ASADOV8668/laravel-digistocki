@@ -17,8 +17,10 @@ class ChatController extends Controller
     public function index(Request $request)
     {
         $userId = $request->user()->id;
+        $term = trim((string) $request->query('q'));
         $conversations = ChatConversation::query()
             ->where(fn ($query) => $query->where('buyer_id', $userId)->orWhere('seller_id', $userId))
+            ->withCount(['messages as unread_count' => fn ($messages) => $messages->whereNull('read_at')->where('user_id', '!=', $userId)])
             ->with([
                 'listing.primaryImage',
                 'listing.images',
@@ -27,12 +29,28 @@ class ChatController extends Controller
                 'seller.storefront',
                 'latestMessage',
             ])
+            ->when($term !== '', fn ($query) => $query->where(function ($search) use ($term): void {
+                $like = '%'.$term.'%';
+                $search->whereHas('listing', fn ($listing) => $listing->where('title', 'like', $like))
+                    ->orWhereHas('buyer', fn ($buyer) => $buyer->where('name', 'like', $like)->orWhereHas('storefront', fn ($store) => $store->where('name', 'like', $like)))
+                    ->orWhereHas('seller', fn ($seller) => $seller->where('name', 'like', $like)->orWhereHas('storefront', fn ($store) => $store->where('name', 'like', $like)))
+                    ->orWhereHas('messages', fn ($message) => $message->where('body', 'like', $like));
+            }))
             ->orderByDesc('last_message_at')
             ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
 
-        return view('chats.index', compact('conversations'));
+        $joinedChannels = config('store_channels.enabled')
+            ? $request->user()->storeChannels()->with('storefront')->withCount('members')
+                ->withCount(['posts as unread_posts_count' => fn ($posts) => $posts->whereNotNull('published_at')
+                    ->where(fn ($unread) => $unread->whereColumn('published_at', '>', 'store_channel_memberships.last_read_at')
+                        ->orWhereNull('store_channel_memberships.last_read_at'))])
+                ->latest('store_channels.updated_at')->limit(8)->get()
+            : collect();
+        $unreadCount = ChatMessage::unreadCountForUser($userId);
+
+        return view('chats.index', compact('conversations', 'joinedChannels', 'unreadCount', 'term'));
     }
 
     public function fromListing(Request $request, Listing $listing): RedirectResponse

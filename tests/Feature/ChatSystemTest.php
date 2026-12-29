@@ -50,6 +50,10 @@ class ChatSystemTest extends TestCase
             ->assertOk()
             ->assertJsonPath('last_message_id', ChatMessage::firstOrFail()->id);
 
+        ChatMessage::firstOrFail()->forceFill([
+            'created_at' => now()->setTime(10, 15, 0),
+        ])->saveQuietly();
+
         $this->actingAs($seller)
             ->get(route('chats.index'))
             ->assertOk()
@@ -65,6 +69,7 @@ class ChatSystemTest extends TestCase
             ->assertSee($buyer->name)
             ->assertSee('سلام، این آگهی هنوز موجود است؟')
             ->assertSee('storage/listings/chat-test/thumb.webp')
+            ->assertSee('۱۰:۱۵')
             ->assertSee('data-chat-room')
             ->assertSee('setInterval(refresh, 1000)')
             ->assertDontSee('حذف چت');
