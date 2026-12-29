@@ -160,7 +160,7 @@ class ListingImportController extends Controller
             return back()->withErrors(['text' => 'تعداد ردیف‌های قابل تشخیص از سقف مجاز '.$maximumRows.' ردیف بیشتر است. متن را به چند بخش کوتاه‌تر تقسیم کنید.'])->withInput();
         }
         foreach ($rows as &$row) {
-            $hasUnitInText = preg_match('/(?:میلیارد|میلیون|هزار|تومان|تومن|ریال|\b(?:m|million|rial)\b)/iu', (string) ($row['raw'] ?? '')) === 1;
+            $hasUnitInText = preg_match('/(?<!\pL)(?:میلیارد|میلیون|هزار|تومان|تومن|ریال|million|rial|m)(?!\pL)/iu', (string) ($row['raw'] ?? '')) === 1;
             $row['price_unit'] = $hasUnitInText ? 'text' : ($defaultPriceUnit ?: '');
             $row['price_unit_label'] = $hasUnitInText ? 'واحد از متن پیام' : match ($defaultPriceUnit) {
                 'toman' => 'تومان · پیش‌فرض فروشگاه',
@@ -231,7 +231,7 @@ class ListingImportController extends Controller
         $rows = $run->parsed_rows ?? [];
         foreach ($rows as &$row) {
             $raw = (string) ($row['raw'] ?? '');
-            $hasUnit = preg_match('/(?:میلیارد|میلیون|هزار|تومان|تومن|ریال|\b(?:m|million|rial)\b)/iu', $raw) === 1;
+            $hasUnit = preg_match('/(?<!\pL)(?:میلیارد|میلیون|هزار|تومان|تومن|ریال|million|rial|m)(?!\pL)/iu', $raw) === 1;
             $unit = $seller->storefront?->listing_import_price_unit;
             $row['price_unit'] = $hasUnit ? 'text' : ($unit ?: '');
             $row['price_unit_label'] = $hasUnit ? 'واحد از متن پیام' : match ($unit) {

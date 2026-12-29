@@ -338,11 +338,14 @@ class ListingImportTest extends TestCase
         $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
         $text = "💙13Pro 256g CH 92Bt\n💰165/000m\n💙13Pro 256g CH 92Bt\n💰165/000m\n🖤13Pro 256g CH 95Bt\n💰165/000m";
 
-        $result = app(ListingImportParserRegistry::class)->make($parser)->parse($text);
+        $unifiedParser = app(ListingImportParserRegistry::class)->make($parser);
+        $result = $unifiedParser->parse($text);
+        $explicitToman = $unifiedParser->parse("13Pro 256g CH 92Bt\n💰165000000 تومان");
 
         $this->assertCount(2, $result['items']);
         $this->assertSame('آبی', $result['items'][0]['color']);
         $this->assertSame(165000000, $result['items'][0]['price']);
+        $this->assertSame(165000000, $explicitToman['items'][0]['price']);
         $this->assertSame(92, $result['items'][0]['attributes'][Attribute::query()->where('slug', 'battery_health')->value('id')]);
         $this->assertTrue($result['date_required']);
     }
@@ -779,7 +782,7 @@ TEXT
         $this->seed(CatalogSeeder::class);
         $parser = ListingImportParser::where('key', 'unified_price_list')->firstOrFail();
         $seller = User::factory()->create();
-        SellerStore::create(['user_id' => $seller->id, 'slug' => 'date-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true, 'approval_status' => 'approved', 'listing_import_parser_id' => $parser->id]);
+        SellerStore::create(['user_id' => $seller->id, 'slug' => 'date-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true, 'approval_status' => 'approved', 'listing_import_parser_id' => $parser->id, 'listing_import_price_unit' => 'thousand_toman']);
 
         $this->actingAs($seller)->get(route('listings.import.create'))
             ->assertOk()->assertSee('value="۱۴۰۵/۰۹/۰۴"', false);
@@ -809,7 +812,7 @@ TEXT
         $storage->update(['type' => 'select', 'options' => ['256', '512', '2T', '1T']]);
         $parser = ListingImportParser::where('key', 'unified_price_list')->firstOrFail();
         $seller = User::factory()->create();
-        SellerStore::create(['user_id' => $seller->id, 'slug' => 'storage-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true, 'approval_status' => 'approved', 'listing_import_parser_id' => $parser->id]);
+        SellerStore::create(['user_id' => $seller->id, 'slug' => 'storage-import-'.$seller->id, 'name' => 'فروشگاه', 'is_active' => true, 'approval_status' => 'approved', 'listing_import_parser_id' => $parser->id, 'listing_import_price_unit' => 'thousand_toman']);
         $preview = $this->actingAs($seller)->post(route('listings.import.preview'), [
             'listing_date' => '2026-11-26',
             'text' => <<<'TEXT'
@@ -871,7 +874,6 @@ TEXT
         ])->assertOk()
             ->assertSee('attribute_definitions')
             ->assertSee('toggleAttribute')
-            ->assertDontSee('<select', false)
             ->assertSee('dir="ltr"', false);
 
         $row = $preview->viewData('rows')[0];

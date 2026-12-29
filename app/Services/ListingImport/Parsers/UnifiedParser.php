@@ -546,9 +546,13 @@ class UnifiedParser extends AbstractListingImportParser
         $amount = (int) preg_replace('/\D/', '', $price[1]);
 
         $unit = mb_strtolower($price[2] ?? '');
-        $legacyGrouping = preg_match('/^\d{4}[.,\/]\d{3}$/D', $price[1]);
+        $legacyGrouping = preg_match('/^\d{1,4}[.,\/]\d{3}$/D', $price[1]);
         $multiplier = match ($unit) {
-            'm', 'million', 'میلیون' => 1000000,
+            // Legacy Persian price lists commonly write 165/000m to mean
+            // 165,000 thousand tomans (165 million). Do not apply a second
+            // million-scale multiplier to this grouped notation.
+            'm' => $legacyGrouping ? 1000 : 1000000,
+            'million', 'میلیون' => 1000000,
             'هزار' => 1000,
             'ریال', 'rial' => null,
             'تومان', 'تومن' => 1,

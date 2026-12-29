@@ -29,7 +29,7 @@ final class ImportEvidenceAnalyzer
                 } : 0,
                 $modelMethod);
             $price = $row['price'] ?? null;
-            $hasExplicitUnit = preg_match('/(?:میلیون|میلیارد|هزار|تومان|تومن|ریال|\b(?:m|million|rial)\b)/iu', $raw) === 1;
+            $hasExplicitUnit = preg_match('/(?<!\pL)(?:میلیون|میلیارد|هزار|تومان|تومن|ریال|million|rial|m)(?!\pL)/iu', $raw) === 1;
             $unitNeedsConfirmation = ! empty($row['price_unit_confirmation_required']);
             $shortBarePrice = $price !== null && (int) $price > 0 && (int) $price < 1000000 && ! $hasExplicitUnit;
             $priceScore = $price === null ? 0 : ($unitNeedsConfirmation ? 20 : ($shortBarePrice ? 55 : 90));
