@@ -16,6 +16,8 @@
     'listingSort' => 'newest',
     'listingNearCityId' => 0,
     'listingNearCityName' => null,
+    'locationOnly' => false,
+    'initialQuery' => '',
 ])
 
 <div data-search-wizard-enabled="{{ $searchWizardEnabled ? '1' : '0' }}" x-data="homeSearch(@js(url('/locations/provinces')), @js($suggestionsEndpoint ?: route('listings.search.suggestions')), @js(url('/listings/models')), @js($locationPreference), @js($provinces->map(fn ($province) => ['id' => $province->id, 'name' => $province->name])->values()), @js($popularCities->map(fn ($city) => ['id' => $city->id, 'name' => $city->name, 'province_id' => $city->province_id, 'province_name' => $city->province?->name])->values()), @js($catalogSearch), @js($suggestionMode), @js($smartSearch), @js($searchWizardEnabled))" @keydown.escape.window="closeSearchOverlay(); closeLocationPicker()" :class="{ 'search-shell-active': searchMode }" @class([
@@ -36,7 +38,11 @@
         @endif
         <input type="hidden" name="province_id" x-model="provinceId">
         <input type="hidden" name="city_id" x-model="cityId">
-        <input type="hidden" name="q" x-model="searchQuery">
+        @if ($locationOnly)
+            <input type="hidden" name="q" x-model="searchQuery" x-init="query = @js($initialQuery); searchQuery = @js($initialQuery)">
+        @else
+            <input type="hidden" name="q" x-model="searchQuery">
+        @endif
         <template x-for="cityIdValue in cityIds" :key="'shared-hidden-city-' + cityIdValue"><input type="hidden" name="city_ids[]" :value="cityIdValue"></template>
         <template x-for="attribute in quickAttributes()" :key="`shared-hidden-attribute-${attribute.id}`"><input type="hidden" :name="`filters[${attribute.id}]`" x-model="filters[attribute.id]"></template>
         <div x-show="searchMode" x-cloak class="search-mode-header flex items-center gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
@@ -44,6 +50,7 @@
             <span class="text-sm font-black text-neutral dark:text-white">جستجو</span>
         </div>
         <div @class(['search-form-row grid items-center', 'grid-cols-1 gap-[4px] px-2 py-0' => $stackedLocation, 'grid-cols-[minmax(0,1fr)_auto] gap-2 sm:gap-3 p-2' => !$stackedLocation])>
+            @unless ($locationOnly)
             <div class="search-input-container relative min-w-0" @click.outside="open = false">
                 <div class="search-input-control relative h-11 min-w-0 rounded-full border border-slate-200 bg-white shadow-sm transition focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/10 dark:border-slate-700 dark:bg-slate-900">
                 <label for="{{ $searchInputId }}" class="sr-only">جستجو</label>
@@ -114,6 +121,7 @@
                     </div>
                 @endif
             </div>
+            @endunless
             @if ($stackedLocation)
                 <div dir="rtl" x-show="!searchMode" x-cloak class="relative flex min-w-0 items-center justify-center">
             @endif
@@ -140,7 +148,7 @@
                     </div>
                 </div>
             @endif
-            <button x-show="!searchMode" x-cloak type="button" @click="openLocationPicker" aria-haspopup="dialog" @class(['relative flex min-w-0 flex-row-reverse items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100', 'h-[28px] w-fit max-w-full justify-self-center' => $stackedLocation, 'h-10 w-[86px] sm:w-56' => !$stackedLocation])><x-heroicon-o-map-pin class="h-5 w-5 shrink-0 text-primary" /><span @class(['min-w-0 truncate', 'max-w-[2.75rem] sm:max-w-none sm:overflow-visible sm:text-clip' => !$stackedLocation]) x-text="locationLabel">همه ایران</span><x-heroicon-o-chevron-down class="h-4 w-4 shrink-0 text-slate-400" /></button>
+            <button x-show="!searchMode" x-cloak type="button" @click="openLocationPicker" aria-haspopup="dialog" @class(['relative flex min-w-0 flex-row-reverse items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100', 'h-10 w-full justify-between rounded-2xl px-3' => $locationOnly, 'h-[28px] w-fit max-w-full justify-self-center' => $stackedLocation && !$locationOnly, 'h-10 w-[86px] sm:w-56' => !$stackedLocation])><x-heroicon-o-map-pin class="h-5 w-5 shrink-0 text-primary" /><span @class(['min-w-0 truncate', 'max-w-[2.75rem] sm:max-w-none sm:overflow-visible sm:text-clip' => !$stackedLocation]) x-text="locationLabel">همه ایران</span><x-heroicon-o-chevron-down class="h-4 w-4 shrink-0 text-slate-400" /></button>
             @if ($stackedLocation)
                 </div>
             @endif

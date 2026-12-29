@@ -4,28 +4,37 @@ namespace App\Http\Controllers;
 
 use App\Models\PriceList;
 use App\Models\PriceListReport;
-use App\Models\SellerStore;
+use App\Support\LocationPreference;
 use App\Support\PersianSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Sadegh19b\LaravelIranCities\Models\City;
+use Sadegh19b\LaravelIranCities\Models\Province;
 
 class PriceListController extends Controller
 {
     public function index(Request $request): View
     {
         $this->ensureEnabled();
+        if ($request->filled('city') && ! $request->hasAny(['city_id', 'city_ids'])) {
+            $request->merge(['city_id' => $request->input('city')]);
+        }
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'city' => ['nullable', 'integer', 'exists:cities,id'],
+            'province_id' => ['nullable', 'integer', 'exists:provinces,id'],
+            'city_id' => ['nullable', 'integer', 'exists:cities,id'],
+            'city_ids' => ['nullable', 'array', 'max:100'],
+            'city_ids.*' => ['integer', 'distinct', 'exists:cities,id'],
         ]);
         $queryText = trim((string) ($validated['q'] ?? ''));
-        $cityId = isset($validated['city']) ? (int) $validated['city'] : null;
+        $locationPreference = LocationPreference::viewPayload($request);
 
         $lists = PriceList::query()->publiclyVisible()
             ->with(['store.city', 'store.user', 'items.phoneModel'])
-            ->when($cityId, fn ($query) => $query->where('city_id', $cityId))
+            ->when($locationPreference['province_id'], fn ($query, int $provinceId) => $query->whereHas('store', fn ($store) => $store->where('province_id', $provinceId)))
+            ->when($locationPreference['city_ids'] !== [], fn ($query) => $query->whereIn('city_id', $locationPreference['city_ids']))
             ->when($queryText !== '', function ($query) use ($queryText): void {
                 $needle = '%'.addcslashes(PersianSearch::normalize($queryText), '%_\\').'%';
                 $query->where(function ($search) use ($needle): void {
@@ -41,11 +50,13 @@ class PriceListController extends Controller
             ->paginate(max(1, (int) config('price_lists.page_size', 12)))
             ->withQueryString();
 
-        $cityIds = SellerStore::query()->whereIn('id', PriceList::query()->publiclyVisible()->select('store_id'))
-            ->whereNotNull('city_id')->distinct()->pluck('city_id');
-        $cities = City::query()->whereIn('id', $cityIds)->orderBy('name')->get(['id', 'name']);
+        $popularCityIds = PriceList::query()->publiclyVisible()->whereNotNull('city_id')
+            ->select('city_id')->selectRaw('COUNT(*) AS list_count')->groupBy('city_id')
+            ->orderByDesc('list_count')->limit(8)->pluck('city_id');
+        $popularCities = City::query()->with('province:id,name')->whereIn('id', $popularCityIds)->get(['id', 'name', 'province_id']);
+        $provinces = Province::query()->orderBy('name')->get(['id', 'name']);
 
-        return view('price-lists.index', compact('lists', 'cities', 'cityId', 'queryText'));
+        return view('price-lists.index', compact('lists', 'popularCities', 'provinces', 'locationPreference', 'queryText'));
     }
 
     public function show(PriceList $priceList): View

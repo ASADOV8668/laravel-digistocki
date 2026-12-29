@@ -42,6 +42,17 @@ class PriceListTest extends TestCase
         $this->get(route('price-lists.show', $hidden))->assertNotFound();
     }
 
+    public function test_public_feed_uses_the_shared_manual_and_current_location_picker(): void
+    {
+        $response = $this->get(route('price-lists.index', ['q' => 'آیفون']));
+
+        $response->assertOk()
+            ->assertSee('openLocationPicker')
+            ->assertSee('انتخاب موقعیت')
+            ->assertSee('استفاده از موقعیت فعلی')
+            ->assertSee('آیفون');
+    }
+
     public function test_seller_analyzes_with_the_store_parser_and_publishes_structured_rows_without_creating_listings(): void
     {
         $seller = User::factory()->create();

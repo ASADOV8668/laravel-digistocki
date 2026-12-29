@@ -7,20 +7,27 @@
     </x-slot>
 
     <main class="mx-auto min-h-[calc(100dvh-11rem)] max-w-4xl space-y-4 px-3 pb-28 pt-4 sm:px-5">
-        <form method="GET" action="{{ route('price-lists.index') }}" class="chat-glass grid gap-3 rounded-3xl p-4 sm:grid-cols-[1fr_13rem_auto] sm:items-end">
-            <label class="block text-sm font-bold">جست‌وجوی مدل یا فروشگاه
-                <input name="q" value="{{ $queryText }}" maxlength="100" placeholder="مثلاً آیفون ۱۳ پرو مکس" class="mt-2 w-full rounded-2xl border-white/60 bg-white/70 text-sm dark:border-slate-700 dark:bg-slate-900/70">
-            </label>
-            <label class="block text-sm font-bold">شهر فروشگاه
-                <select name="city" class="mt-2 w-full rounded-2xl border-white/60 bg-white/70 text-sm dark:border-slate-700 dark:bg-slate-900/70">
-                    <option value="">همه ایران</option>
-                    @foreach ($cities as $city)
-                        <option value="{{ $city->id }}" @selected($cityId === $city->id)>{{ $city->name }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <button class="rounded-2xl bg-primary px-5 py-3 text-sm font-black text-white">اعمال فیلتر</button>
-        </form>
+        <section class="chat-glass space-y-3 rounded-3xl p-4">
+            <form method="GET" action="{{ route('price-lists.index') }}" class="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                <label class="block text-sm font-bold">جست‌وجوی مدل یا فروشگاه
+                    <input name="q" value="{{ $queryText }}" maxlength="100" placeholder="مثلاً آیفون ۱۳ پرو مکس" class="mt-2 w-full rounded-2xl border-white/60 bg-white/70 text-sm dark:border-slate-700 dark:bg-slate-900/70">
+                </label>
+                <button class="rounded-2xl bg-primary px-5 py-3 text-sm font-black text-white">اعمال جست‌وجو</button>
+            </form>
+            <x-public-search-bar
+                :action="route('price-lists.index')"
+                search-input-id="price-list-location"
+                :location-preference="$locationPreference"
+                :provinces="$provinces"
+                :popular-cities="$popularCities"
+                :catalog-search="false"
+                :smart-search="false"
+                :search-wizard-enabled="false"
+                :stacked-location="true"
+                :location-only="true"
+                :initial-query="$queryText"
+            />
+        </section>
 
         <div class="flex items-center justify-between px-1 text-xs text-slate-500 dark:text-slate-400">
             <span>نمای پیام‌های فروشگاه‌ها</span><span>{{ $lists->total() }} لیست تازه</span>
