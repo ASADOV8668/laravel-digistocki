@@ -52,6 +52,12 @@
                     @if (request()->routeIs('listings.import.*')) aria-current="page" @endif
                     class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-arrow-down-tray
                         class="h-5 w-5" /> <span class="sidebar-label">ایمپورت آگهی</span></a>
+                @if (config('price_lists.enabled', true))
+                    <a href="{{ route('seller.price-lists.create') }}"
+                        @if (request()->routeIs('seller.price-lists.*')) aria-current="page" @endif
+                        class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-queue-list
+                            class="h-5 w-5" /> <span class="sidebar-label">انتشار لیست قیمت</span></a>
+                @endif
             @endif
             <a href="{{ route('reports.index') }}"
                 @if (request()->routeIs('reports.index')) aria-current="page" @endif

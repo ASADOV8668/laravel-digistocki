@@ -168,6 +168,11 @@ class User extends Authenticatable implements HasMedia
         return $this->hasOne(SellerStore::class);
     }
 
+    public function priceLists(): HasMany
+    {
+        return $this->hasMany(PriceList::class, 'seller_id');
+    }
+
     public function storeChannels(): BelongsToMany
     {
         return $this->belongsToMany(StoreChannel::class, 'store_channel_memberships')

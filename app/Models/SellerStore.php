@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 use Sadegh19b\LaravelIranCities\Models\City;
@@ -108,6 +109,11 @@ class SellerStore extends Model
     public function channel(): HasOne
     {
         return $this->hasOne(StoreChannel::class, 'seller_store_id');
+    }
+
+    public function priceLists(): HasMany
+    {
+        return $this->hasMany(PriceList::class, 'store_id');
     }
 
     public function province(): BelongsTo

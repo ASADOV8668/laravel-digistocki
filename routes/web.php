@@ -24,6 +24,7 @@ use App\Http\Controllers\BaleWebhookController;
 use App\Http\Controllers\TelegramPriceMessageIngestController;
 use App\Http\Controllers\TelegramPriceChannelsController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PriceListController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\User\ChatController;
 use App\Http\Controllers\User\DashboardController as UserDashboardController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\User\ListingImportController;
 use App\Http\Controllers\User\NotificationController;
 use App\Http\Controllers\User\ReportController as UserReportController;
 use App\Http\Controllers\User\SavedListingSearchController;
+use App\Http\Controllers\User\SellerPriceListController;
 use App\Http\Controllers\User\StorefrontController;
 use App\Http\Controllers\User\StoreChannelController;
 use App\Http\Controllers\User\StoreChannelGroupController;
@@ -55,6 +57,8 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 require __DIR__.'/support.php';
 
 Route::get('/listings', [ListingController::class, 'index'])->name('listings.index');
+Route::get('/price-lists', [PriceListController::class, 'index'])->middleware('throttle:60,1')->name('price-lists.index');
+Route::get('/price-lists/{priceList}', [PriceListController::class, 'show'])->whereNumber('priceList')->name('price-lists.show');
 Route::post('/search/analytics/events', [\App\Http\Controllers\SearchAnalyticsEventController::class, 'store'])
     ->middleware('throttle:60,1')->name('search.analytics.events.store');
 Route::get('/listings/autocomplete', [ListingController::class, 'autocomplete'])->middleware('throttle:60,1')->name('listings.autocomplete');
@@ -93,6 +97,12 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/dashboard/listings/import/preview', [ListingImportController::class, 'preview'])->name('listings.import.preview');
     Route::get('/dashboard/listings/import/processing/{run}', [ListingImportController::class, 'processingStatus'])->whereNumber('run')->name('listings.import.processing-status');
     Route::post('/dashboard/listings/import/store', [ListingImportController::class, 'store'])->block(60, 10)->name('listings.import.store');
+    Route::get('/dashboard/price-lists/create', [SellerPriceListController::class, 'create'])->name('seller.price-lists.create');
+    Route::post('/dashboard/price-lists/analyze', [SellerPriceListController::class, 'analyze'])->middleware('throttle:10,1')->name('seller.price-lists.analyze');
+    Route::post('/dashboard/price-lists/publish', [SellerPriceListController::class, 'publish'])->middleware('throttle:5,1')->block(60, 10)->name('seller.price-lists.publish');
+    Route::patch('/dashboard/price-lists/{priceList}', [SellerPriceListController::class, 'update'])->whereNumber('priceList')->middleware('throttle:20,1')->name('seller.price-lists.update');
+    Route::patch('/dashboard/price-lists/{priceList}/hide', [SellerPriceListController::class, 'hide'])->whereNumber('priceList')->name('seller.price-lists.hide');
+    Route::post('/price-lists/{priceList}/reports', [PriceListController::class, 'report'])->whereNumber('priceList')->middleware('throttle:10,1')->name('price-lists.reports.store');
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::delete('/favorites', [FavoriteController::class, 'destroyAll'])->name('favorites.destroy-all');
     Route::post('/listings/{listing}/favorite', [FavoriteController::class, 'toggle'])->middleware('throttle:30,1')->name('listings.favorite.toggle');
@@ -243,6 +253,8 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::get('/listing-imports/test/processing/{run}', [ListingImportController::class, 'processingStatus'])->whereNumber('run')->name('admin.listing-imports.test.processing-status');
     Route::post('/listing-imports/test/store', [ListingImportController::class, 'store'])->name('admin.listing-imports.test.store');
     Route::get('/listing-imports/automatic', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'index'])->name('admin.listing-imports.automatic.index');
+    Route::get('/price-lists', [\App\Http\Controllers\Admin\PriceListModerationController::class, 'index'])->name('admin.price-lists.index');
+    Route::patch('/price-lists/{priceList}/visibility', [\App\Http\Controllers\Admin\PriceListModerationController::class, 'toggle'])->whereNumber('priceList')->name('admin.price-lists.visibility.update');
     Route::get('/listing-imports/automatic/{telegramPriceMessage}/video', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'video'])->whereNumber('telegramPriceMessage')->name('admin.listing-imports.automatic.video');
     Route::get('/listing-imports/automatic/{telegramPriceMessage}/media/{mediaIndex}', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'media'])->whereNumber(['telegramPriceMessage', 'mediaIndex'])->name('admin.listing-imports.automatic.media');
     Route::post('/listing-imports/automatic/{telegramPriceMessage}/preview', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'preview'])->whereNumber('telegramPriceMessage')->name('admin.listing-imports.automatic.preview');
