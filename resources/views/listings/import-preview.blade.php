@@ -1,5 +1,13 @@
 @php
     $telegramMedia = $telegramMedia ?? [];
+    $evidenceStatusLabels = [
+        'confirmed' => 'تأییدشده از متن',
+        'suggested' => 'پیشنهادی',
+        'ambiguous' => 'مبهم',
+        'missing' => 'نامشخص',
+        'conflicting' => 'متناقض',
+        'manual' => 'انتخاب دستی',
+    ];
     $adminImport = request()->routeIs('admin.listing-imports.test.*');
     $mediaUrl = $adminImport
         ? route('admin.listings.media.index', ['user_id' => $seller->id])
@@ -106,7 +114,7 @@
                                 <div class="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                                     @foreach ($row['field_evidence'] as $field => $evidence)
                                         <div class="rounded-md bg-slate-50 p-2 dark:bg-slate-800">
-                                            <p class="font-bold">{{ ['model' => 'مدل', 'price' => 'قیمت', 'storage' => 'حافظه', 'battery_health' => 'سلامت باتری', 'color' => 'رنگ', 'registration_status' => 'رجیستری', 'repair_status' => 'تعمیرات'][$field] ?? $field }} · {{ $evidence['score'] }}/۱۰۰</p>
+                                            <p class="font-bold">{{ ['model' => 'مدل', 'price' => 'قیمت', 'storage' => 'حافظه', 'battery_health' => 'سلامت باتری', 'color' => 'رنگ', 'registration_status' => 'رجیستری', 'repair_status' => 'تعمیرات'][$field] ?? $field }} · {{ $evidenceStatusLabels[$evidence['status'] ?? 'missing'] ?? 'نامشخص' }} · {{ $evidence['score'] }}/۱۰۰</p>
                                             <p class="mt-1 text-slate-600 dark:text-slate-300">{{ $evidence['method'] }}</p>
                                             @if (!empty($evidence['source']))
                                                 <p class="mt-1 break-words text-slate-500" dir="auto">شاهد: {{ $evidence['source'] }}</p>

@@ -51,7 +51,39 @@ class ListingImportTest extends TestCase
         $this->assertSame('manual', $row['field_evidence']['registration_status']['level']);
         $this->assertSame('manual', $row['field_evidence']['repair_status']['level']);
         $this->assertSame('manual', $row['field_evidence']['price']['level']);
+        $this->assertSame('conflicting', $row['field_evidence']['registration_status']['status']);
+        $this->assertSame('conflicting', $row['field_evidence']['repair_status']['status']);
+        $this->assertSame('conflicting', $row['field_evidence']['price']['status']);
         $this->assertCount(4, $row['issues']);
+    }
+
+    public function test_model_and_color_evidence_have_independent_review_statuses(): void
+    {
+        $rows = app(ImportEvidenceAnalyzer::class)->analyze([
+            [
+                'raw' => 'iPhone 13 Pro Gold', 'phone_model_id' => 13, 'model_name' => 'iPhone 13 Pro',
+                'model_match_method' => 'catalog_name', 'model_candidates' => [], 'color' => 'Gold',
+                'color_candidates_matched' => false, 'price' => 1000000, 'attributes' => [], 'issues' => [],
+            ],
+            [
+                'raw' => 'iPhone 13 Pro Mx 🟡', 'phone_model_id' => 14, 'model_name' => 'iPhone 13 Pro Max',
+                'model_match_method' => 'php_fuzzy_high_similarity', 'model_match_score' => 88,
+                'model_candidates' => [], 'color' => 'Gold', 'color_candidates_matched' => true,
+                'price' => 1000000, 'attributes' => [], 'issues' => [],
+            ],
+            [
+                'raw' => 'iPhone 13 Pro?', 'phone_model_id' => null, 'model_name' => null,
+                'model_candidates' => [['phone_model_id' => 13]], 'color' => null,
+                'color_candidates_matched' => false, 'price' => null, 'attributes' => [], 'issues' => [],
+            ],
+        ]);
+
+        $this->assertSame('confirmed', $rows[0]['field_evidence']['model']['status']);
+        $this->assertSame('confirmed', $rows[0]['field_evidence']['color']['status']);
+        $this->assertSame('suggested', $rows[1]['field_evidence']['model']['status']);
+        $this->assertSame('suggested', $rows[1]['field_evidence']['color']['status']);
+        $this->assertSame('ambiguous', $rows[2]['field_evidence']['model']['status']);
+        $this->assertSame('missing', $rows[2]['field_evidence']['color']['status']);
     }
 
     public function test_iphone_market_abbreviation_does_not_match_the_base_model_by_substring(): void
