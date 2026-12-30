@@ -1,27 +1,24 @@
 <x-app-layout title="لیست قیمت فروشگاه‌ها">
     <x-slot name="header">
-        <div class="flex items-center gap-3">
-            <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"><x-heroicon-o-queue-list class="h-6 w-6" /></span>
-            <div><h1 class="text-xl font-black">لیست قیمت</h1><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">قیمت‌ها و موجودی‌های تازهٔ فروشگاه‌ها</p></div>
+        <div class="mx-auto max-w-4xl">
+            <x-public-search-bar
+                :action="route('price-lists.index')"
+                search-input-id="price-list-search"
+                :location-preference="$locationPreference"
+                :provinces="$provinces"
+                :popular-cities="$popularCities"
+                :suggestions-endpoint="route('listings.search.suggestions', ['target' => 'price-lists'])"
+                :catalog-search="true"
+                suggestion-mode="catalog"
+                :smart-search="true"
+                :stacked-location="true"
+                :sticky="true"
+                :initial-query="$queryText"
+            />
         </div>
     </x-slot>
 
-    <main class="mx-auto min-h-[calc(100dvh-11rem)] max-w-4xl space-y-4 px-3 pb-28 pt-4 sm:px-5">
-        <x-public-search-bar
-            :action="route('price-lists.index')"
-            search-input-id="price-list-search"
-            :location-preference="$locationPreference"
-            :provinces="$provinces"
-            :popular-cities="$popularCities"
-            :suggestions-endpoint="route('listings.search.suggestions', ['target' => 'price-lists'])"
-            :catalog-search="true"
-            suggestion-mode="catalog"
-            :smart-search="true"
-            :stacked-location="true"
-            :sticky="true"
-            :initial-query="$queryText"
-        />
-
+    <main class="mx-auto min-h-[calc(100dvh-11rem)] max-w-4xl space-y-4 px-3 pb-28 pt-1 sm:px-5">
         <div class="flex items-center justify-between px-1 text-xs text-slate-500 dark:text-slate-400">
             <span>نمای پیام‌های فروشگاه‌ها</span><span>{{ $lists->total() }} لیست تازه</span>
         </div>

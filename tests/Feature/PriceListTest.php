@@ -45,12 +45,19 @@ class PriceListTest extends TestCase
     public function test_public_feed_uses_the_shared_manual_and_current_location_picker(): void
     {
         $response = $this->get(route('price-lists.index', ['q' => 'آیفون']));
+        $html = $response->getContent();
+        $searchPosition = strpos($html, 'price-list-search');
+        $feedLabelPosition = strpos($html, 'نمای پیام‌های فروشگاه‌ها');
 
         $response->assertOk()
             ->assertSee('openLocationPicker')
             ->assertSee('انتخاب موقعیت')
             ->assertSee('استفاده از موقعیت فعلی')
             ->assertSee('آیفون');
+        $this->assertStringNotContainsString('قیمت‌ها و موجودی‌های تازهٔ فروشگاه‌ها', $html);
+        $this->assertNotFalse($searchPosition);
+        $this->assertNotFalse($feedLabelPosition);
+        $this->assertLessThan($feedLabelPosition, $searchPosition);
     }
 
     public function test_shared_catalog_suggestions_rank_models_from_visible_price_lists(): void
