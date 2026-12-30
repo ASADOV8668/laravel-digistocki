@@ -45,9 +45,11 @@
 
         <div class="w-full space-y-4" data-inbox-list>
             @foreach ($messages as $message)
-                @php($reviewMedia = $message->reviewMediaItems())
-                @php($hasReviewImages = collect($reviewMedia)->contains('kind', 'image'))
-                @php($hasReviewVideos = collect($reviewMedia)->contains('kind', 'video'))
+                @php
+                    $reviewMedia = $message->reviewMediaItems();
+                    $hasReviewImages = collect($reviewMedia)->contains('kind', 'image');
+                    $hasReviewVideos = collect($reviewMedia)->contains('kind', 'video');
+                @endphp
                 <article class="admin-card telegram-inbox-surface min-w-0 overflow-hidden p-4 sm:p-5" data-inbox-card x-data="{ expanded: false, mediaTab: '{{ $hasReviewImages ? 'image' : 'video' }}' }">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-2">
@@ -97,6 +99,33 @@
                                                     </a>
                                                 @endif
                                                 <p class="mt-1.5 break-all text-[11px] leading-4 text-slate-500">{{ $media['name'] }}</p>
+                                                @php
+                                                    $currentBytes = (int) $media['size_bytes'];
+                                                    $originalBytes = (int) $media['original_size_bytes'];
+                                                    $currentSizeLabel = $currentBytes >= 1048576
+                                                        ? \App\Support\PersianNumber::digits(number_format($currentBytes / 1048576, 2).' مگابایت')
+                                                        : \App\Support\PersianNumber::digits(number_format($currentBytes / 1024, 1).' کیلوبایت');
+                                                    $originalSizeLabel = $originalBytes >= 1048576
+                                                        ? \App\Support\PersianNumber::digits(number_format($originalBytes / 1048576, 2).' مگابایت')
+                                                        : \App\Support\PersianNumber::digits(number_format($originalBytes / 1024, 1).' کیلوبایت');
+                                                    $savedPercent = $originalBytes > 0 && $originalBytes > $currentBytes
+                                                        ? (int) round((1 - $currentBytes / $originalBytes) * 100)
+                                                        : 0;
+                                                @endphp
+                                                <p class="mt-1 text-[11px] leading-5 text-slate-600 dark:text-slate-300">
+                                                    حجم فعلی {{ $currentSizeLabel }}
+                                                    @if ($originalBytes > $currentBytes)
+                                                        · پیش از فشرده‌سازی {{ $originalSizeLabel }} · کاهش {{ \App\Support\PersianNumber::digits($savedPercent) }}٪
+                                                    @elseif ($media['compression_status'] === 'compressed')
+                                                        · فشرده‌شده
+                                                    @elseif ($media['compression_status'] === 'unsupported')
+                                                        · ابزار فشرده‌سازی این نوع رسانه روی سرور در دسترس نیست
+                                                    @elseif ($media['compression_status'] === 'failed')
+                                                        · فشرده‌سازی ناموفق بود؛ فایل اصلی حفظ شده
+                                                    @else
+                                                        · بدون کاهش حجم
+                                                    @endif
+                                                </p>
                                             </div>
                                         @endforeach
                                     </div>

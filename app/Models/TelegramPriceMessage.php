@@ -22,7 +22,7 @@ class TelegramPriceMessage extends Model
         ];
     }
 
-    /** @return array<int, array{index:int,path:string,name:string,mime_type:string,size_bytes:int,kind:string}> */
+    /** @return array<int, array{index:int,path:string,name:string,source_name:string,mime_type:string,size_bytes:int,original_size_bytes:int,compression_status:string,kind:string}> */
     public function reviewMediaItems(): array
     {
         $items = $this->media_items ?? [];
@@ -43,8 +43,11 @@ class TelegramPriceMessage extends Model
                     'index' => $index,
                     'path' => (string) $item['path'],
                     'name' => (string) ($item['name'] ?? 'telegram-media'),
+                    'source_name' => (string) ($item['source_name'] ?? $item['name'] ?? 'telegram-media'),
                     'mime_type' => $mime,
                     'size_bytes' => (int) ($item['size_bytes'] ?? 0),
+                    'original_size_bytes' => (int) ($item['original_size_bytes'] ?? $item['size_bytes'] ?? 0),
+                    'compression_status' => (string) ($item['compression_status'] ?? 'unchanged'),
                     'kind' => str_starts_with($mime, 'video/') ? 'video' : 'image',
                 ];
             })->all();

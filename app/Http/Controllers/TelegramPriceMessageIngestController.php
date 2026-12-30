@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\SellerStore;
 use App\Models\TelegramPriceMessage;
+use App\Services\TelegramMediaOptimizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,7 @@ use Throwable;
 
 class TelegramPriceMessageIngestController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, TelegramMediaOptimizer $mediaOptimizer): JsonResponse
     {
         $configuredToken = (string) config('services.telegram_price_reader.token');
         $providedToken = (string) $request->bearerToken();
@@ -69,16 +70,18 @@ class TelegramPriceMessageIngestController extends Controller
         $created = 0;
         $mediaStored = 0;
         $mediaBackfilled = 0;
+        $mediaCompressed = 0;
+        $mediaOriginalBytes = 0;
+        $mediaStoredBytes = 0;
         foreach ($validated['messages'] as $message) {
             $mediaItems = [];
-            foreach ($uploads as $file) {
-                $path = $file->store('telegram-price-media', 'local');
-                $mediaItems[] = [
-                    'path' => $path,
-                    'name' => $file->getClientOriginalName(),
-                    'mime_type' => $file->getMimeType(),
-                    'size_bytes' => (int) $file->getSize(),
-                ];
+            try {
+                foreach ($uploads as $file) {
+                    $mediaItems[] = $mediaOptimizer->storeForReview($file);
+                }
+            } catch (Throwable $exception) {
+                Storage::disk('local')->delete(array_column($mediaItems, 'path'));
+                throw $exception;
             }
             $firstVideo = collect($mediaItems)->first(fn (array $item): bool => str_starts_with($item['mime_type'], 'video/'));
             $mediaJson = $mediaItems === [] ? null : json_encode($mediaItems, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
@@ -138,6 +141,9 @@ class TelegramPriceMessageIngestController extends Controller
             $mediaBackfilled += (int) $mediaResult['backfilled'];
             if ($mediaResult['keep_uploads']) {
                 $mediaStored += count($mediaItems);
+                $mediaCompressed += collect($mediaItems)->where('compression_status', 'compressed')->count();
+                $mediaOriginalBytes += (int) collect($mediaItems)->sum('original_size_bytes');
+                $mediaStoredBytes += (int) collect($mediaItems)->sum('size_bytes');
             } elseif ($mediaItems !== []) {
                 Storage::disk('local')->delete(array_column($mediaItems, 'path'));
             }
@@ -149,6 +155,9 @@ class TelegramPriceMessageIngestController extends Controller
             'media_received' => count($uploads),
             'media_stored' => $mediaStored,
             'media_backfilled' => $mediaBackfilled,
+            'media_compressed' => $mediaCompressed,
+            'media_original_bytes' => $mediaOriginalBytes,
+            'media_stored_bytes' => $mediaStoredBytes,
         ], 200, [
             // A proxy can replace or strip a response body while preserving HTTP 200.
             // This route-specific acknowledgment lets the reader confirm persistence

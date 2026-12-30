@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\SellerStore;
 use App\Models\TelegramPriceMessage;
 use App\Models\User;
+use App\Services\TelegramMediaOptimizer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -158,6 +159,62 @@ class TelegramPriceMessageIngestTest extends TestCase
         Storage::disk('local')->assertExists($message->video_path);
     }
 
+    public function test_supported_image_is_webp_compressed_before_storage_and_records_original_and_stored_sizes(): void
+    {
+        Storage::fake('local');
+        $upload = UploadedFile::fake()->image('catalog-phone.png', 1600, 1200, 'blue');
+
+        $item = app(TelegramMediaOptimizer::class)->storeForReview($upload);
+
+        $this->assertSame('image/webp', $item['mime_type']);
+        $this->assertSame('compressed', $item['compression_status']);
+        $this->assertLessThan($item['original_size_bytes'], $item['size_bytes']);
+        $this->assertSame($item['size_bytes'], Storage::disk('local')->size($item['path']));
+        Storage::disk('local')->assertExists($item['path']);
+    }
+
+    public function test_ingest_api_persists_optimized_image_metadata_for_admin_review(): void
+    {
+        Storage::fake('local');
+        config(['services.telegram_price_reader.token' => 'test-only-token']);
+        $owner = User::factory()->create();
+        SellerStore::create([
+            'user_id' => $owner->id, 'slug' => 'compressed-photo-store', 'name' => 'فروشگاه عکس فشرده',
+            'approval_status' => 'approved', 'is_enabled' => true, 'is_admin_disabled' => false,
+            'telegram_channel' => 'compressedphoto', 'telegram_bot_authorized' => true,
+        ]);
+
+        $response = $this->withToken('test-only-token')->post('/integrations/telegram/price-messages', [
+            'messages' => json_encode([[
+                'channel_id' => 7877, 'channel_username' => 'compressedphoto', 'message_id' => 90,
+                'date_utc' => '2026-12-26T08:30:00+00:00', 'text' => 'عکس آزمایشی',
+            ]]),
+            'media' => [UploadedFile::fake()->image('catalog-phone.png', 1600, 1200, 'blue')],
+        ])->assertOk()->assertJson(['media_compressed' => 1]);
+
+        $media = TelegramPriceMessage::query()->sole()->reviewMediaItems()[0];
+        $this->assertSame('image/webp', $media['mime_type']);
+        $this->assertSame('compressed', $media['compression_status']);
+        $this->assertLessThan($media['original_size_bytes'], $media['size_bytes']);
+        $this->assertSame($media['size_bytes'], Storage::disk('local')->size($media['path']));
+        $this->assertGreaterThan(0, $response->json('media_original_bytes'));
+        $this->assertLessThan($response->json('media_original_bytes'), $response->json('media_stored_bytes'));
+        Storage::disk('local')->assertExists($media['path']);
+    }
+
+    public function test_video_is_preserved_and_marked_when_ffmpeg_cannot_run(): void
+    {
+        Storage::fake('local');
+        config(['telegram_media_optimizer.ffmpeg_binary' => 'digistocki-missing-ffmpeg-binary']);
+        $upload = UploadedFile::fake()->createWithContent('unencoded.mp4', str_repeat('x', 128 * 1024));
+
+        $item = app(TelegramMediaOptimizer::class)->storeForReview($upload);
+
+        $this->assertContains($item['compression_status'], ['unsupported', 'failed']);
+        $this->assertSame($item['original_size_bytes'], $item['size_bytes']);
+        Storage::disk('local')->assertExists($item['path']);
+    }
+
     public function test_photo_and_video_are_saved_together_as_private_review_media(): void
     {
         Storage::fake('local');
@@ -199,6 +256,7 @@ class TelegramPriceMessageIngestTest extends TestCase
             ->assertSee('telegram-inbox-media')->assertSee('telegram-inbox-tab')
             ->assertSee('<img', false)->assertSee('<video', false)
             ->assertSee('phone.jpg')->assertSee('offer.mp4')
+            ->assertSee('حجم فعلی')
             ->assertSee('xl:grid-cols-5', false)->assertSee('xl:col-span-3', false)
             ->assertSee('xl:col-span-2', false)->assertSee('grid grid-cols-1 gap-2', false)
             ->assertSee('max-h-[28rem]', false)->assertSee('telegram-text-toggle', false);
