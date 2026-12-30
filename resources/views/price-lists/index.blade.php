@@ -8,6 +8,7 @@
                 :provinces="$provinces"
                 :popular-cities="$popularCities"
                 :suggestions-endpoint="route('listings.search.suggestions', ['target' => 'price-lists'])"
+                search-scope-label="لیست قیمت"
                 :catalog-search="true"
                 suggestion-mode="catalog"
                 :smart-search="true"

@@ -7,6 +7,7 @@
     'searchInputId' => 'public-search',
     'sticky' => false,
     'catalogSearch' => true,
+    'searchScopeLabel' => null,
     'searchPlaceholder' => '',
     'suggestionMode' => 'catalog',
     'smartSearch' => true,
@@ -58,7 +59,9 @@
                     <x-heroicon-o-magnifying-glass class="h-5 w-5" />
                 </button>
                 <div class="pointer-events-none absolute inset-y-0 right-14 flex items-center gap-1 text-right" x-show="!query" x-cloak>
-                    @if ($catalogSearch)
+                    @if (filled($searchScopeLabel))
+                        <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500">جستجو در</span><span class="text-xs font-black text-primary">{{ $searchScopeLabel }}</span>
+                    @elseif ($catalogSearch)
                         <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500">جستجو در</span><span class="text-xs font-black text-primary">دیجی استوکی</span>
                     @elseif ($suggestionMode === 'store')
                         <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500">جستجو در</span><span class="text-xs font-black text-primary">فروشگاه‌ها</span>

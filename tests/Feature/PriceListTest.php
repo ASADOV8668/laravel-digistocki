@@ -50,6 +50,7 @@ class PriceListTest extends TestCase
         $feedLabelPosition = strpos($html, 'نمای پیام‌های فروشگاه‌ها');
 
         $response->assertOk()
+            ->assertSee('لیست قیمت')
             ->assertSee('openLocationPicker')
             ->assertSee('انتخاب موقعیت')
             ->assertSee('استفاده از موقعیت فعلی')
