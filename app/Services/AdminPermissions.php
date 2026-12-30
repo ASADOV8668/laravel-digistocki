@@ -80,6 +80,9 @@ class AdminPermissions
 
     public static function areaForRoute(string $route): string
     {
+        if (str_starts_with($route, 'admin.price-lists.')) {
+            return 'listing-imports';
+        }
         if (str_starts_with($route, 'admin.listings.import.')) {
             return 'listing-imports';
         }

@@ -222,6 +222,15 @@ class PriceListTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_technical_admin_with_listing_import_permission_can_open_price_list_test(): void
+    {
+        app(\App\Services\SystemOptions::class)->set('admin_permissions_technical', json_encode(['listing-imports']), 'json');
+        $technicalAdmin = User::factory()->create(['role' => 'user', 'department_role' => 'technical']);
+
+        $this->actingAs($technicalAdmin)->get(route('admin.price-lists.test.create'))
+            ->assertOk()->assertSee('تست انتشار لیست قیمت');
+    }
+
     private function storeFor(User $seller): SellerStore
     {
         $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
