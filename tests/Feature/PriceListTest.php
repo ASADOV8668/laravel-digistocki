@@ -192,6 +192,36 @@ class PriceListTest extends TestCase
         $this->assertSame('hidden', $list->fresh()->status);
     }
 
+    public function test_admin_price_list_test_uses_the_store_parser_without_publishing_or_persisting_a_list(): void
+    {
+        $seller = User::factory()->create();
+        $store = $this->storeFor($seller);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get(route('admin.price-lists.test.create'))
+            ->assertOk()->assertSee('تست انتشار لیست قیمت')->assertSee($store->name);
+
+        $this->post(route('admin.price-lists.test.analyze'), [
+            'store_id' => $store->id,
+            'title' => 'آزمون امروز',
+            'text' => "13PM 256GB\n💰48 میلیون تومان",
+        ])->assertOk()
+            ->assertSee('نتیجهٔ تحلیل')
+            ->assertSee('آزمایشی و ذخیره‌نشده')
+            ->assertSee('13 Pro Max')
+            ->assertSee('48,000,000');
+
+        $this->assertDatabaseCount('price_lists', 0);
+        $this->assertDatabaseCount('price_list_items', 0);
+    }
+
+    public function test_non_admin_cannot_use_admin_price_list_test(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('admin.price-lists.test.create'))
+            ->assertForbidden();
+    }
+
     private function storeFor(User $seller): SellerStore
     {
         $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();

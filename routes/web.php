@@ -254,6 +254,8 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->group(function 
     Route::post('/listing-imports/test/store', [ListingImportController::class, 'store'])->name('admin.listing-imports.test.store');
     Route::get('/listing-imports/automatic', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'index'])->name('admin.listing-imports.automatic.index');
     Route::get('/price-lists', [\App\Http\Controllers\Admin\PriceListModerationController::class, 'index'])->name('admin.price-lists.index');
+    Route::get('/price-lists/test', [\App\Http\Controllers\Admin\PriceListImportTestController::class, 'index'])->name('admin.price-lists.test.create');
+    Route::post('/price-lists/test', [\App\Http\Controllers\Admin\PriceListImportTestController::class, 'analyze'])->middleware('throttle:10,1')->name('admin.price-lists.test.analyze');
     Route::patch('/price-lists/{priceList}/visibility', [\App\Http\Controllers\Admin\PriceListModerationController::class, 'toggle'])->whereNumber('priceList')->name('admin.price-lists.visibility.update');
     Route::get('/listing-imports/automatic/{telegramPriceMessage}/video', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'video'])->whereNumber('telegramPriceMessage')->name('admin.listing-imports.automatic.video');
     Route::get('/listing-imports/automatic/{telegramPriceMessage}/media/{mediaIndex}', [\App\Http\Controllers\Admin\TelegramPriceInboxController::class, 'media'])->whereNumber(['telegramPriceMessage', 'mediaIndex'])->name('admin.listing-imports.automatic.media');
