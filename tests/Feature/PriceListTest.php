@@ -160,6 +160,22 @@ class PriceListTest extends TestCase
         $this->get(route('price-lists.index'))->assertNotFound();
     }
 
+    public function test_store_level_price_list_permission_controls_seller_access_and_menu(): void
+    {
+        $seller = User::factory()->create();
+        $store = $this->storeFor($seller);
+        $store->update(['price_list_publishing_enabled' => false]);
+
+        $this->actingAs($seller)->get(route('seller.price-lists.create'))->assertForbidden();
+
+        $store->update(['price_list_publishing_enabled' => true]);
+        $seller->refresh();
+        $this->actingAs($seller)->get(route('seller.price-lists.create'))
+            ->assertOk()
+            ->assertSee('انتشار لیست قیمت')
+            ->assertSee('open-price-list-publisher');
+    }
+
     public function test_seller_can_add_a_manual_catalog_row_to_the_parsed_preview(): void
     {
         $seller = User::factory()->create();
@@ -248,6 +264,7 @@ class PriceListTest extends TestCase
             'name' => 'فروشگاه آزمایشی',
             'is_enabled' => true,
             'can_post_listings' => true,
+            'price_list_publishing_enabled' => true,
             'approval_status' => 'approved',
             'listing_import_parser_id' => $parser->id,
         ]);

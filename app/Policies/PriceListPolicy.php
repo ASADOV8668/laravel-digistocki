@@ -17,8 +17,9 @@ class PriceListPolicy
         $store = $user->storefront;
 
         return (bool) config('price_lists.enabled', true)
-            && $user->hasSellerListingAccess()
+            && $user->is_active
             && $store?->isPubliclyEnabled() === true
+            && $store->price_list_publishing_enabled === true
             && $store->listingImportParser?->is_active === true;
     }
 

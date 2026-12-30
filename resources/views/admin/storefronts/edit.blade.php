@@ -267,6 +267,16 @@
                         <option value="0" @selected(! old('can_post_listings', $store?->can_post_listings ?? true))>غیرفعال</option>
                     </select>
                 </div>
+                <div class="rounded-2xl border border-primary/15 bg-primary/5 p-3">
+                    <input type="hidden" name="price_list_publishing_enabled" value="0">
+                    <label for="admin-price-list-publishing" class="inline-flex cursor-pointer items-center gap-2 text-sm font-bold text-slate-700">
+                        <input id="admin-price-list-publishing" type="checkbox" name="price_list_publishing_enabled" value="1"
+                            @checked((bool) old('price_list_publishing_enabled', $store?->price_list_publishing_enabled ?? false))
+                            class="rounded border-slate-300 text-primary focus:ring-primary">
+                        مجاز برای انتشار لیست قیمت
+                    </label>
+                    <p class="mt-1 text-xs text-slate-500">با فعال‌کردن این گزینه، فروشنده امکان ورود و انتشار لیست قیمت را می‌بیند. فروشگاه باید فعال و قالب ایمپورت آن نیز فعال باشد.</p>
+                </div>
                 <div>
                     <label for="admin-store-import-parser" class="mb-2 block text-sm font-bold text-slate-700">دسترسی به ایمپورت آگهی</label>
                     <select id="admin-store-import-parser" name="listing_import_parser_id" class="w-full rounded-xl border-slate-200 text-sm focus:border-primary focus:ring-primary">

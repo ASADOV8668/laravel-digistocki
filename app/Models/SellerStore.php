@@ -42,6 +42,7 @@ class SellerStore extends Model
         'approval_status',
         'listing_approval_mode',
         'can_post_listings',
+        'price_list_publishing_enabled',
         'listing_import_parser_id',
         'listing_import_price_unit',
         'province_id',
@@ -74,6 +75,7 @@ class SellerStore extends Model
         return [
             'is_enabled' => 'boolean',
             'can_post_listings' => 'boolean',
+            'price_list_publishing_enabled' => 'boolean',
             'is_admin_disabled' => 'boolean',
             'telegram_bot_authorized' => 'boolean',
             'business_license_expires_at' => 'date',

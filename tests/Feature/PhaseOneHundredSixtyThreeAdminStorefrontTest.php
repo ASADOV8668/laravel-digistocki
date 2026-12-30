@@ -26,6 +26,7 @@ class PhaseOneHundredSixtyThreeAdminStorefrontTest extends TestCase
             'contact_phone' => '09120003333',
             'telegram_channel' => 'https://t.me/AdminShopNews',
             'telegram_bot_authorized' => 1,
+            'price_list_publishing_enabled' => 1,
             'latitude' => '36.2605',
             'longitude' => '59.6168',
             'logo' => UploadedFile::fake()->createWithContent('logo.png', file_get_contents(public_path('images/logo-192.png'))),
@@ -36,8 +37,9 @@ class PhaseOneHundredSixtyThreeAdminStorefrontTest extends TestCase
         $this->assertSame('apple', $store->slug);
         $this->assertSame('adminshopnews', $store->telegram_channel);
         $this->assertTrue($store->telegram_bot_authorized);
+        $this->assertTrue($store->price_list_publishing_enabled);
         $this->actingAs($admin)->get(route('admin.storefronts.edit', $user))
-            ->assertOk()->assertSee('مجاز برای ربات آگهی خودکار');
+            ->assertOk()->assertSee('مجاز برای ربات آگهی خودکار')->assertSee('مجاز برای انتشار لیست قیمت');
 
         $this->actingAs($admin)->put(route('admin.storefronts.update', $user), [
             'store_enabled' => 1,

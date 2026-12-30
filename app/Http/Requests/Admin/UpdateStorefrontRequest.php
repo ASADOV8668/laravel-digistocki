@@ -70,6 +70,7 @@ class UpdateStorefrontRequest extends FormRequest
             'approval_status' => ['required', 'in:pending,approved,rejected'],
             'listing_approval_mode' => ['required', 'in:manual,free'],
             'can_post_listings' => ['sometimes', 'boolean'],
+            'price_list_publishing_enabled' => ['sometimes', 'boolean'],
             'listing_import_parser_id' => [
                 'sometimes', 'nullable', 'integer',
                 Rule::exists('listing_import_parsers', 'id')->where(fn ($query) => $query
