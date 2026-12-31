@@ -37,6 +37,7 @@ class PhaseTwoHundredFiftyStorefrontFiltersTest extends TestCase
             ->assertDontSee('فیلتر فروشگاه‌ها')
             ->assertSee('store-directory-page', false)
             ->assertSee('chat-glass col-span-full rounded-3xl', false)
+            ->assertDontSee('chat-glass rounded-2xl p-2', false)
             ->assertSee('id="storefront-search"', false)
             ->assertViewHas('sort', 'oldest');
     }

@@ -30,6 +30,8 @@
                     فروشگاه فعالی در این محدوده پیدا نشد.</div>
             @endforelse
         </div>
-        <div class="chat-glass rounded-2xl p-2">{{ $stores->links() }}</div>
+        @if ($stores->hasPages())
+            <div class="chat-glass rounded-2xl p-2">{{ $stores->links() }}</div>
+        @endif
     </section>
 </x-app-layout>
