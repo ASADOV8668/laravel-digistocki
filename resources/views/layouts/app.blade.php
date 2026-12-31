@@ -51,7 +51,6 @@
 <body class="public-viewport font-sans text-brandtext antialiased">
     <div @class([
         'public-shell mobile-shell relative pb-24 dark:bg-slate-950',
-        'lg:max-w-none' => request()->routeIs('chats.show'),
     ])>
         <div x-data="networkStatus()" x-init="init()" x-cloak x-show="!online" x-transition
             class="fixed inset-x-4 top-3 z-[60] mx-auto flex max-w-md items-center gap-3 rounded-lg border border-warning/30 bg-warning-50 px-4 py-3 text-sm font-bold text-amber-900 shadow-lg"

@@ -74,7 +74,7 @@ class ChatSystemTest extends TestCase
             ->assertSee('فهرست گفتگوهای خصوصی')
             ->assertSee('chat-conversations-panel')
             ->assertSee('chat-toggle-conversations')
-            ->assertSee('lg:!flex')
+            ->assertSee('max-w-md')
             ->assertSee('setInterval(refresh, 5000)')
             ->assertSee('chat-new-messages')
             ->assertDontSee('حذف چت');
