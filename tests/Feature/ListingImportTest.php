@@ -382,6 +382,26 @@ class ListingImportTest extends TestCase
         $this->assertTrue($result['date_required']);
     }
 
+    public function test_unified_parser_keeps_multiline_phone_details_in_one_linear_listing_row(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $parser = app(ListingImportParserRegistry::class)->make(
+            ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail()
+        );
+
+        $rows = $parser->parse("12 نرمال 128\n➖ دوسیم - CH/A\n🔠 باتری 70٪\n➖ سبز\n🟢 زدگی دارد")['items'];
+        $row = $rows[0] ?? [];
+        $attributes = $row['attributes'] ?? [];
+
+        $this->assertCount(1, $rows, json_encode($rows, JSON_UNESCAPED_UNICODE));
+        $this->assertSame('iPhone 12', $row['model_name'] ?? null);
+        $this->assertSame('سبز', $row['color'] ?? null);
+        $this->assertSame('CH/A', $row['part_number'] ?? null);
+        $this->assertSame(128, $attributes[Attribute::query()->where('slug', 'storage')->value('id')] ?? null);
+        $this->assertSame(70, $attributes[Attribute::query()->where('slug', 'battery_health')->value('id')] ?? null);
+        $this->assertStringContainsString('زدگی دارد', $row['raw'] ?? '');
+    }
+
     public function test_no_activation_code_heading_maps_to_unregistered_until_next_heading(): void
     {
         $this->seed(CatalogSeeder::class);

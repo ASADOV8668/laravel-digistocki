@@ -22,7 +22,7 @@ class UnifiedParser extends AbstractListingImportParser
 
     private const CAPACITY_HEADING = '/^(?:'.self::EMOJI.'|\h)*'.self::CAPACITY.'(?=\h*(?:\||$))/iu';
 
-    private const PART = '/\b(ZAA|ZA|CHA|CH|LLA|LL|JPA|JAP|JP|AE|AH|HN|B|KH|TA|TH|VN)\b/i';
+    private const PART = '/\b(CH\/A|ZAA|ZA|CHA|CH|LLA|LL|JPA|JAP|JP|AE|AH|HN|B|KH|TA|TH|VN)\b/i';
 
     public function __construct(private readonly array $colorSymbols = [], private readonly ?string $defaultPriceUnit = null) {}
 
@@ -125,7 +125,7 @@ class UnifiedParser extends AbstractListingImportParser
             $priceLineOnly = ! $heading && preg_match('/^(?:💵|💰|قیمت|\bprice\b)/iu', $line) === 1;
             $modelLine = ! $priceLineOnly && preg_match(self::MODEL, $heading ? $title[1] : $line, $model);
 
-            if (! $modelLine && $record !== null && $price === null
+            if (! $modelLine && $record !== null && $record['price'] !== null && $price === null
                 && ($this->colorSymbolsInLine($line) !== [] || $this->color($line) !== null)) {
                 $previous = $record;
                 $this->appendRecord($items, $previous);
@@ -441,6 +441,8 @@ class UnifiedParser extends AbstractListingImportParser
             : 'iphone '.strtr(preg_replace('/^(?:apple\s+)?(?:(?:iphone|آیفون|ایفون)\s*)?/iu', '', $model), [
                 'پرو مکس' => 'Pro Max', 'پرومکس' => 'Pro Max', 'پرو' => 'Pro', 'پلاس' => 'Plus', 'مینی' => 'Mini',
             ]);
+        $modelText = preg_replace('/\b(?:نرمال|normal)\b/iu', '', $modelText) ?? $modelText;
+        $modelText = preg_replace('/\s+(?:32|64|128|256|512|1024|2048)(?:\s*(?:gb|g))?\s*$/iu', '', trim($modelText)) ?? $modelText;
         $details = str_replace(["\u{FE0E}", "\u{FE0F}"], '', $raw);
         $activation = $record['activation'] ?? null;
         if ($activation === null && preg_match('/\b(not\s+active|not|active)\h*\$/iu', $details, $status)) {
