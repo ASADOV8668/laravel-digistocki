@@ -10,6 +10,11 @@
             const image = document.getElementById('chat-image');
             const imageName = document.getElementById('chat-image-name');
             const body = document.getElementById('chat-body');
+            const conversationsPanel = document.getElementById('chat-conversations-panel');
+            const conversationsBackdrop = document.getElementById('chat-conversations-backdrop');
+            const conversationsToggle = document.getElementById('chat-toggle-conversations');
+            const conversationsClose = document.getElementById('chat-close-conversations');
+            const desktopConversations = window.matchMedia('(min-width: 1024px)');
             const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
             let polling = true;
             const initialMessages = messages.querySelectorAll('[data-message-id]');
@@ -28,6 +33,15 @@
             const showError = (message) => {
                 error.textContent = message;
                 error.classList.remove('hidden');
+            };
+
+            const setConversationsOpen = (open) => {
+                if (desktopConversations.matches) return;
+                conversationsPanel?.classList.toggle('hidden', !open);
+                conversationsBackdrop?.classList.toggle('hidden', !open);
+                conversationsPanel?.setAttribute('aria-hidden', String(!open));
+                conversationsToggle?.setAttribute('aria-expanded', String(open));
+                document.body.classList.toggle('overflow-hidden', open);
             };
 
             const refresh = async () => {
@@ -60,6 +74,21 @@
                 syncSendButton();
             });
             body.addEventListener('input', syncSendButton);
+            conversationsToggle?.addEventListener('click', () => {
+                setConversationsOpen(conversationsPanel?.classList.contains('hidden'));
+            });
+            conversationsClose?.addEventListener('click', () => setConversationsOpen(false));
+            conversationsBackdrop?.addEventListener('click', () => setConversationsOpen(false));
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') setConversationsOpen(false);
+            });
+            desktopConversations.addEventListener('change', (event) => {
+                conversationsPanel?.classList.toggle('hidden', !event.matches);
+                conversationsPanel?.setAttribute('aria-hidden', String(!event.matches));
+                conversationsBackdrop?.classList.add('hidden');
+                conversationsToggle?.setAttribute('aria-expanded', 'false');
+                document.body.classList.remove('overflow-hidden');
+            });
 
             form.addEventListener('submit', async (event) => {
                 event.preventDefault();
@@ -110,7 +139,7 @@
 @endpush
 
 <x-app-layout title="چت با فروشنده">
-    <section class="chat-page mx-auto grid min-h-[calc(100dvh-8rem)] w-full max-w-6xl grid-cols-1 gap-4 px-4 pb-28 pt-5 sm:px-6 lg:h-[calc(100dvh-8rem)] lg:min-h-0 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-0 lg:px-0 lg:pb-0 lg:pt-0" dir="rtl"
+    <section class="chat-page mx-auto grid h-[calc(100dvh-8rem)] min-h-0 w-full max-w-none grid-cols-1 gap-0 p-0 lg:grid-cols-[minmax(0,1fr)_20rem]" dir="rtl"
         data-chat-room
         data-chat-messages-url="{{ route('chats.messages.index', $conversation) }}"
         data-chat-send-url="{{ route('chats.messages.store', $conversation) }}">
@@ -122,8 +151,8 @@
                 ? $conversation->seller
                 : $conversation->buyer;
         @endphp
-        <div class="chat-glass flex min-h-[min(72dvh,36rem)] flex-col overflow-hidden rounded-2xl lg:h-full lg:min-h-0 lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none lg:backdrop-blur-none">
-            <div class="chat-glass flex items-center gap-3 rounded-none border-x-0 border-t-0 p-4 lg:border-b lg:border-slate-200 lg:bg-white/70 lg:px-6 dark:lg:border-slate-800 dark:lg:bg-slate-900/70">
+        <div class="chat-glass flex h-full min-h-0 flex-col overflow-hidden rounded-none border-0 bg-transparent shadow-none backdrop-blur-none">
+            <div class="chat-glass flex items-center gap-3 rounded-none border-x-0 border-t-0 border-b border-slate-200 bg-white/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/70 lg:px-6">
                 <a href="{{ $listing ? route('listings.show', $listing) : route('chats.index') }}"
                     class="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 transition hover:bg-slate-50 dark:hover:bg-slate-800">
                     <div class="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
@@ -136,13 +165,13 @@
                         <p class="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">{{ $otherUser?->storefront?->name ?: ($otherUser?->name ?: 'کاربر') }}</p>
                     </div>
                 </a>
-                <a href="{{ route('chats.index') }}" aria-label="بازگشت به چت‌ها"
-                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-primary-50 hover:text-primary dark:bg-slate-800 dark:text-slate-300">
-                    <x-heroicon-o-chevron-left class="h-5 w-5" />
-                </a>
+                <button id="chat-toggle-conversations" type="button" aria-label="فهرست گفتگوها" aria-controls="chat-conversations-panel" aria-expanded="false"
+                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-primary-50 hover:text-primary dark:bg-slate-800 dark:text-slate-300 lg:hidden">
+                    <x-heroicon-o-bars-3 class="h-5 w-5" />
+                </button>
             </div>
 
-            <div id="chat-messages" class="relative min-h-80 flex-1 space-y-3 overflow-y-auto bg-white/25 p-4 dark:bg-slate-950/20 lg:min-h-0 lg:px-8 lg:py-6">
+            <div id="chat-messages" class="relative min-h-0 flex-1 space-y-3 overflow-y-auto bg-white/25 px-4 py-5 dark:bg-slate-950/20 lg:px-8 lg:py-6">
                 @include('chats.partials.messages', ['messages' => $messages, 'currentUserId' => $currentUserId])
                 <button id="chat-new-messages" type="button" class="hidden sticky bottom-3 left-1/2 z-10 mx-auto -translate-x-1/2 rounded-full bg-primary px-4 py-2 text-xs font-bold text-white shadow-lg">
                     پیام جدید · رفتن به آخر گفتگو
@@ -150,7 +179,7 @@
             </div>
 
             <form id="chat-send-form" method="POST" action="{{ route('chats.messages.store', $conversation) }}" enctype="multipart/form-data"
-                class="chat-composer chat-glass mt-2 rounded-2xl p-3 lg:bottom-0 lg:mt-0 lg:rounded-none lg:border-x-0 lg:border-b-0 lg:px-6 lg:py-4">
+                class="chat-composer chat-glass bottom-0 mt-0 rounded-none border-x-0 border-b-0 px-4 py-3 lg:px-6 lg:py-4">
                 @csrf
                 <div class="flex items-end gap-2">
                     <label for="chat-image" aria-label="ارسال تصویر"
@@ -174,11 +203,17 @@
                 <p id="chat-error" class="mt-2 hidden text-xs font-bold text-error"></p>
             </form>
         </div>
-        <aside class="chat-glass hidden min-h-0 overflow-hidden rounded-2xl lg:flex lg:flex-col lg:rounded-none lg:border-0 lg:border-l lg:border-slate-200 lg:bg-slate-50/75 lg:shadow-none lg:backdrop-blur-none dark:lg:border-slate-800 dark:lg:bg-slate-900/50" aria-label="فهرست گفتگوهای خصوصی">
+        <div id="chat-conversations-backdrop" class="fixed inset-0 z-40 hidden bg-slate-950/35 backdrop-blur-sm lg:hidden" aria-hidden="true"></div>
+        <aside id="chat-conversations-panel" class="chat-glass fixed inset-y-0 right-0 z-50 hidden w-[min(88vw,22rem)] min-h-0 overflow-hidden border-0 border-l border-slate-200 bg-slate-50/95 shadow-xl backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/95 lg:static lg:z-auto lg:!flex lg:w-auto lg:rounded-none lg:shadow-none lg:backdrop-blur-none" aria-label="فهرست گفتگوهای خصوصی" aria-hidden="false">
             <header class="border-b border-white/50 p-4 dark:border-white/10">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="font-black text-neutral dark:text-white">گفتگوهای خصوصی</h2>
-                    <a href="{{ route('chats.index') }}" class="text-xs font-bold text-primary">همهٔ گفتگوها</a>
+                    <div class="flex items-center gap-3">
+                        <a href="{{ route('chats.index') }}" class="text-xs font-bold text-primary">همهٔ گفتگوها</a>
+                        <button id="chat-close-conversations" type="button" aria-label="بستن فهرست گفتگوها" class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/80 text-slate-600 dark:bg-slate-800 dark:text-slate-300 lg:hidden">
+                            <x-heroicon-o-x-mark class="h-5 w-5" />
+                        </button>
+                    </div>
                 </div>
                 <form method="GET" action="{{ route('chats.index') }}" class="mt-3">
                     <label for="chat-desktop-search" class="sr-only">جست‌وجوی گفتگو</label>
