@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from storage import MessageStore
-from telegram_reader import poll_channels
+from telegram_reader import poll_channels, restore_missing_queued_media
 
 
 class FakeClient:
@@ -33,6 +33,64 @@ class FakeClient:
 
 
 class TelegramReaderTests(unittest.IsolatedAsyncioTestCase):
+    async def test_missing_queued_media_is_restored_from_original_telegram_message(self):
+        class RepairClient(FakeClient):
+            def __init__(self):
+                super().__init__()
+                self.message.media = object()
+                self.message.file = SimpleNamespace(size=5, mime_type="image/jpeg")
+                self.lookup_ids = []
+
+            async def get_messages(self, entity, limit=None, ids=None):
+                if ids is not None:
+                    self.lookup_ids.append(ids)
+                    return self.message if ids == self.message.id else None
+                return [self.message] if limit == 1 else []
+
+            async def download_media(self, message, file):
+                Path(file).write_bytes(b"photo")
+                return file
+
+        with tempfile.TemporaryDirectory() as folder:
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            missing = store.media_directory / "9001-77-0123456789abcdef0123456789abcdef.jpg"
+            store.add({"channel_id": 9001, "channel_username": "digistocki", "message_id": 77,
+                       "published_at": "2026-12-24T10:00:00+00:00", "text": "photo",
+                       "media_items": [{"path": str(missing.relative_to(store.path.parent)), "name": missing.name,
+                                        "mime_type": "image/jpeg", "size_bytes": 5}]})
+            client = RepairClient()
+
+            checked, restored = await restore_missing_queued_media(client, ("digistocki",), store)
+
+            self.assertEqual((checked, restored), (1, 1))
+            self.assertEqual(client.lookup_ids, [77])
+            self.assertEqual(missing.read_bytes(), b"photo")
+
+    async def test_media_repair_does_not_fetch_existing_or_unauthorized_media(self):
+        class CountingClient(FakeClient):
+            def __init__(self):
+                super().__init__()
+                self.lookups = 0
+
+            async def get_messages(self, entity, limit=None, ids=None):
+                self.lookups += 1
+                return None
+
+        with tempfile.TemporaryDirectory() as folder:
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            existing = store.media_directory / "photo.jpg"
+            existing.write_bytes(b"photo")
+            store.add({"channel_id": 9001, "channel_username": "digistocki", "message_id": 77,
+                       "published_at": "2026-12-24T10:00:00+00:00", "text": "photo",
+                       "media_items": [{"path": str(existing.relative_to(store.path.parent)), "name": "photo.jpg",
+                                        "mime_type": "image/jpeg", "size_bytes": 5}]})
+            client = CountingClient()
+
+            result = await restore_missing_queued_media(client, ("another_channel",), store)
+
+            self.assertEqual(result, (0, 0))
+            self.assertEqual(client.lookups, 0)
+
     async def test_default_first_poll_skips_old_posts(self):
         with tempfile.TemporaryDirectory() as folder:
             store = MessageStore(Path(folder) / "messages.sqlite3")

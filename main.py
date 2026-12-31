@@ -10,7 +10,7 @@ from api_client import deliver_pending, resolve_channels
 from config import Config
 from diagnostics import safe_failure_reason
 from storage import MessageStore
-from telegram_reader import authorize, poll_channels
+from telegram_reader import authorize, poll_channels, restore_missing_queued_media
 
 
 class PollStageFailure(RuntimeError):
@@ -52,6 +52,7 @@ async def run(authorize_only: bool = False) -> None:
             channels,
             store,
         )
+        await restore_missing_queued_media(client, channels, store)
         sent = deliver_pending(
             store,
             config.api_url,

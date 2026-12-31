@@ -2,12 +2,91 @@ from __future__ import annotations
 
 import getpass
 import mimetypes
+import re
 import sys
 import uuid
 from datetime import timezone
 from pathlib import Path
 
 from storage import MessageStore
+
+
+_MEDIA_MESSAGE_ID = re.compile(r"^\d+-(\d+)-[0-9a-f]{32}\.[A-Za-z0-9]+$")
+
+
+async def restore_missing_queued_media(
+    client: TelegramClient,
+    channels: tuple[str, ...],
+    store: MessageStore,
+    limit: int = 200,
+) -> tuple[int, int]:
+    """Re-download missing queued attachments from their original Telegram posts."""
+    allowed = {channel.strip().lstrip("@").lower() for channel in channels}
+    pending = store.queued(limit=limit, allowed_channels=channels)
+    media_root = store.media_directory.resolve()
+    entities: dict[str, object | None] = {}
+    checked = restored = 0
+
+    for item in pending:
+        channel = str(item.get("channel_username", "")).strip().lstrip("@").lower()
+        if channel not in allowed:
+            continue
+        for media in item.get("media_items", []):
+            path = Path(media.get("path", ""))
+            if path.is_file():
+                continue
+            checked += 1
+            if not path.resolve().is_relative_to(media_root):
+                print(f"Queued media repair deferred for {channel}:{item['message_id']}: path_outside_media_store.", flush=True)
+                continue
+
+            source_id = media.get("telegram_message_id")
+            if not source_id:
+                match = _MEDIA_MESSAGE_ID.match(path.name)
+                source_id = int(match.group(1)) if match else None
+            if not isinstance(source_id, int) or source_id < 1:
+                print(f"Queued media repair deferred for {channel}:{item['message_id']}: source_message_id_unavailable.", flush=True)
+                continue
+
+            if channel not in entities:
+                try:
+                    entities[channel] = await client.get_entity(channel)
+                except Exception as exc:
+                    entities[channel] = None
+                    print(f"Queued media repair deferred for @{channel}: channel_lookup_failed ({type(exc).__name__}).", flush=True)
+            entity = entities[channel]
+            if entity is None:
+                continue
+
+            try:
+                source = await client.get_messages(entity, ids=source_id)
+                if not source or not getattr(source, "media", None):
+                    raise RuntimeError("telegram_media_unavailable")
+                mime_type = str(media.get("mime_type") or getattr(getattr(source, "file", None), "mime_type", ""))
+                per_item_limit = 10 * 1024 * 1024 if mime_type.startswith("image/") else 50 * 1024 * 1024
+                advertised_size = getattr(getattr(source, "file", None), "size", None)
+                if advertised_size is not None and advertised_size > per_item_limit:
+                    raise RuntimeError("media_exceeds_size_limit")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                downloaded = await client.download_media(source, file=str(path))
+                if not downloaded or not path.is_file():
+                    raise RuntimeError("telegram_download_empty")
+                if path.stat().st_size > per_item_limit:
+                    path.unlink(missing_ok=True)
+                    raise RuntimeError("media_exceeds_size_limit")
+                restored += 1
+                print(f"Queued media restored for {channel}:{item['message_id']}: source_message_id={source_id}.", flush=True)
+            except Exception as exc:
+                path.unlink(missing_ok=True)
+                print(
+                    f"Queued media repair deferred for {channel}:{item['message_id']}: "
+                    f"source_message_id={source_id}; reason={type(exc).__name__}.",
+                    flush=True,
+                )
+
+    if checked:
+        print(f"Queued media repair summary: missing={checked}; restored={restored}; still_missing={checked - restored}.", flush=True)
+    return checked, restored
 
 
 async def authorize(client: TelegramClient, phone: str | None) -> None:
@@ -112,6 +191,7 @@ async def poll_channels(
                         "name": getattr(telegram_file, "name", None) or filename,
                         "mime_type": mime_type,
                         "size_bytes": actual_size,
+                        "telegram_message_id": int(message.id),
                     }
                     uncommitted_media_paths.append(target)
                     item.setdefault("media_items", []).append(media_item)
