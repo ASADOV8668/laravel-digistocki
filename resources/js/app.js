@@ -2021,17 +2021,48 @@ window.pwaInstallPrompt = () => ({
     },
 });
 
-window.networkStatus = () => ({
-    online: window.navigator.onLine,
+window.networkStatus = (probeUrl) => ({
+    online: true,
+    probeUrl,
+    probeRequestId: 0,
+    probeTimer: null,
 
     init() {
-        window.addEventListener('online', () => {
-            this.online = true;
+        this.verifyConnection();
+
+        window.addEventListener('online', () => this.verifyConnection());
+        window.addEventListener('offline', () => this.verifyConnection());
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) this.verifyConnection();
         });
 
-        window.addEventListener('offline', () => {
-            this.online = false;
-        });
+        this.probeTimer = window.setInterval(() => {
+            if (!document.hidden) this.verifyConnection();
+        }, 30000);
+    },
+
+    async verifyConnection() {
+        const requestId = ++this.probeRequestId;
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 5000);
+
+        try {
+            const response = await fetch(this.probeUrl, {
+                method: 'GET',
+                cache: 'no-store',
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+                signal: controller.signal,
+            });
+
+            if (requestId === this.probeRequestId) {
+                this.online = response.status === 204 && response.headers.get('X-DigiStocki-Connectivity') === 'ok';
+            }
+        } catch (_) {
+            if (requestId === this.probeRequestId) this.online = false;
+        } finally {
+            window.clearTimeout(timeout);
+        }
     },
 });
 

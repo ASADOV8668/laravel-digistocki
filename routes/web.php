@@ -53,6 +53,10 @@ Route::get('/integrations/telegram/price-channels', TelegramPriceChannelsControl
 
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
+Route::get('/connectivity-check', static fn () => response()->noContent(204, [
+    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+    'X-DigiStocki-Connectivity' => 'ok',
+]))->withoutMiddleware('web')->name('connectivity.check');
 Route::get('/', [HomeController::class, 'index'])->name('home');
 require __DIR__.'/support.php';
 

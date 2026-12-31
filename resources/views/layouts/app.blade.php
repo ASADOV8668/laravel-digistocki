@@ -52,11 +52,11 @@
     <div @class([
         'public-shell mobile-shell relative pb-24 dark:bg-slate-950',
     ])>
-        <div x-data="networkStatus()" x-init="init()" x-cloak x-show="!online" x-transition
+        <div x-data="networkStatus(@js(route('connectivity.check')))" x-init="init()" x-cloak x-show="!online" x-transition
             class="fixed inset-x-4 top-3 z-[60] mx-auto flex max-w-md items-center gap-3 rounded-lg border border-warning/30 bg-warning-50 px-4 py-3 text-sm font-bold text-amber-900 shadow-lg"
             role="status" aria-live="polite">
             <x-heroicon-o-signal-slash class="h-5 w-5 shrink-0" />
-            <span>اتصال اینترنت قطع است؛ بعضی اطلاعات ممکن است به‌روز نباشند.</span>
+            <span>اتصال به سایت برقرار نیست؛ بعضی اطلاعات ممکن است به‌روز نباشند.</span>
         </div>
         <div id="public-toast" x-data="toastNotifications()" @show-notification.window="show($event.detail)"
             @if (session('status') === 'password-updated') x-init="show({ title: 'رمز عبور تغییر کرد', message: 'رمز عبور شما با موفقیت ذخیره شد.', tone: 'success' })" @endif
