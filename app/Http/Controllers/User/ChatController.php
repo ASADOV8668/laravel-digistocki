@@ -128,6 +128,7 @@ class ChatController extends Controller
             'html' => $html,
             'last_message_id' => $messages->last()?->id ?? $afterId,
             'unread_count' => ChatMessage::unreadCountForUser($request->user()->id),
+            'read_through_id' => $this->readThroughMessageId($conversation, $request->user()->id),
         ]);
     }
 
@@ -159,7 +160,18 @@ class ChatController extends Controller
                 'currentUserId' => $request->user()->id,
             ])->render(),
             'last_message_id' => $message->id,
+            'read_through_id' => $this->readThroughMessageId($conversation, $request->user()->id),
         ]);
+    }
+
+    private function readThroughMessageId(ChatConversation $conversation, int $userId): ?int
+    {
+        $messageId = $conversation->messages()
+            ->where('user_id', $userId)
+            ->whereNotNull('read_at')
+            ->max('id');
+
+        return $messageId === null ? null : (int) $messageId;
     }
 
     private function markIncomingMessagesAsRead(ChatConversation $conversation, int $userId): void

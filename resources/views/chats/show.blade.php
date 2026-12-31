@@ -29,6 +29,21 @@
                 document.getElementById('chat-new-messages')?.classList.add('hidden');
             };
 
+            const updateReadReceipts = (readThroughId) => {
+                const lastReadMessageId = Number(readThroughId || 0);
+                if (!lastReadMessageId) return;
+
+                messages.querySelectorAll('[data-message-read-receipt]').forEach((receipt) => {
+                    const messageId = Number(receipt.closest('[data-message-id]')?.dataset.messageId || 0);
+                    if (messageId > 0 && messageId <= lastReadMessageId) {
+                        receipt.textContent = '✓✓';
+                        receipt.setAttribute('aria-label', 'خوانده شده');
+                        receipt.classList.remove('text-white/70');
+                        receipt.classList.add('text-sky-200');
+                    }
+                });
+            };
+
             const showError = (message) => {
                 error.textContent = message;
                 error.classList.remove('hidden');
@@ -53,6 +68,7 @@
                     });
                     if (!response.ok) return;
                     const payload = await response.json();
+                    updateReadReceipts(payload.read_through_id);
                     if (payload.html) {
                         const wasNearBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 120;
                         const incoming = document.createElement('template');
@@ -102,6 +118,7 @@
                     }
                     messages.innerHTML = payload.html;
                     lastMessageId = Number(payload.last_message_id || lastMessageId);
+                    updateReadReceipts(payload.read_through_id);
                     form.reset();
                     imageName.classList.add('hidden');
                     scrollToBottom();
@@ -144,6 +161,10 @@
         @endphp
         <div class="chat-glass flex h-full min-h-0 flex-col overflow-hidden rounded-none border-0 bg-transparent shadow-none backdrop-blur-none">
             <div class="chat-glass flex items-center gap-3 rounded-none border-x-0 border-t-0 border-b border-slate-200 bg-white/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/70 lg:px-6">
+                <button id="chat-toggle-conversations" type="button" aria-label="فهرست گفتگوها" aria-controls="chat-conversations-panel" aria-expanded="false"
+                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-primary-50 hover:text-primary dark:bg-slate-800 dark:text-slate-300">
+                    <x-heroicon-o-bars-3 class="h-5 w-5" />
+                </button>
                 <a href="{{ $listing ? route('listings.show', $listing) : route('chats.index') }}"
                     class="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 transition hover:bg-slate-50 dark:hover:bg-slate-800">
                     <div class="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
@@ -156,10 +177,6 @@
                         <p class="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">{{ $otherUser?->storefront?->name ?: ($otherUser?->name ?: 'کاربر') }}</p>
                     </div>
                 </a>
-                <button id="chat-toggle-conversations" type="button" aria-label="فهرست گفتگوها" aria-controls="chat-conversations-panel" aria-expanded="false"
-                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-primary-50 hover:text-primary dark:bg-slate-800 dark:text-slate-300">
-                    <x-heroicon-o-bars-3 class="h-5 w-5" />
-                </button>
             </div>
 
             <div id="chat-messages" class="relative min-h-0 flex-1 space-y-3 overflow-y-auto bg-white/25 px-4 py-5 dark:bg-slate-950/20 lg:px-8 lg:py-6">
@@ -187,7 +204,7 @@
                     </div>
                     <button type="submit" aria-label="ارسال پیام"
                         class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-sm transition hover:bg-primary-600 focus:outline-none focus:ring-4 focus:ring-primary/20">
-                        <x-heroicon-o-paper-airplane class="h-5 w-5 -rotate-90" />
+                        <x-heroicon-o-paper-airplane class="h-5 w-5 rotate-180" />
                     </button>
                 </div>
                 <p class="mt-2 text-[10px] text-slate-400">ارسال تصویر تا حداکثر {{ \App\Support\PersianNumber::digits(app(\App\Services\SystemOptions::class)->maxImageUploadMb()) }} مگابایت مجاز است.</p>

@@ -75,6 +75,7 @@ class ChatSystemTest extends TestCase
             ->assertSee('chat-conversations-panel')
             ->assertSee('chat-toggle-conversations')
             ->assertSee('max-w-md')
+            ->assertSee('rotate-180')
             ->assertSee('setInterval(refresh, 5000)')
             ->assertSee('chat-new-messages')
             ->assertDontSee('حذف چت');
@@ -82,7 +83,14 @@ class ChatSystemTest extends TestCase
         $this->actingAs($buyer)
             ->get(route('chats.show', $conversation))
             ->assertOk()
-            ->assertSee($seller->name);
+            ->assertSee($seller->name)
+            ->assertSee('data-message-read-receipt', false)
+            ->assertSee('✓✓');
+
+        $this->actingAs($buyer)
+            ->getJson(route('chats.messages.index', [$conversation, 'after_id' => ChatMessage::max('id')]))
+            ->assertOk()
+            ->assertJsonPath('read_through_id', ChatMessage::where('user_id', $buyer->id)->value('id'));
 
         $this->assertSame(0, ChatMessage::unreadCountForUser($seller->id));
     }
