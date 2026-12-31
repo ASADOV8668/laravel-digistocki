@@ -58,6 +58,21 @@ async def run(authorize_only: bool = False) -> None:
             config.api_token,
             allowed_channels=channels,
         )
+        try:
+            removed_files, reclaimed_bytes = store.cleanup_media(config.media_orphan_retention_hours)
+            if removed_files:
+                reclaimed_mib = reclaimed_bytes / (1024 * 1024)
+                print(
+                    f"Persistent media cleanup: removed {removed_files} file(s), "
+                    f"reclaimed {reclaimed_mib:.2f} MiB; queued media was preserved.",
+                    flush=True,
+                )
+        except Exception as exc:
+            print(
+                f"Persistent media cleanup failed (error_type={type(exc).__name__}); "
+                "will retry next poll.",
+                flush=True,
+            )
         print(f"Run complete: {count} new message(s), {sent} delivered, {store.queued_count()} queued.")
     finally:
         if client.is_connected():

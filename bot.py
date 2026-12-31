@@ -6,7 +6,7 @@ import asyncio
 import os
 from collections.abc import Awaitable, Callable
 
-BUILD_MARKER = "telerun-reader-managed-store-channels-v14-grouped-media-albums"
+BUILD_MARKER = "telerun-reader-managed-store-channels-v15-persistent-media-cleanup"
 DEFAULT_INTERVAL_SECONDS = 5 * 60
 
 

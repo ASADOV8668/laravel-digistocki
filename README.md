@@ -55,3 +55,14 @@ token as a Telerun secret. The receiver sends a one-message batch using the
 Laravel endpoint's expected field names. Accepted messages are removed from
 the local pending queue. This only puts source messages into the site's
 admin-review inbox. It never creates or publishes a listing by itself.
+
+## Persistent media cleanup
+
+After each poll/delivery cycle, the worker removes local media files whose site
+delivery was confirmed. It also removes unreferenced files older than
+`MEDIA_ORPHAN_RETENTION_HOURS` (24 hours by default). Files attached to queued
+messages are always preserved, even when old. Cleanup is limited to regular
+files inside `telegram-media`; the SQLite queue, cursor data, and Telegram
+session are not deleted. The worker logs the number of removed files and the
+reclaimed size when anything is removed. Set the retention variable in Telerun
+if a different orphan age is needed.

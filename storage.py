@@ -144,3 +144,71 @@ class MessageStore:
     def queued_count(self) -> int:
         with self.connect() as db:
             return int(db.execute("SELECT COUNT(*) FROM messages WHERE status='queued'").fetchone()[0])
+
+    def cleanup_media(self, orphan_retention_hours: int = 24) -> tuple[int, int]:
+        """Remove delivered media and old unreferenced files, preserving queued media.
+
+        Only regular files inside this worker's telegram-media directory are
+        eligible. The Telegram session, SQLite database, and files referenced by
+        queued messages are never removed.
+        """
+        if orphan_retention_hours < 0:
+            raise ValueError("orphan_retention_hours must not be negative")
+
+        media_root = self.media_directory.resolve()
+        pending_paths: set[Path] = set()
+        delivered_paths: set[Path] = set()
+
+        with self.connect() as db:
+            rows = db.execute(
+                "SELECT status, video_path, media_items_json FROM messages "
+                "WHERE status IN ('queued', 'sent')"
+            ).fetchall()
+
+        for row in rows:
+            target = pending_paths if row["status"] == "queued" else delivered_paths
+            raw_paths = []
+            if row["video_path"]:
+                raw_paths.append(row["video_path"])
+            try:
+                media_items = json.loads(row["media_items_json"] or "[]")
+            except (TypeError, json.JSONDecodeError):
+                media_items = []
+            if isinstance(media_items, list):
+                raw_paths.extend(
+                    item.get("path") for item in media_items
+                    if isinstance(item, dict) and isinstance(item.get("path"), str)
+                )
+            for raw_path in raw_paths:
+                if not isinstance(raw_path, str) or not raw_path:
+                    continue
+                candidate = Path(raw_path)
+                if not candidate.is_absolute():
+                    candidate = self.path.parent / candidate
+                resolved = candidate.resolve()
+                if resolved.is_relative_to(media_root):
+                    target.add(resolved)
+
+        removed_count = 0
+        reclaimed_bytes = 0
+        cutoff = datetime.now().timestamp() - orphan_retention_hours * 60 * 60
+        for candidate in self.media_directory.rglob("*"):
+            if candidate.is_symlink() or not candidate.is_file():
+                continue
+            resolved = candidate.resolve()
+            if not resolved.is_relative_to(media_root) or resolved in pending_paths:
+                continue
+            try:
+                stat = candidate.stat()
+                if resolved not in delivered_paths and stat.st_mtime > cutoff:
+                    continue
+                candidate.unlink()
+                removed_count += 1
+                reclaimed_bytes += stat.st_size
+            except FileNotFoundError:
+                continue
+
+        # Flush SQLite's write-ahead log without deleting the database or queue.
+        with self.connect() as db:
+            db.execute("PRAGMA wal_checkpoint(PASSIVE)")
+        return removed_count, reclaimed_bytes

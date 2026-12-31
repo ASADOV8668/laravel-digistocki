@@ -1,5 +1,6 @@
 import sys
 import tempfile
+import os
 import unittest
 from pathlib import Path
 
@@ -54,6 +55,59 @@ class StorageTests(unittest.TestCase):
             queued = store.queued()[0]
             self.assertEqual([item["mime_type"] for item in queued["media_items"]], ["image/jpeg", "video/mp4"])
             self.assertTrue(all(Path(item["path"]).is_absolute() for item in queued["media_items"]))
+
+    def test_cleanup_removes_delivered_media_and_old_orphans_but_preserves_queued_media(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            store = MessageStore(root / "messages.sqlite3")
+            delivered = store.media_directory / "delivered.jpg"
+            queued = store.media_directory / "queued.jpg"
+            orphan = store.media_directory / "orphan.jpg"
+            fresh_orphan = store.media_directory / "fresh.jpg"
+            for path in (delivered, queued, orphan, fresh_orphan):
+                path.write_bytes(b"x" * 10)
+
+            def item(message_id, path):
+                return {
+                    "channel_id": 44,
+                    "channel_username": "sample",
+                    "message_id": message_id,
+                    "published_at": "2026-12-23T12:00:00+00:00",
+                    "text": "price list",
+                    "media_items": [{"path": str(path.relative_to(root)), "name": path.name,
+                                     "mime_type": "image/jpeg", "size_bytes": 10}],
+                }
+
+            self.assertTrue(store.add(item(8, delivered)))
+            self.assertTrue(store.add(item(9, queued)))
+            store.delivered(44, 8)
+            old = 1_700_000_000
+            os.utime(orphan, (old, old))
+
+            removed, reclaimed = store.cleanup_media(orphan_retention_hours=24)
+
+            self.assertEqual((removed, reclaimed), (2, 20))
+            self.assertFalse(delivered.exists())
+            self.assertFalse(orphan.exists())
+            self.assertTrue(queued.exists())
+            self.assertTrue(fresh_orphan.exists())
+            self.assertEqual(store.queued_count(), 1)
+
+    def test_cleanup_never_deletes_media_outside_managed_directory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            store = MessageStore(root / "messages.sqlite3")
+            outside = root / "keep.txt"
+            outside.write_text("keep", encoding="utf-8")
+            store.media_directory.mkdir(exist_ok=True)
+            link = store.media_directory / "outside-link"
+            try:
+                link.symlink_to(outside)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks are unavailable")
+
+            self.assertEqual(store.cleanup_media(orphan_retention_hours=0), (0, 0))
+            self.assertTrue(outside.exists())
 
 
 if __name__ == "__main__":

@@ -53,6 +53,31 @@ class ConfigTests(unittest.TestCase):
         self.assertIsNone(config.channels_api_url)
         self.assertIsNone(config.api_url)
 
+    def test_media_cleanup_retention_can_be_configured(self):
+        with tempfile.TemporaryDirectory() as folder:
+            environment = {
+                "TELEGRAM_API_ID": "12345",
+                "TELEGRAM_API_HASH": "test-hash",
+                "DATA_DIR": folder,
+                "MEDIA_ORPHAN_RETENTION_HOURS": "36",
+            }
+            with patch.dict(os.environ, environment, clear=True):
+                config = Config.from_env()
+
+        self.assertEqual(config.media_orphan_retention_hours, 36)
+
+    def test_media_cleanup_retention_rejects_negative_values(self):
+        with tempfile.TemporaryDirectory() as folder:
+            environment = {
+                "TELEGRAM_API_ID": "12345",
+                "TELEGRAM_API_HASH": "test-hash",
+                "DATA_DIR": folder,
+                "MEDIA_ORPHAN_RETENTION_HOURS": "-1",
+            }
+            with patch.dict(os.environ, environment, clear=True):
+                with self.assertRaisesRegex(RuntimeError, "non-negative integer"):
+                    Config.from_env()
+
 
 if __name__ == "__main__":
     unittest.main()

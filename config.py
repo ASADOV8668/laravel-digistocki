@@ -36,6 +36,7 @@ class Config:
     api_url: str | None
     api_token: str | None
     channels_api_url: str | None
+    media_orphan_retention_hours: int
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -53,6 +54,12 @@ class Config:
         if bool(api_url) != bool(api_token):
             raise RuntimeError("Set both DIGISTOCKI_API_URL and DIGISTOCKI_API_TOKEN, or leave both empty")
         channels_api_url = os.getenv("DIGISTOCKI_CHANNELS_API_URL", "").strip() or None
+        try:
+            media_orphan_retention_hours = int(os.getenv("MEDIA_ORPHAN_RETENTION_HOURS", "24"))
+        except ValueError as exc:
+            raise RuntimeError("MEDIA_ORPHAN_RETENTION_HOURS must be a non-negative integer") from exc
+        if media_orphan_retention_hours < 0:
+            raise RuntimeError("MEDIA_ORPHAN_RETENTION_HOURS must be a non-negative integer")
         if channels_api_url is None and api_url:
             parsed_api_url = urlsplit(api_url)
             if parsed_api_url.path.rstrip("/").endswith("/integrations/telegram/price-messages"):
@@ -75,4 +82,5 @@ class Config:
             api_url=api_url,
             api_token=api_token,
             channels_api_url=channels_api_url,
+            media_orphan_retention_hours=media_orphan_retention_hours,
         )
