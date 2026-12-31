@@ -76,6 +76,9 @@ class ChatSystemTest extends TestCase
             ->assertSee('chat-toggle-conversations')
             ->assertSee('max-w-md')
             ->assertSee('rotate-180')
+            ->assertSee('visualViewport')
+            ->assertSee('syncChatViewport')
+            ->assertSee('chat-keyboard-open')
             ->assertSee('setInterval(refresh, 5000)')
             ->assertSee('chat-new-messages')
             ->assertDontSee('حذف چت');

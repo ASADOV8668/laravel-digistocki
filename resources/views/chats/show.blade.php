@@ -15,9 +15,20 @@
             const conversationsToggle = document.getElementById('chat-toggle-conversations');
             const conversationsClose = document.getElementById('chat-close-conversations');
             const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+            const visualViewport = window.visualViewport;
+            const initialViewportHeight = window.innerHeight;
             let polling = true;
             const initialMessages = messages.querySelectorAll('[data-message-id]');
             let lastMessageId = Number(initialMessages.length ? initialMessages[initialMessages.length - 1].dataset.messageId : 0);
+
+            const syncChatViewport = () => {
+                const visibleHeight = visualViewport?.height ?? window.innerHeight;
+                room.style.setProperty('--chat-viewport-height', `${visibleHeight}px`);
+                const keyboardOpen = document.activeElement === body && (visualViewport
+                    ? window.innerHeight - visibleHeight > 120
+                    : initialViewportHeight - window.innerHeight > 120);
+                document.body.classList.toggle('chat-keyboard-open', keyboardOpen);
+            };
 
             const syncSendButton = () => {
                 const button = form.querySelector('button[type="submit"]');
@@ -88,6 +99,11 @@
                 syncSendButton();
             });
             body.addEventListener('input', syncSendButton);
+            body.addEventListener('focus', syncChatViewport);
+            body.addEventListener('blur', () => window.requestAnimationFrame(syncChatViewport));
+            visualViewport?.addEventListener('resize', syncChatViewport);
+            visualViewport?.addEventListener('scroll', syncChatViewport);
+            window.addEventListener('resize', syncChatViewport);
             conversationsToggle?.addEventListener('click', () => {
                 setConversationsOpen(conversationsPanel?.classList.contains('hidden'));
             });
@@ -133,6 +149,7 @@
 
             scrollToBottom();
             syncSendButton();
+            syncChatViewport();
             document.getElementById('chat-new-messages')?.addEventListener('click', scrollToBottom);
             const timer = window.setInterval(refresh, 5000);
             document.addEventListener('visibilitychange', () => {
@@ -141,13 +158,14 @@
             window.addEventListener('pagehide', () => {
                 polling = false;
                 window.clearInterval(timer);
+                document.body.classList.remove('chat-keyboard-open');
             }, { once: true });
         })();
     </script>
 @endpush
 
 <x-app-layout title="چت با فروشنده">
-    <section class="chat-page relative mx-auto grid h-[calc(100dvh-8rem)] min-h-0 w-full max-w-md grid-cols-1 gap-0 p-0" dir="rtl"
+    <section class="chat-page relative mx-auto grid min-h-0 w-full max-w-md grid-cols-1 gap-0 p-0" dir="rtl"
         data-chat-room
         data-chat-messages-url="{{ route('chats.messages.index', $conversation) }}"
         data-chat-send-url="{{ route('chats.messages.store', $conversation) }}">

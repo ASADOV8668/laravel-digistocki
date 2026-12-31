@@ -50,7 +50,12 @@
         .chat-glass { background: #fff; }
         html.dark .chat-glass { background: #0f172a; }
     }
-    .chat-composer { position: sticky; bottom: calc(4.5rem + env(safe-area-inset-bottom)); z-index: 20; }
+    .chat-page { height: calc(var(--chat-viewport-height, 100dvh) - 8rem); }
+    .chat-composer { position: sticky; bottom: 0; z-index: 20; }
+    body.chat-keyboard-open { overflow: hidden; }
+    body.chat-keyboard-open .public-shell { padding-bottom: 0 !important; }
+    body.chat-keyboard-open #public-bottom-navigation { display: none; }
+    body.chat-keyboard-open .chat-page { height: calc(var(--chat-viewport-height, 100dvh) - 4rem); }
     @media (prefers-reduced-motion: reduce) { .chat-glass, .chat-page * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
 
     .store-date-dialog {
