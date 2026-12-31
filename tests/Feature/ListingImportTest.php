@@ -279,7 +279,7 @@ class ListingImportTest extends TestCase
         $this->assertSame('مشکی فضایی', $color->fresh()->optionLabel('Space Black'));
     }
 
-    public function test_preview_hides_price_unit_field_and_marks_inferred_amount_for_review(): void
+    public function test_preview_hides_price_unit_field_and_does_not_warn_for_a_recognized_amount(): void
     {
         Storage::fake('public');
         $this->seed(CatalogSeeder::class);
@@ -297,13 +297,15 @@ class ListingImportTest extends TestCase
             'text' => "iPhone 13 Pro 128GB\n💰68500",
         ])->assertOk();
         $row = $preview->viewData('rows')[0];
-        $this->assertTrue($row['price_unit_confirmation_required']);
+        $this->assertEmpty($row['price_unit_confirmation_required'] ?? false);
         $this->assertSame(68500000, $row['price']);
         $preview->assertDontSee('واحد مبلغ این ردیف مشخص نیست')
+            ->assertDontSee('واحد قیمت صریح نیست')
+            ->assertDontSee('واحد قیمت روشن نیست')
             ->assertDontSee('price_unit_choice')
             ->assertDontSee('price_unit_confirmed');
-        $this->assertSame('manual', $row['field_evidence']['price']['level']);
-        $this->assertStringContainsString('بررسی کنید', implode(' ', $row['issues']));
+        $this->assertSame('confirmed', $row['field_evidence']['price']['status']);
+        $this->assertStringNotContainsString('قیمت', implode(' ', $row['issues']));
 
         $media = $seller->addMedia(UploadedFile::fake()->create('iphone.jpg', 100, 'image/jpeg'))
             ->toMediaCollection('listing-images', 'public');

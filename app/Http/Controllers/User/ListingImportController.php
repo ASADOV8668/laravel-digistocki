@@ -157,11 +157,6 @@ class ListingImportController extends Controller
         if (count($rows) > $maximumRows) {
             return back()->withErrors(['text' => 'تعداد ردیف‌های قابل تشخیص از سقف مجاز '.$maximumRows.' ردیف بیشتر است. متن را به چند بخش کوتاه‌تر تقسیم کنید.'])->withInput();
         }
-        foreach ($rows as &$row) {
-            $hasUnitInText = preg_match('/(?<!\pL)(?:میلیارد|میلیون|هزار|تومان|تومن|ریال|million|rial|m)(?!\pL)/iu', (string) ($row['raw'] ?? '')) === 1;
-            $row['price_unit_confirmation_required'] = ($row['price'] ?? null) !== null && ! $hasUnitInText && ! $defaultPriceUnit;
-        }
-        unset($row);
         $token = bin2hex(random_bytes(16));
         $colorOptions = Attribute::query()->where('slug', 'color')->value('options') ?? [];
         $rows = $this->withAttributeDefinitions($rows, $seller, app(DefaultListingImage::class));
@@ -218,13 +213,6 @@ class ListingImportController extends Controller
         $isAdmin = $run->source === 'admin_test';
         $parser = app(ListingImportParserRegistry::class)->make($parserModel, $seller->storefront?->listing_import_price_unit);
         $rows = $run->parsed_rows ?? [];
-        foreach ($rows as &$row) {
-            $raw = (string) ($row['raw'] ?? '');
-            $hasUnit = preg_match('/(?<!\pL)(?:میلیارد|میلیون|هزار|تومان|تومن|ریال|million|rial|m)(?!\pL)/iu', $raw) === 1;
-            $unit = $seller->storefront?->listing_import_price_unit;
-            $row['price_unit_confirmation_required'] = ($row['price'] ?? null) !== null && ! $hasUnit && ! $unit;
-        }
-        unset($row);
         $rows = $this->withAttributeDefinitions($rows, $seller, app(DefaultListingImage::class));
         $rows = app(ImportEvidenceAnalyzer::class)->analyze($rows);
         $rows = app(InventoryMatch::class)->preview($seller, $rows);

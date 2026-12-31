@@ -31,18 +31,11 @@ final class ImportEvidenceAnalyzer
                 $this->modelStatus($row));
             $price = $row['price'] ?? null;
             $hasExplicitUnit = preg_match('/(?<!\pL)(?:میلیون|میلیارد|هزار|تومان|تومن|ریال|million|rial|m)(?!\pL)/iu', $raw) === 1;
-            $unitNeedsConfirmation = ! empty($row['price_unit_confirmation_required']);
-            $shortBarePrice = $price !== null && (int) $price > 0 && (int) $price < 1000000 && ! $hasExplicitUnit;
-            $priceScore = $price === null ? 0 : ($unitNeedsConfirmation ? 20 : ($shortBarePrice ? 55 : 90));
+            $priceScore = $price === null ? 0 : 90;
             $priceMethod = $price === null ? 'قیمت مشخصی پیدا نشد'
-                : ($hasExplicitUnit ? 'عدد همراه با واحد پول/مقیاس صریح' : ($unitNeedsConfirmation ? 'واحد پیش‌فرض فروشگاه تنظیم نشده؛ مبلغ با قواعد تشخیص تفسیر شده و نیازمند بازبینی است' : 'تفسیر عدد با واحد پیش‌فرض یا قواعد قیمت پروژه'));
+                : ($hasExplicitUnit ? 'عدد همراه با واحد پول/مقیاس صریح' : 'مبلغ با قواعد تشخیص قیمت پروژه استخراج و به تومان تبدیل شد');
             $this->field($evidence, 'price', $price, $raw, $priceScore, $priceMethod,
-                $price === null ? 'missing' : ($unitNeedsConfirmation ? 'ambiguous' : 'confirmed'));
-            if ($unitNeedsConfirmation) {
-                $issues[] = 'واحد قیمت صریح نیست؛ مبلغ پیشنهادی را بررسی کنید و در صورت نیاز اصلاح کنید.';
-            } elseif ($shortBarePrice) {
-                $issues[] = 'واحد قیمت روشن نیست؛ مبلغ پیشنهادی را پیش از ثبت بررسی کنید.';
-            }
+                $price === null ? 'missing' : 'confirmed');
             $storage = $this->attributeBySlug($row, 'storage');
             $this->field($evidence, 'storage', $storage, $raw, $storage !== null ? 88 : 0,
                 $storage !== null ? 'واحد حافظه در متن ردیف' : 'ظرفیت در متن مشخص نیست',
