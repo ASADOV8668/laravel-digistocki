@@ -42,6 +42,21 @@ class PriceListTest extends TestCase
         $this->get(route('price-lists.show', $hidden))->assertNotFound();
     }
 
+    public function test_public_feed_uses_id_as_a_stable_tie_breaker_for_equal_publication_times(): void
+    {
+        $seller = User::factory()->create();
+        $store = $this->storeFor($seller);
+        $publishedAt = CarbonImmutable::now('UTC')->startOfSecond();
+        $first = $this->listFor($seller, $store, 'لیست هم‌زمان اول', $publishedAt);
+        $second = $this->listFor($seller, $store, 'لیست هم‌زمان دوم', $publishedAt);
+
+        $response = $this->get(route('price-lists.index'));
+        $ids = $response->viewData('lists')->getCollection()->pluck('id')->all();
+
+        $response->assertOk();
+        $this->assertSame([$second->id, $first->id], array_slice($ids, 0, 2));
+    }
+
     public function test_public_feed_uses_the_shared_manual_and_current_location_picker(): void
     {
         $response = $this->get(route('price-lists.index', ['q' => 'آیفون']));

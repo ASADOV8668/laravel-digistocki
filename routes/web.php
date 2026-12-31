@@ -113,7 +113,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/chats/listings/{listing}', [ChatController::class, 'fromListing'])->name('chats.from-listing');
     Route::get('/chats/{conversation}', [ChatController::class, 'show'])->name('chats.show');
     Route::get('/chats/{conversation}/messages', [ChatController::class, 'messages'])->name('chats.messages.index');
-    Route::post('/chats/{conversation}/messages', [ChatController::class, 'send'])->name('chats.messages.store');
+    Route::post('/chats/{conversation}/messages', [ChatController::class, 'send'])->middleware('throttle:30,1')->name('chats.messages.store');
     Route::post('/channels/{channel:slug}/join', [StoreChannelController::class, 'join'])->middleware('throttle:30,1')->name('channels.join');
     Route::post('/channels/{channel:slug}/group/join', [StoreChannelGroupController::class, 'join'])->middleware('throttle:30,1')->name('channels.groups.join');
     Route::delete('/channels/{channel:slug}/group/leave', [StoreChannelGroupController::class, 'leave'])->middleware('throttle:30,1')->name('channels.groups.leave');

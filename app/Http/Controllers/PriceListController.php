@@ -80,7 +80,8 @@ class PriceListController extends Controller
                     }
                 });
             })
-            ->latest('published_at')
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
             ->paginate(max(1, (int) config('price_lists.page_size', 12)))
             ->withQueryString();
 

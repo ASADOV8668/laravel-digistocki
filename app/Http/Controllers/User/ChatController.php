@@ -92,10 +92,19 @@ class ChatController extends Controller
         ]);
         $this->markIncomingMessagesAsRead($conversation, $request->user()->id);
         $messages = $conversation->messages()->with('user')->get();
+        $conversationList = ChatConversation::query()
+            ->where(fn ($query) => $query->where('buyer_id', $request->user()->id)->orWhere('seller_id', $request->user()->id))
+            ->withCount(['messages as unread_count' => fn ($query) => $query->whereNull('read_at')->where('user_id', '!=', $request->user()->id)])
+            ->with(['listing.primaryImage', 'listing.images', 'buyer.storefront', 'seller.storefront', 'latestMessage'])
+            ->orderByDesc('last_message_at')
+            ->orderByDesc('id')
+            ->limit(30)
+            ->get();
 
         return view('chats.show', [
             'conversation' => $conversation,
             'messages' => $messages,
+            'conversationList' => $conversationList,
             'currentUserId' => $request->user()->id,
         ]);
     }
@@ -104,14 +113,20 @@ class ChatController extends Controller
     {
         $this->authorize('view', $conversation);
         $this->markIncomingMessagesAsRead($conversation, $request->user()->id);
-        $messages = $conversation->messages()->with('user')->get();
+        $afterId = max(0, $request->integer('after_id'));
+        $messages = $conversation->messages()
+            ->when($afterId > 0, fn ($query) => $query->where('id', '>', $afterId))
+            ->with('user')
+            ->limit(200)
+            ->get();
+        $html = $messages->isEmpty() ? '' : view('chats.partials.messages', [
+            'messages' => $messages,
+            'currentUserId' => $request->user()->id,
+        ])->render();
 
         return response()->json([
-            'html' => view('chats.partials.messages', [
-                'messages' => $messages,
-                'currentUserId' => $request->user()->id,
-            ])->render(),
-            'last_message_id' => $messages->last()?->id,
+            'html' => $html,
+            'last_message_id' => $messages->last()?->id ?? $afterId,
             'unread_count' => ChatMessage::unreadCountForUser($request->user()->id),
         ]);
     }

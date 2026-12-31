@@ -12,6 +12,8 @@
             const body = document.getElementById('chat-body');
             const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
             let polling = true;
+            const initialMessages = messages.querySelectorAll('[data-message-id]');
+            let lastMessageId = Number(initialMessages.length ? initialMessages[initialMessages.length - 1].dataset.messageId : 0);
 
             const syncSendButton = () => {
                 const button = form.querySelector('button[type="submit"]');
@@ -20,6 +22,7 @@
 
             const scrollToBottom = () => {
                 messages.scrollTop = messages.scrollHeight;
+                document.getElementById('chat-new-messages')?.classList.add('hidden');
             };
 
             const showError = (message) => {
@@ -30,15 +33,24 @@
             const refresh = async () => {
                 if (!polling || document.hidden) return;
                 try {
-                    const response = await fetch(room.dataset.chatMessagesUrl, {
+                    const url = new URL(room.dataset.chatMessagesUrl, window.location.origin);
+                    url.searchParams.set('after_id', String(lastMessageId));
+                    const response = await fetch(url, {
                         headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                         credentials: 'same-origin',
                     });
                     if (!response.ok) return;
                     const payload = await response.json();
-                    const wasNearBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 120;
-                    messages.innerHTML = payload.html;
-                    if (wasNearBottom) scrollToBottom();
+                    if (payload.html) {
+                        const wasNearBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 120;
+                        const incoming = document.createElement('template');
+                        incoming.innerHTML = payload.html;
+                        messages.querySelector('[data-chat-empty-state]')?.remove();
+                        messages.insertBefore(incoming.content, document.getElementById('chat-new-messages'));
+                        lastMessageId = Number(payload.last_message_id || lastMessageId);
+                        if (wasNearBottom) scrollToBottom();
+                        else document.getElementById('chat-new-messages')?.classList.remove('hidden');
+                    }
                 } catch (_) {}
             };
 
@@ -69,6 +81,7 @@
                         return;
                     }
                     messages.innerHTML = payload.html;
+                    lastMessageId = Number(payload.last_message_id || lastMessageId);
                     form.reset();
                     imageName.classList.add('hidden');
                     scrollToBottom();
@@ -83,7 +96,11 @@
 
             scrollToBottom();
             syncSendButton();
-            const timer = window.setInterval(refresh, 1000);
+            document.getElementById('chat-new-messages')?.addEventListener('click', scrollToBottom);
+            const timer = window.setInterval(refresh, 5000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) refresh();
+            });
             window.addEventListener('pagehide', () => {
                 polling = false;
                 window.clearInterval(timer);
@@ -93,7 +110,7 @@
 @endpush
 
 <x-app-layout title="چت با فروشنده">
-    <section class="chat-page mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-3xl flex-col px-4 pb-28 pt-5 sm:px-6" dir="rtl"
+    <section class="chat-page mx-auto grid min-h-[calc(100dvh-8rem)] w-full max-w-6xl grid-cols-1 gap-4 px-4 pb-28 pt-5 sm:px-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(18rem,.85fr)]" dir="rtl"
         data-chat-room
         data-chat-messages-url="{{ route('chats.messages.index', $conversation) }}"
         data-chat-send-url="{{ route('chats.messages.store', $conversation) }}">
@@ -105,7 +122,7 @@
                 ? $conversation->seller
                 : $conversation->buyer;
         @endphp
-        <div class="chat-glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl">
+        <div class="chat-glass flex min-h-[min(72dvh,36rem)] flex-col overflow-hidden rounded-2xl lg:h-[calc(100dvh-9rem)] lg:min-h-[34rem]">
             <div class="chat-glass flex items-center gap-3 rounded-none border-x-0 border-t-0 p-4">
                 <a href="{{ $listing ? route('listings.show', $listing) : route('chats.index') }}"
                     class="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 transition hover:bg-slate-50 dark:hover:bg-slate-800">
@@ -125,8 +142,11 @@
                 </a>
             </div>
 
-            <div id="chat-messages" class="min-h-80 flex-1 space-y-3 overflow-y-auto bg-white/25 p-4 dark:bg-slate-950/20">
+            <div id="chat-messages" class="relative min-h-80 flex-1 space-y-3 overflow-y-auto bg-white/25 p-4 dark:bg-slate-950/20">
                 @include('chats.partials.messages', ['messages' => $messages, 'currentUserId' => $currentUserId])
+                <button id="chat-new-messages" type="button" class="hidden sticky bottom-3 left-1/2 z-10 mx-auto -translate-x-1/2 rounded-full bg-primary px-4 py-2 text-xs font-bold text-white shadow-lg">
+                    پیام جدید · رفتن به آخر گفتگو
+                </button>
             </div>
 
             <form id="chat-send-form" method="POST" action="{{ route('chats.messages.store', $conversation) }}" enctype="multipart/form-data"
@@ -154,5 +174,43 @@
                 <p id="chat-error" class="mt-2 hidden text-xs font-bold text-error"></p>
             </form>
         </div>
+        <aside class="chat-glass hidden min-h-0 overflow-hidden rounded-2xl lg:flex lg:flex-col" aria-label="فهرست گفتگوهای خصوصی">
+            <header class="border-b border-white/50 p-4 dark:border-white/10">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="font-black text-neutral dark:text-white">گفتگوهای خصوصی</h2>
+                    <a href="{{ route('chats.index') }}" class="text-xs font-bold text-primary">همهٔ گفتگوها</a>
+                </div>
+                <form method="GET" action="{{ route('chats.index') }}" class="mt-3">
+                    <label for="chat-desktop-search" class="sr-only">جست‌وجوی گفتگو</label>
+                    <input id="chat-desktop-search" name="q" type="search" maxlength="120" placeholder="جست‌وجوی گفتگو..."
+                        class="profile-glass-field w-full rounded-xl px-3 py-2 text-sm">
+                </form>
+            </header>
+            <div class="min-h-0 flex-1 overflow-y-auto">
+                @forelse ($conversationList as $listedConversation)
+                    @php
+                        $listed = $listedConversation->listing;
+                        $other = $listedConversation->buyer_id === $currentUserId ? $listedConversation->seller : $listedConversation->buyer;
+                        $listedImage = ($listed?->primaryImage ?: $listed?->images?->first())?->displayUrl(true);
+                    @endphp
+                    <a href="{{ route('chats.show', $listedConversation) }}" @class([
+                        'flex min-w-0 items-center gap-3 border-b border-white/50 p-3 transition hover:bg-primary/5 dark:border-white/10 dark:hover:bg-white/5',
+                        'bg-primary/10' => $listedConversation->is($conversation),
+                    ])>
+                        <img src="{{ $listedImage ?: asset('images/listing-placeholder.svg') }}" alt="" class="h-11 w-11 shrink-0 rounded-xl object-cover" loading="lazy">
+                        <span class="min-w-0 flex-1">
+                            <span class="block truncate text-sm font-black text-neutral dark:text-white">{{ $other?->storefront?->name ?: ($other?->name ?: 'کاربر') }}</span>
+                            <span class="block truncate text-xs text-slate-500 dark:text-slate-400">{{ $listed?->title ?? 'آگهی حذف‌شده' }}</span>
+                            <span class="mt-1 block truncate text-xs text-slate-500 dark:text-slate-400">{{ $listedConversation->latestMessage?->body ?: ($listedConversation->latestMessage ? 'تصویر ارسال شد' : 'شروع گفتگو') }}</span>
+                        </span>
+                        @if ($listedConversation->unread_count > 0)
+                            <span class="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-white">{{ \App\Support\PersianNumber::digits($listedConversation->unread_count) }}</span>
+                        @endif
+                    </a>
+                @empty
+                    <p class="p-5 text-center text-sm text-slate-500">هنوز گفتگویی ندارید.</p>
+                @endforelse
+            </div>
+        </aside>
     </section>
 </x-app-layout>

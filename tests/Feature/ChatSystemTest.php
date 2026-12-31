@@ -71,7 +71,9 @@ class ChatSystemTest extends TestCase
             ->assertSee('storage/listings/chat-test/thumb.webp')
             ->assertSee('۱۰:۱۵')
             ->assertSee('data-chat-room')
-            ->assertSee('setInterval(refresh, 1000)')
+            ->assertSee('فهرست گفتگوهای خصوصی')
+            ->assertSee('setInterval(refresh, 5000)')
+            ->assertSee('chat-new-messages')
             ->assertDontSee('حذف چت');
 
         $this->actingAs($buyer)
@@ -80,6 +82,27 @@ class ChatSystemTest extends TestCase
             ->assertSee($seller->name);
 
         $this->assertSame(0, ChatMessage::unreadCountForUser($seller->id));
+    }
+
+    public function test_chat_message_polling_returns_only_messages_after_the_client_cursor(): void
+    {
+        [$seller, $buyer, $listing] = $this->listingPair();
+        $this->actingAs($buyer)->post(route('chats.from-listing', $listing));
+        $conversation = ChatConversation::firstOrFail();
+        $first = $conversation->messages()->create(['user_id' => $buyer->id, 'body' => 'پیام قبلی']);
+        $second = $conversation->messages()->create(['user_id' => $seller->id, 'body' => 'پیام تازه']);
+
+        $this->actingAs($buyer)
+            ->getJson(route('chats.messages.index', [$conversation, 'after_id' => $first->id]))
+            ->assertOk()
+            ->assertJsonPath('last_message_id', $second->id)
+            ->assertJsonPath('unread_count', 0)
+            ->assertJsonPath('html', fn (string $html): bool => str_contains($html, 'پیام تازه') && ! str_contains($html, 'پیام قبلی'));
+
+        $this->actingAs($buyer)
+            ->getJson(route('chats.messages.index', [$conversation, 'after_id' => $second->id]))
+            ->assertOk()
+            ->assertJsonPath('html', '');
     }
 
     public function test_chat_image_is_stored_and_archive_command_removes_conversation_and_image(): void
@@ -110,6 +133,23 @@ class ChatSystemTest extends TestCase
         $this->actingAs($seller)
             ->post(route('chats.from-listing', $listing))
             ->assertStatus(422);
+    }
+
+    public function test_conversation_and_messages_survive_permanent_listing_deletion(): void
+    {
+        [$seller, $buyer, $listing] = $this->listingPair();
+        $this->actingAs($buyer)->post(route('chats.from-listing', $listing));
+        $conversation = ChatConversation::firstOrFail();
+        $message = $conversation->messages()->create(['user_id' => $buyer->id, 'body' => 'گفتگوی حفظ‌شده']);
+
+        $listing->forceDelete();
+
+        $this->assertDatabaseHas('chat_conversations', ['id' => $conversation->id, 'listing_id' => null]);
+        $this->assertDatabaseHas('chat_messages', ['id' => $message->id, 'body' => 'گفتگوی حفظ‌شده']);
+        $this->actingAs($seller)->get(route('chats.show', $conversation))
+            ->assertOk()
+            ->assertSee('آگهی حذف‌شده')
+            ->assertSee('گفتگوی حفظ‌شده');
     }
 
     private function listingPair(): array
