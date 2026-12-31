@@ -110,7 +110,7 @@
 @endpush
 
 <x-app-layout title="چت با فروشنده">
-    <section class="chat-page mx-auto grid min-h-[calc(100dvh-8rem)] w-full max-w-6xl grid-cols-1 gap-4 px-4 pb-28 pt-5 sm:px-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(18rem,.85fr)]" dir="rtl"
+    <section class="chat-page mx-auto grid min-h-[calc(100dvh-8rem)] w-full max-w-6xl grid-cols-1 gap-4 px-4 pb-28 pt-5 sm:px-6 lg:h-[calc(100dvh-8rem)] lg:min-h-0 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-0 lg:px-0 lg:pb-0 lg:pt-0" dir="rtl"
         data-chat-room
         data-chat-messages-url="{{ route('chats.messages.index', $conversation) }}"
         data-chat-send-url="{{ route('chats.messages.store', $conversation) }}">
@@ -122,8 +122,8 @@
                 ? $conversation->seller
                 : $conversation->buyer;
         @endphp
-        <div class="chat-glass flex min-h-[min(72dvh,36rem)] flex-col overflow-hidden rounded-2xl lg:h-[calc(100dvh-9rem)] lg:min-h-[34rem]">
-            <div class="chat-glass flex items-center gap-3 rounded-none border-x-0 border-t-0 p-4">
+        <div class="chat-glass flex min-h-[min(72dvh,36rem)] flex-col overflow-hidden rounded-2xl lg:h-full lg:min-h-0 lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none lg:backdrop-blur-none">
+            <div class="chat-glass flex items-center gap-3 rounded-none border-x-0 border-t-0 p-4 lg:border-b lg:border-slate-200 lg:bg-white/70 lg:px-6 dark:lg:border-slate-800 dark:lg:bg-slate-900/70">
                 <a href="{{ $listing ? route('listings.show', $listing) : route('chats.index') }}"
                     class="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 transition hover:bg-slate-50 dark:hover:bg-slate-800">
                     <div class="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
@@ -142,7 +142,7 @@
                 </a>
             </div>
 
-            <div id="chat-messages" class="relative min-h-80 flex-1 space-y-3 overflow-y-auto bg-white/25 p-4 dark:bg-slate-950/20">
+            <div id="chat-messages" class="relative min-h-80 flex-1 space-y-3 overflow-y-auto bg-white/25 p-4 dark:bg-slate-950/20 lg:min-h-0 lg:px-8 lg:py-6">
                 @include('chats.partials.messages', ['messages' => $messages, 'currentUserId' => $currentUserId])
                 <button id="chat-new-messages" type="button" class="hidden sticky bottom-3 left-1/2 z-10 mx-auto -translate-x-1/2 rounded-full bg-primary px-4 py-2 text-xs font-bold text-white shadow-lg">
                     پیام جدید · رفتن به آخر گفتگو
@@ -150,7 +150,7 @@
             </div>
 
             <form id="chat-send-form" method="POST" action="{{ route('chats.messages.store', $conversation) }}" enctype="multipart/form-data"
-                class="chat-composer chat-glass mt-2 rounded-2xl p-3">
+                class="chat-composer chat-glass mt-2 rounded-2xl p-3 lg:bottom-0 lg:mt-0 lg:rounded-none lg:border-x-0 lg:border-b-0 lg:px-6 lg:py-4">
                 @csrf
                 <div class="flex items-end gap-2">
                     <label for="chat-image" aria-label="ارسال تصویر"
@@ -174,7 +174,7 @@
                 <p id="chat-error" class="mt-2 hidden text-xs font-bold text-error"></p>
             </form>
         </div>
-        <aside class="chat-glass hidden min-h-0 overflow-hidden rounded-2xl lg:flex lg:flex-col" aria-label="فهرست گفتگوهای خصوصی">
+        <aside class="chat-glass hidden min-h-0 overflow-hidden rounded-2xl lg:flex lg:flex-col lg:rounded-none lg:border-0 lg:border-l lg:border-slate-200 lg:bg-slate-50/75 lg:shadow-none lg:backdrop-blur-none dark:lg:border-slate-800 dark:lg:bg-slate-900/50" aria-label="فهرست گفتگوهای خصوصی">
             <header class="border-b border-white/50 p-4 dark:border-white/10">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="font-black text-neutral dark:text-white">گفتگوهای خصوصی</h2>
