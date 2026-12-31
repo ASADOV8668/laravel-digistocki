@@ -61,8 +61,6 @@ class ListingImportController extends Controller
                 }
                 $row['action'] = $submitted['action'] ?? ($row['supported'] && ! isset($row['inventory_match']) ? 'new' : 'skip');
                 $row['suggested_model_id'] = is_scalar($submitted['suggested_model_id'] ?? null) ? (string) $submitted['suggested_model_id'] : '';
-                $row['price_unit_choice'] = is_scalar($submitted['price_unit_choice'] ?? null) ? (string) $submitted['price_unit_choice'] : '';
-                $row['price_unit_confirmed'] = filter_var($submitted['price_unit_confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN);
                 $row['price'] = is_scalar($submitted['price'] ?? null) ? $submitted['price'] : $row['price'];
                 if (array_key_exists('price_on_request', $submitted)) {
                     $row['price_on_request'] = filter_var($submitted['price_on_request'], FILTER_VALIDATE_BOOLEAN);
@@ -161,15 +159,6 @@ class ListingImportController extends Controller
         }
         foreach ($rows as &$row) {
             $hasUnitInText = preg_match('/(?<!\pL)(?:میلیارد|میلیون|هزار|تومان|تومن|ریال|million|rial|m)(?!\pL)/iu', (string) ($row['raw'] ?? '')) === 1;
-            $row['price_unit'] = $hasUnitInText ? 'text' : ($defaultPriceUnit ?: '');
-            $row['price_unit_label'] = $hasUnitInText ? 'واحد از متن پیام' : match ($defaultPriceUnit) {
-                'toman' => 'تومان · پیش‌فرض فروشگاه',
-                'thousand_toman' => 'هزار تومان · پیش‌فرض فروشگاه',
-                'million_toman' => 'میلیون تومان · پیش‌فرض فروشگاه',
-                'rial' => 'ریال · پیش‌فرض فروشگاه',
-                default => 'نیازمند تعیین واحد',
-            };
-            $row['price_raw_amount'] = $this->rawPriceAmount((string) ($row['raw'] ?? ''));
             $row['price_unit_confirmation_required'] = ($row['price'] ?? null) !== null && ! $hasUnitInText && ! $defaultPriceUnit;
         }
         unset($row);
@@ -233,13 +222,6 @@ class ListingImportController extends Controller
             $raw = (string) ($row['raw'] ?? '');
             $hasUnit = preg_match('/(?<!\pL)(?:میلیارد|میلیون|هزار|تومان|تومن|ریال|million|rial|m)(?!\pL)/iu', $raw) === 1;
             $unit = $seller->storefront?->listing_import_price_unit;
-            $row['price_unit'] = $hasUnit ? 'text' : ($unit ?: '');
-            $row['price_unit_label'] = $hasUnit ? 'واحد از متن پیام' : match ($unit) {
-                'toman' => 'تومان · پیش‌فرض فروشگاه', 'thousand_toman' => 'هزار تومان · پیش‌فرض فروشگاه',
-                'million_toman' => 'میلیون تومان · پیش‌فرض فروشگاه', 'rial' => 'ریال · پیش‌فرض فروشگاه',
-                default => 'نیازمند تعیین واحد',
-            };
-            $row['price_raw_amount'] = $this->rawPriceAmount($raw);
             $row['price_unit_confirmation_required'] = ($row['price'] ?? null) !== null && ! $hasUnit && ! $unit;
         }
         unset($row);
@@ -368,23 +350,14 @@ class ListingImportController extends Controller
                         ]);
                     }
                 }
-                if (! empty($source['price_unit_confirmation_required'])) {
-                    $confirmedUnit = (string) ($submitted['price_unit_choice'] ?? '');
-                    if (! in_array($confirmedUnit, ['toman', 'thousand_toman', 'million_toman', 'rial'], true)
-                        || ! filter_var($submitted['price_unit_confirmed'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-                        throw ValidationException::withMessages(['rows.'.$index.'.price_unit_choice' => 'واحد و مبلغ این ردیف را انتخاب و تأیید کنید یا ردیف را رد کنید.']);
-                    }
-                }
                 $row = $source;
                 $row['price_on_request'] = filter_var($submitted['price_on_request'] ?? $source['price_on_request'] ?? false, FILTER_VALIDATE_BOOLEAN);
                 if ($row['price_on_request'] && ! app(SystemOptions::class)->allowContactPrice()) {
                     throw ValidationException::withMessages(['rows.'.$index.'.price' => 'امکان انتخاب «تماس بگیرید» در تنظیمات سیستم فعال نیست.']);
                 }
-                $row['price'] = $row['price_on_request'] ? null : (! empty($source['price_unit_confirmation_required'])
-                    ? $this->confirmedTomanPrice($submitted['price'] ?? null)
-                    : $this->normalizePrice($submitted['price'] ?? $source['price'] ?? null, (int) ($source['price'] ?? 0)));
-                if (! $row['price_on_request'] && ! empty($source['price_unit_confirmation_required']) && $row['price'] === null) {
-                    throw ValidationException::withMessages(['rows.'.$index.'.price' => 'مبلغ نهایی برحسب تومان معتبر نیست.']);
+                $row['price'] = $row['price_on_request'] ? null : $this->parseTomanPrice($submitted['price'] ?? $source['price'] ?? null);
+                if (! $row['price_on_request'] && ($row['price'] === null || $row['price'] <= 0)) {
+                    throw ValidationException::withMessages(['rows.'.$index.'.price' => 'قیمت را به تومان و بیشتر از صفر وارد کنید.']);
                 }
                 $row['description'] = trim((string) ($submitted['description'] ?? $source['description'] ?? ''));
                 $row['part_number'] = trim((string) ($submitted['part_number'] ?? $source['part_number'] ?? '')) ?: null;
@@ -747,18 +720,6 @@ class ListingImportController extends Controller
         }, $rows);
     }
 
-    private function rawPriceAmount(string $text): ?int
-    {
-        if (! preg_match_all('/(?<!\d)(\d{1,4}(?:[.,٬،\/]\d{3}){1,3}|\d{5,12})(?!\d)/u', $text, $matches)
-            || ($matches[1] ?? []) === []) {
-            return null;
-        }
-
-        $value = end($matches[1]);
-
-        return is_string($value) ? (int) preg_replace('/\D/u', '', $value) : null;
-    }
-
     private function sourceModelPhrase(string $raw): string
     {
         $line = trim((string) (preg_split('/\R/u', $raw, 2)[0] ?? ''));
@@ -787,27 +748,7 @@ class ListingImportController extends Controller
         return $date;
     }
 
-    private function normalizePrice(mixed $value, ?int $sourcePrice = null): ?int
-    {
-        $value = PersianDigits::toEnglish($value);
-        if (! is_scalar($value)) {
-            return null;
-        }
-        $raw = trim((string) $value);
-        if ($sourcePrice && preg_replace('/\D/', '', $raw) === (string) $sourcePrice) {
-            return $sourcePrice;
-        }
-        $hasThousandsSeparator = preg_match('/[,\/٬،]/u', $raw) === 1 || preg_match('/\.\d{3}(?:\D|$)/', $raw) === 1;
-        $normalized = preg_replace('/[^\d]/', '', $raw) ?? '';
-        if ($normalized === '') {
-            return null;
-        }
-        $number = (int) $normalized;
-
-        return $hasThousandsSeparator || $number < 1000000 ? $number * 1000 : $number;
-    }
-
-    private function confirmedTomanPrice(mixed $value): ?int
+    private function parseTomanPrice(mixed $value): ?int
     {
         $value = PersianDigits::toEnglish($value);
         if (! is_scalar($value)) {

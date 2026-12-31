@@ -279,8 +279,9 @@ class ListingImportTest extends TestCase
         $this->assertSame('مشکی فضایی', $color->fresh()->optionLabel('Space Black'));
     }
 
-    public function test_preview_requires_price_unit_confirmation_when_store_has_no_default(): void
+    public function test_preview_hides_price_unit_field_and_marks_inferred_amount_for_review(): void
     {
+        Storage::fake('public');
         $this->seed(CatalogSeeder::class);
         config(['listing_import.smart_mode' => false]);
         $admin = User::factory()->create(['role' => 'admin']);
@@ -289,7 +290,7 @@ class ListingImportTest extends TestCase
         SellerStore::create([
             'user_id' => $seller->id, 'slug' => 'ambiguous-price-'.$seller->id,
             'name' => 'فروشگاه آزمایشی', 'is_active' => true, 'approval_status' => 'approved',
-            'listing_import_parser_id' => $parser->id,
+            'can_post_listings' => true, 'listing_import_parser_id' => $parser->id,
         ]);
 
         $preview = $this->actingAs($admin)->post(route('admin.listing-imports.test.preview', ['seller' => $seller->id]), [
@@ -297,8 +298,22 @@ class ListingImportTest extends TestCase
         ])->assertOk();
         $row = $preview->viewData('rows')[0];
         $this->assertTrue($row['price_unit_confirmation_required']);
+        $this->assertSame(68500000, $row['price']);
+        $preview->assertDontSee('واحد مبلغ این ردیف مشخص نیست')
+            ->assertDontSee('price_unit_choice')
+            ->assertDontSee('price_unit_confirmed');
         $this->assertSame('manual', $row['field_evidence']['price']['level']);
-        $this->assertStringContainsString('تأیید', implode(' ', $row['issues']));
+        $this->assertStringContainsString('بررسی کنید', implode(' ', $row['issues']));
+
+        $media = $seller->addMedia(UploadedFile::fake()->create('iphone.jpg', 100, 'image/jpeg'))
+            ->toMediaCollection('listing-images', 'public');
+        $this->post(route('admin.listing-imports.test.store', ['seller' => $seller->id]), [
+            'token' => $preview->viewData('token'),
+            'listing_date' => $preview->viewData('listingDate'),
+            'rows' => [['enabled' => 1, 'action' => 'new', 'price' => '68500000', 'price_on_request' => 0]],
+            'media_ids' => [$media->id],
+        ])->assertRedirect(route('admin.listings.index'));
+        $this->assertDatabaseHas('listings', ['user_id' => $seller->id, 'price' => 68500000]);
     }
 
     public function test_unpriced_rows_can_be_skipped_or_created_as_contact_price(): void

@@ -35,11 +35,11 @@ final class ImportEvidenceAnalyzer
             $shortBarePrice = $price !== null && (int) $price > 0 && (int) $price < 1000000 && ! $hasExplicitUnit;
             $priceScore = $price === null ? 0 : ($unitNeedsConfirmation ? 20 : ($shortBarePrice ? 55 : 90));
             $priceMethod = $price === null ? 'قیمت مشخصی پیدا نشد'
-                : ($hasExplicitUnit ? 'عدد همراه با واحد پول/مقیاس صریح' : ($unitNeedsConfirmation ? 'واحد پیش‌فرض فروشگاه موجود نیست؛ تأیید فروشنده لازم است' : 'تفسیر عدد با واحد پیش‌فرض یا قواعد قیمت پروژه'));
+                : ($hasExplicitUnit ? 'عدد همراه با واحد پول/مقیاس صریح' : ($unitNeedsConfirmation ? 'واحد پیش‌فرض فروشگاه تنظیم نشده؛ مبلغ با قواعد تشخیص تفسیر شده و نیازمند بازبینی است' : 'تفسیر عدد با واحد پیش‌فرض یا قواعد قیمت پروژه'));
             $this->field($evidence, 'price', $price, $raw, $priceScore, $priceMethod,
                 $price === null ? 'missing' : ($unitNeedsConfirmation ? 'ambiguous' : 'confirmed'));
             if ($unitNeedsConfirmation) {
-                $issues[] = 'واحد قیمت مبهم است؛ تا انتخاب و تأیید واحد، ثبت این ردیف مجاز نیست.';
+                $issues[] = 'واحد قیمت صریح نیست؛ مبلغ پیشنهادی را بررسی کنید و در صورت نیاز اصلاح کنید.';
             } elseif ($shortBarePrice) {
                 $issues[] = 'واحد قیمت روشن نیست؛ مبلغ پیشنهادی را پیش از ثبت بررسی کنید.';
             }

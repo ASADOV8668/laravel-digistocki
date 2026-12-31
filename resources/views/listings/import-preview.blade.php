@@ -86,7 +86,6 @@
                     <article class="{{ $adminImport ? 'admin-import-glass-row' : 'rounded-lg border '.($row['supported'] ? 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900' : 'border-slate-200 bg-slate-50 opacity-75 dark:border-slate-800 dark:bg-slate-900/60').' shadow-sm' }} p-3" @if ($adminImport) data-import-supported="{{ $row['supported'] ? 'true' : 'false' }}" @endif>
                         <input type="hidden" name="rows[{{ $index }}][enabled]" :value="rows[{{ $index }}].supported ? 1 : 0">
                         <input type="hidden" name="rows[{{ $index }}][price]" :value="rows[{{ $index }}].price">
-                        <input type="hidden" name="rows[{{ $index }}][price_unit]" :value="rows[{{ $index }}].price_unit || ''">
                         <input type="hidden" name="rows[{{ $index }}][color]" :value="rows[{{ $index }}].color || ''">
                         <input type="hidden" name="media_ids[{{ $index }}]" :value="rows[{{ $index }}].media_id || ''">
                         @php
@@ -235,23 +234,6 @@
                                     <label class="block"><span class="mb-2 block text-xs font-bold text-slate-500">پارت نامبر</span><input type="text" dir="ltr" name="rows[{{ $index }}][part_number]" value="{{ old("rows.$index.part_number", $row['part_number'] ?? '') }}" class="w-full rounded-lg border-slate-200 text-sm dark:border-slate-700 dark:bg-slate-800"></label>
                                     <div>
                                         <label class="block"><span class="mb-1 block text-xs font-bold text-slate-500">قیمت (تومان)</span><input type="text" inputmode="numeric" dir="ltr" x-model="rows[{{ $index }}].price" :disabled="rows[{{ $index }}].price_on_request" class="w-full rounded-lg border-slate-200 text-sm focus:border-primary focus:ring-primary disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800"></label>
-                                        @if (!empty($row['price_unit_confirmation_required']))
-                                            <label class="mt-2 block text-xs font-bold text-amber-800">واحد مبلغ این ردیف مشخص نیست
-                                                <select name="rows[{{ $index }}][price_unit_choice]" x-model="rows[{{ $index }}].price_unit_choice" @change="applyPriceUnit({{ $index }})" class="mt-1 w-full rounded-lg border-amber-300 text-sm">
-                                                    <option value="">واحد را انتخاب کنید</option>
-                                                    <option value="toman">تومان</option>
-                                                    <option value="thousand_toman">هزار تومان</option>
-                                                    <option value="million_toman">میلیون تومان</option>
-                                                    <option value="rial">ریال</option>
-                                                </select>
-                                            </label>
-                                            <label class="mt-2 inline-flex items-center gap-2 text-xs font-bold text-amber-900">
-                                                <input type="checkbox" name="rows[{{ $index }}][price_unit_confirmed]" value="1" x-model="rows[{{ $index }}].price_unit_confirmed" :required="rows[{{ $index }}].action !== 'skip' && !rows[{{ $index }}].price_on_request" class="rounded border-amber-400 text-primary">
-                                                واحد و مبلغ نمایش‌داده‌شده را تأیید می‌کنم
-                                            </label>
-                                        @elseif (!empty($row['price_unit_label']))
-                                            <p class="mt-1 text-xs text-slate-500">{{ $row['price_unit_label'] }}</p>
-                                        @endif
                                         @if (app(\App\Services\SystemOptions::class)->allowContactPrice())
                                             <input type="hidden" name="rows[{{ $index }}][price_on_request]" value="0">
                                             <label class="mt-2 inline-flex items-center gap-2 text-xs font-bold">
@@ -342,7 +324,7 @@
         <script>
             function listingImportPreview(initialRows, colorOptions, mediaEndpoint) {
                 return {
-                    rows: initialRows.map(row => ({...row, action: row.action || (row.inventory_state === 'price_change' ? 'update' : row.inventory_state === 'new' ? 'new' : 'skip'), attributes: row.attributes || {}, attribute_definitions: row.attribute_definitions || [], media_id: row.media_id || null, media_url: row.media_url || '', upload_name: '', suggested_model_id: row.suggested_model_id || '', price_unit_choice: row.price_unit_choice || '', price_unit_confirmed: Boolean(row.price_unit_confirmed)})),
+                    rows: initialRows.map(row => ({...row, action: row.action || (row.inventory_state === 'price_change' ? 'update' : row.inventory_state === 'new' ? 'new' : 'skip'), attributes: row.attributes || {}, attribute_definitions: row.attribute_definitions || [], media_id: row.media_id || null, media_url: row.media_url || '', upload_name: '', suggested_model_id: row.suggested_model_id || ''})),
                     colorOptions, mediaEndpoint, mediaItems: [], mediaOpen: false, activeRow: null,
                     init() {
                         this.rows.forEach((row, index) => {
@@ -395,14 +377,6 @@
                         row.attributes = {...row.attributes, [attribute.id]: value};
                         if (attribute.slug === 'color' && !row.media_id && !row.upload_name) {
                             row.media_url = row.color_image_urls?.[String(value)] || '';
-                        }
-                    },
-                    applyPriceUnit(index) {
-                        const row = this.rows[index];
-                        const amount = Number(row.price_raw_amount || 0);
-                        const multiplier = {toman: 1, thousand_toman: 1000, million_toman: 1000000, rial: 0.1}[row.price_unit_choice];
-                        if (Number.isFinite(amount) && multiplier) {
-                            row.price = String(Math.floor(amount * multiplier));
                         }
                     },
                     selectSuggestedModel(index) {
