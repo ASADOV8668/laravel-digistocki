@@ -54,7 +54,7 @@
                         class="h-5 w-5" /> <span class="sidebar-label">ایمپورت آگهی</span></a>
             @endif
             @if (auth()->user()->can('create', \App\Models\PriceList::class))
-                <button type="button" @click="$dispatch('open-price-list-publisher')"
+                <button type="button" data-price-list-open aria-haspopup="dialog" aria-controls="price-list-publisher-modal"
                     @if (request()->routeIs('seller.price-lists.*')) aria-current="page" @endif
                     class="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-start text-sm font-semibold text-neutral hover:bg-primary-50 hover:text-primary focus:outline-none focus:ring-4 focus:ring-primary/20 dark:text-slate-100 dark:hover:bg-primary/10"><x-heroicon-o-queue-list
                         class="h-5 w-5" /> <span class="sidebar-label">انتشار لیست قیمت</span></button>
@@ -104,31 +104,29 @@
 @auth
     @if (auth()->user()->can('create', \App\Models\PriceList::class))
         @php($priceListStore = auth()->user()->storefront)
-        <div x-data="{ open: false }" @open-price-list-publisher.window="open = true; $nextTick(() => $refs.priceListText.focus())"
-            @keydown.escape.window="open = false" x-cloak x-show="open" x-transition.opacity
-            class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"
-            role="dialog" aria-modal="true" aria-labelledby="price-list-publisher-title">
-            <div @click.outside="open = false" x-transition
-                class="chat-glass w-full max-w-2xl rounded-3xl border border-white/60 p-4 shadow-2xl sm:p-6 dark:border-white/10">
+        <dialog id="price-list-publisher-modal"
+            aria-labelledby="price-list-publisher-title"
+            class="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-3xl border-0 bg-transparent p-0 text-inherit backdrop:bg-slate-950/55 backdrop:backdrop-blur-sm">
+            <div class="chat-glass rounded-3xl border border-white/60 p-4 shadow-2xl sm:p-6 dark:border-white/10">
                 <div class="flex items-start justify-between gap-4">
                     <div><h2 id="price-list-publisher-title" class="text-lg font-black">انتشار لیست قیمت</h2>
                         <p class="mt-1 text-sm text-slate-500">متن فهرست فروشگاه {{ $priceListStore->name }} را وارد کنید. پیش از انتشار، ردیف‌های تشخیص‌داده‌شده را بررسی و تأیید می‌کنید.</p></div>
-                    <button type="button" @click="open = false" aria-label="بستن" class="rounded-xl p-2 text-slate-500 hover:bg-white/50 dark:hover:bg-slate-900/50"><x-heroicon-o-x-mark class="h-5 w-5" /></button>
+                    <button type="button" data-price-list-close aria-label="بستن" class="rounded-xl p-2 text-slate-500 hover:bg-white/50 dark:hover:bg-slate-900/50"><x-heroicon-o-x-mark class="h-5 w-5" /></button>
                 </div>
                 <form method="POST" action="{{ route('seller.price-lists.analyze') }}" class="mt-4 space-y-3" data-price-list-analyze>
                     @csrf
                     <input type="hidden" name="store_id" value="{{ $priceListStore->id }}">
                     <input name="title" maxlength="160" placeholder="عنوان اختیاری، مثل لیست قیمت امروز"
                         class="w-full rounded-2xl border-white/60 bg-white/70 text-sm dark:border-slate-700 dark:bg-slate-900/70">
-                    <textarea x-ref="priceListText" name="text" rows="10" maxlength="{{ config('price_lists.max_text_length', 40000) }}" required dir="auto"
+                    <textarea data-price-list-text name="text" rows="10" maxlength="{{ config('price_lists.max_text_length', 40000) }}" required dir="auto"
                         placeholder="متن لیست قیمت را اینجا جای‌گذاری کنید..."
                         class="w-full rounded-2xl border-white/60 bg-white/70 text-sm leading-7 dark:border-slate-700 dark:bg-slate-900/70"></textarea>
                     <div class="flex flex-wrap justify-end gap-2">
-                        <button type="button" @click="open = false" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold">انصراف</button>
+                        <button type="button" data-price-list-close class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold">انصراف</button>
                         <button type="submit" class="rounded-xl bg-primary px-5 py-2 text-sm font-black text-white">تحلیل و رفتن به پیش‌نمایش</button>
                     </div>
                 </form>
             </div>
-        </div>
+        </dialog>
     @endif
 @endauth

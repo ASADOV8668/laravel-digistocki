@@ -98,6 +98,37 @@ if (publicDrawer) {
     });
 }
 
+const priceListPublisherDialog = document.getElementById('price-list-publisher-modal');
+if (priceListPublisherDialog instanceof HTMLDialogElement) {
+    let priceListPublisherTrigger = null;
+    const priceListText = priceListPublisherDialog.querySelector('[data-price-list-text]');
+
+    document.addEventListener('click', (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+
+        const openButton = target.closest('[data-price-list-open]');
+        if (openButton) {
+            priceListPublisherTrigger = openButton;
+            priceListPublisherDialog.showModal();
+            requestAnimationFrame(() => priceListText?.focus({ preventScroll: true }));
+            return;
+        }
+
+        if (target.closest('[data-price-list-close]')) {
+            priceListPublisherDialog.close();
+        }
+    });
+
+    priceListPublisherDialog.addEventListener('click', (event) => {
+        if (event.target === priceListPublisherDialog) priceListPublisherDialog.close();
+    });
+    priceListPublisherDialog.addEventListener('close', () => {
+        priceListPublisherTrigger?.focus({ preventScroll: true });
+        priceListPublisherTrigger = null;
+    });
+}
+
 // Keep the drawer invisible until its initial closed state has been restored.
 document.documentElement.classList.remove('drawer-pending');
 

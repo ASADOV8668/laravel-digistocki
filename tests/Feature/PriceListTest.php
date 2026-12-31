@@ -174,7 +174,10 @@ class PriceListTest extends TestCase
         $this->actingAs($seller)->get(route('seller.price-lists.create'))
             ->assertOk()
             ->assertSee('انتشار لیست قیمت')
-            ->assertSee('open-price-list-publisher');
+            ->assertSee('data-price-list-open')
+            ->assertSee('price-list-publisher-modal')
+            ->assertSee('data-price-list-text')
+            ->assertSee('data-price-list-close');
     }
 
     public function test_seller_can_add_a_manual_catalog_row_to_the_parsed_preview(): void
