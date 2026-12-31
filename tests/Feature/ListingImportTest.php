@@ -254,6 +254,31 @@ class ListingImportTest extends TestCase
         $this->assertDatabaseHas('listing_import_runs', ['id' => $run->id, 'status' => 'rolled_back']);
     }
 
+    public function test_import_preview_shows_canonical_color_value_instead_of_persian_display_label(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $seller = User::factory()->create();
+        $parser = ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail();
+        $color = Attribute::query()->where('slug', 'color')->firstOrFail();
+        $color->update([
+            'options' => array_values(array_unique([...$color->options, 'Space Black'])),
+            'option_labels' => ['Space Black' => 'مشکی فضایی'],
+        ]);
+        SellerStore::create([
+            'user_id' => $seller->id, 'slug' => 'canonical-color-preview-'.$seller->id,
+            'name' => 'فروشگاه آزمایشی', 'is_active' => true, 'approval_status' => 'approved',
+            'listing_import_parser_id' => $parser->id,
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('admin.listing-imports.test.preview', ['seller' => $seller->id]), [
+            'text' => "iPhone 13 128GB Space Black\n💰165000000 تومان",
+        ])->assertOk();
+
+        $response->assertSee("attribute.slug === 'color' ? option : (attribute.option_labels?.[option] || option)", false);
+        $this->assertSame('مشکی فضایی', $color->fresh()->optionLabel('Space Black'));
+    }
+
     public function test_preview_requires_price_unit_confirmation_when_store_has_no_default(): void
     {
         $this->seed(CatalogSeeder::class);
