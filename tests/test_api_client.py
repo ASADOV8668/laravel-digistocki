@@ -277,6 +277,71 @@ class ApiClientTests(unittest.TestCase):
             urlopen.assert_not_called()
             self.assertEqual(store.queued_count(), 1)
 
+    def test_authorized_delivery_batch_is_not_blocked_by_old_unauthorized_messages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            for message_id in range(1, 106):
+                store.add({"channel_id": 44, "channel_username": "revoked", "message_id": message_id,
+                           "published_at": f"2026-12-24T08:{message_id % 60:02d}:00+00:00", "text": "old"})
+            store.add({"channel_id": 45, "channel_username": "@approved", "message_id": 500,
+                       "published_at": "2026-12-24T09:00:00+00:00", "text": "new authorized message"})
+
+            total, authorized, unauthorized = store.queued_counts(("approved",))
+            batch = store.queued(allowed_channels=("approved",))
+
+            self.assertEqual((total, authorized, unauthorized), (106, 1, 105))
+            self.assertEqual([(item["channel_username"], item["message_id"]) for item in batch], [("@approved", 500)])
+            with patch("api_client.urlopen", return_value=FakeResponse()):
+                self.assertEqual(deliver_pending(store, "https://example.test/inbox", "secret",
+                                                 allowed_channels=("approved",)), 1)
+            self.assertEqual(store.queued_count(), 105)
+
+    def test_media_message_does_not_replace_channel_allowlist_for_later_items(self):
+        with tempfile.TemporaryDirectory() as folder:
+            photo = Path(folder) / "phone.jpg"
+            photo.write_bytes(b"photo bytes")
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            store.add({"channel_id": 44, "channel_username": "approved", "message_id": 1,
+                       "published_at": "2026-12-24T08:30:00+00:00", "text": "photo",
+                       "media_items": [{"path": str(photo), "name": "phone.jpg", "mime_type": "image/jpeg"}]})
+            store.add({"channel_id": 44, "channel_username": "approved", "message_id": 2,
+                       "published_at": "2026-12-24T08:31:00+00:00", "text": "text only"})
+            store.add({"channel_id": 45, "channel_username": "revoked", "message_id": 3,
+                       "published_at": "2026-12-24T08:32:00+00:00", "text": "must not send"})
+            output = io.StringIO()
+
+            with patch("api_client.urlopen", return_value=FakeResponse()) as urlopen:
+                with redirect_stdout(output):
+                    self.assertEqual(deliver_pending(store, "https://example.test/inbox", "secret",
+                                                     allowed_channels=("approved",)), 2)
+
+            self.assertEqual(urlopen.call_count, 2)
+            self.assertEqual(store.queued_count(), 1)
+            self.assertIn("unauthorized_pending=1", output.getvalue())
+            self.assertIn("Delivery response for approved:1", output.getvalue())
+            self.assertIn("Delivery response for approved:2", output.getvalue())
+
+    def test_invalid_media_is_logged_and_does_not_hide_later_authorized_items(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = MessageStore(Path(folder) / "messages.sqlite3")
+            store.add({"channel_id": 44, "channel_username": "approved", "message_id": 1,
+                       "published_at": "2026-12-24T08:30:00+00:00", "text": "photo",
+                       "media_items": [{"path": str(Path(folder) / "missing.jpg"),
+                                        "name": "missing.jpg", "mime_type": "image/jpeg"}]})
+            store.add({"channel_id": 44, "channel_username": "approved", "message_id": 2,
+                       "published_at": "2026-12-24T08:31:00+00:00", "text": "text only"})
+            output = io.StringIO()
+
+            with patch("api_client.urlopen", return_value=FakeResponse()) as urlopen:
+                with redirect_stdout(output):
+                    self.assertEqual(deliver_pending(store, "https://example.test/inbox", "secret",
+                                                     allowed_channels=("approved",)), 1)
+
+            self.assertEqual(urlopen.call_count, 1)
+            self.assertIn("media_file_missing", output.getvalue())
+            self.assertIn("Delivery response for approved:2", output.getvalue())
+            self.assertEqual(store.queued_count(), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

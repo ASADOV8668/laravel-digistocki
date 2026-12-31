@@ -13,7 +13,14 @@ from storage import MessageStore
 
 
 def _http_error_summary(exc: HTTPError) -> str:
-    status = f"HTTP Error {exc.code}: {exc.reason}"
+    headers = exc.headers or {}
+    content_type = headers.get("Content-Type", "unknown") if hasattr(headers, "get") else "unknown"
+    route_ack = headers.get("X-DigiStocki-Ingest-Ack", "") if hasattr(headers, "get") else ""
+    status = (
+        f"HTTP Error {exc.code}: {exc.reason}; "
+        f"content_type={str(content_type).split(';', 1)[0][:80]}; "
+        f"route_ack={'present' if route_ack else 'missing'}"
+    )
     if exc.code != 422:
         return status
 
@@ -177,12 +184,14 @@ def deliver_pending(
         print("Site API is not configured; messages remain in the durable local queue.")
         return 0
     delivered = 0
-    allowed = {channel.strip().lstrip("@").lower() for channel in allowed_channels} if allowed_channels is not None else None
-    skipped = 0
-    for item in store.queued():
-        if allowed is not None and item["channel_username"].strip().lstrip("@").lower() not in allowed:
-            skipped += 1
-            continue
+    pending_count, authorized_count, skipped = store.queued_counts(allowed_channels)
+    queued_items = store.queued(allowed_channels=allowed_channels)
+    print(
+        f"Delivery queue scan: pending={pending_count}; authorized_pending={authorized_count}; "
+        f"batch_size={len(queued_items)}; unauthorized_pending={skipped}.",
+        flush=True,
+    )
+    for item in queued_items:
         payload = {"messages": [{
             "channel_id": item["channel_id"],
             "channel_username": item["channel_username"],
@@ -200,31 +209,45 @@ def deliver_pending(
             }]
         if media_items:
             if len(media_items) > 10:
-                store.failed(item["channel_id"], item["message_id"], "Message contains more than 10 media items")
+                reason = f"media_count_over_limit ({len(media_items)}>10)"
+                store.failed(item["channel_id"], item["message_id"], reason)
+                print(f"Delivery deferred for {item['channel_username']}:{item['message_id']}: {reason}; kept_queued=yes", flush=True)
                 continue
             files = []
             total_bytes = 0
-            invalid = False
-            allowed = {"image/jpeg", "image/png", "image/webp", "image/gif",
-                       "video/mp4", "video/quicktime", "video/webm", "video/x-m4v"}
+            invalid_reason = None
+            allowed_media_types = {"image/jpeg", "image/png", "image/webp", "image/gif",
+                                   "video/mp4", "video/quicktime", "video/webm", "video/x-m4v"}
             for entry in media_items:
                 media_path = Path(entry.get("path", ""))
                 mime_type = entry.get("mime_type", "")
-                if not media_path.is_file() or mime_type not in allowed:
-                    invalid = True
+                if not media_path.is_file():
+                    invalid_reason = "media_file_missing"
                     break
-                data = media_path.read_bytes()
+                if mime_type not in allowed_media_types:
+                    invalid_reason = "media_type_unsupported"
+                    break
+                try:
+                    data = media_path.read_bytes()
+                except OSError as exc:
+                    invalid_reason = f"media_file_unreadable ({type(exc).__name__})"
+                    break
                 if len(data) > 50 * 1024 * 1024 or (mime_type.startswith("image/") and len(data) > 10 * 1024 * 1024):
-                    invalid = True
+                    invalid_reason = f"media_file_over_limit ({len(data)} bytes)"
                     break
                 total_bytes += len(data)
                 if total_bytes > 50 * 1024 * 1024:
-                    invalid = True
+                    invalid_reason = f"combined_media_over_limit ({total_bytes} bytes)"
                     break
                 name = re.sub(r"[^A-Za-z0-9._-]", "_", entry.get("name") or media_path.name)[:120]
                 files.append((name or media_path.name, mime_type, data))
-            if invalid:
-                store.failed(item["channel_id"], item["message_id"], "Media file missing or exceeds review-queue limits")
+            if invalid_reason:
+                store.failed(item["channel_id"], item["message_id"], invalid_reason)
+                print(
+                    f"Delivery deferred for {item['channel_username']}:{item['message_id']}: "
+                    f"{invalid_reason}; media_count={len(media_items)}; kept_queued=yes",
+                    flush=True,
+                )
                 continue
             boundary = "----DigiStocki" + uuid.uuid4().hex
             # The Laravel multipart endpoint expects the `messages` field to
@@ -246,12 +269,19 @@ def deliver_pending(
         else:
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             content_type = "application/json"
+        print(
+            f"Delivery started for {item['channel_username']}:{item['message_id']}: "
+            f"media_count={len(media_items)}; request_bytes={len(body)}; "
+            f"endpoint={_safe_endpoint(url)}; max_attempts={attempts}.",
+            flush=True,
+        )
         for attempt in range(attempts):
             request = Request(url, data=body, method="POST", headers={
                 "Authorization": f"Bearer {token}", "Content-Type": content_type,
                 "Accept": "application/json",
                 "Idempotency-Key": f"telegram:{item['channel_id']}:{item['message_id']}",
             })
+            started = time.monotonic()
             try:
                 with urlopen(request, timeout=20) as response:
                     if 200 <= response.status < 300:
@@ -274,7 +304,7 @@ def deliver_pending(
                         delivered += 1
                         print(
                             f"Delivery response for {item['channel_username']}:{item['message_id']}: {summary}; "
-                            f"sent_media={len(media_items)}",
+                            f"sent_media={len(media_items)}; elapsed_ms={int((time.monotonic() - started) * 1000)}",
                             flush=True,
                         )
                         break
@@ -283,15 +313,16 @@ def deliver_pending(
                 summary = _http_error_summary(exc)
                 if attempt + 1 == attempts:
                     store.failed(item["channel_id"], item["message_id"], summary)
-                    print(f"Delivery deferred for {item['channel_username']}:{item['message_id']}: {summary}")
+                    print(f"Delivery deferred for {item['channel_username']}:{item['message_id']}: attempts={attempt + 1}; {summary}; kept_queued=yes", flush=True)
                 else:
+                    print(f"Delivery retry for {item['channel_username']}:{item['message_id']}: attempt={attempt + 1}; {summary}", flush=True)
                     time.sleep(2 ** attempt)
             except (URLError, TimeoutError, RuntimeError) as exc:
+                reason = f"{type(exc).__name__}: {getattr(exc, 'reason', str(exc))}"
                 if attempt + 1 == attempts:
-                    store.failed(item["channel_id"], item["message_id"], str(exc))
-                    print(f"Delivery deferred for {item['channel_username']}:{item['message_id']}: {exc}")
+                    store.failed(item["channel_id"], item["message_id"], reason)
+                    print(f"Delivery deferred for {item['channel_username']}:{item['message_id']}: attempts={attempt + 1}; {reason}; kept_queued=yes", flush=True)
                 else:
+                    print(f"Delivery retry for {item['channel_username']}:{item['message_id']}: attempt={attempt + 1}; {reason}", flush=True)
                     time.sleep(2 ** attempt)
-    if skipped:
-        print(f"Skipped {skipped} queued message(s) from channels not currently authorized by DigiStocki.")
     return delivered

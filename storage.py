@@ -100,10 +100,25 @@ class MessageStore:
                 media_path.unlink(missing_ok=True)
         return inserted
 
-    def queued(self, limit: int = 100) -> list[dict]:
+    @staticmethod
+    def _normalized_channels(channels: tuple[str, ...] | list[str]) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(channel.strip().lstrip("@").lower() for channel in channels if channel.strip()))
+
+    def queued(self, limit: int = 100, allowed_channels: tuple[str, ...] | None = None) -> list[dict]:
+        parameters: list[object] = []
+        query = "SELECT * FROM messages WHERE status='queued'"
+        if allowed_channels is not None:
+            allowed = self._normalized_channels(allowed_channels)
+            if not allowed:
+                return []
+            placeholders = ", ".join("?" for _ in allowed)
+            query += f" AND lower(ltrim(trim(channel_username), '@')) IN ({placeholders})"
+            parameters.extend(allowed)
+        query += " ORDER BY created_at, channel_id, message_id LIMIT ?"
+        parameters.append(limit)
         with self.connect() as db:
             rows = [dict(row) for row in db.execute(
-                "SELECT * FROM messages WHERE status='queued' ORDER BY created_at, channel_id, message_id LIMIT ?", (limit,)
+                query, parameters
             )]
         for row in rows:
             raw_items = row.get("media_items_json")
@@ -144,6 +159,23 @@ class MessageStore:
     def queued_count(self) -> int:
         with self.connect() as db:
             return int(db.execute("SELECT COUNT(*) FROM messages WHERE status='queued'").fetchone()[0])
+
+    def queued_counts(self, allowed_channels: tuple[str, ...] | None = None) -> tuple[int, int, int]:
+        """Return total, authorized, and unauthorized pending counts without changing rows."""
+        with self.connect() as db:
+            total = int(db.execute("SELECT COUNT(*) FROM messages WHERE status='queued'").fetchone()[0])
+            if allowed_channels is None:
+                return total, total, 0
+            allowed = self._normalized_channels(allowed_channels)
+            if not allowed:
+                return total, 0, total
+            placeholders = ", ".join("?" for _ in allowed)
+            authorized = int(db.execute(
+                "SELECT COUNT(*) FROM messages WHERE status='queued' "
+                f"AND lower(ltrim(trim(channel_username), '@')) IN ({placeholders})",
+                allowed,
+            ).fetchone()[0])
+        return total, authorized, total - authorized
 
     def cleanup_media(self, orphan_retention_hours: int = 24) -> tuple[int, int]:
         """Remove delivered media and old unreferenced files, preserving queued media.
