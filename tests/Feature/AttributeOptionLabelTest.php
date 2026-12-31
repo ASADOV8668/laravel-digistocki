@@ -40,4 +40,24 @@ class AttributeOptionLabelTest extends TestCase
         $this->assertSame('آبی آسمانی', $color->optionLabel('Sky Blue'));
         $this->assertSame('Unknown Color', $color->optionLabel('Unknown Color'));
     }
+
+    public function test_color_label_data_migration_populates_translations_and_preserves_admin_edits(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $color = Attribute::query()->where('slug', 'color')->firstOrFail();
+        $color->update([
+            'options' => ['Coral', 'Burgundy', 'Space Black', 'Graphite'],
+            'option_labels' => ['Graphite' => 'خاکستری گرافیتی'],
+        ]);
+
+        $migration = require database_path('migrations/2026_12_31_000100_populate_persian_color_option_labels.php');
+        $migration->up();
+        $color->refresh();
+
+        $this->assertSame('مرجانی', $color->option_labels['Coral']);
+        $this->assertSame('زرشکی', $color->option_labels['Burgundy']);
+        $this->assertSame('مشکی فضایی', $color->option_labels['Space Black']);
+        $this->assertSame('خاکستری گرافیتی', $color->option_labels['Graphite']);
+        $this->assertSame(['Coral', 'Burgundy', 'Space Black', 'Graphite'], $color->options);
+    }
 }
