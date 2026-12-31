@@ -34,7 +34,7 @@ final class CatalogColorMatcher
         '🩶' => 'خاکستری',
     ];
 
-    public function match(string $raw, ?string $detected, array $options, ?string $configured = null): ?string
+    public function match(string $raw, ?string $detected, array $options, ?string $configured = null, array $optionLabels = []): ?string
     {
         if ($options === []) {
             return $configured ?? $detected;
@@ -44,11 +44,26 @@ final class CatalogColorMatcher
             $detected = null;
         }
 
+        $text = $this->normalize($raw);
+        $displayMatches = [];
+        foreach ($options as $option) {
+            $displayLabel = $this->normalize((string) ($optionLabels[$option] ?? ''));
+            if ($displayLabel !== '' && $this->contains($text, $displayLabel)) {
+                $displayMatches[$option] = $displayLabel;
+            }
+        }
+        if ($displayMatches !== []) {
+            $displayMatches = array_filter($displayMatches, fn (string $label) => ! array_filter(
+                $displayMatches,
+                fn (string $other) => $other !== $label && $this->contains($other, $label),
+            ));
+
+            return count($displayMatches) === 1 ? (string) array_key_first($displayMatches) : null;
+        }
         if ($detected !== null && in_array($detected, $options, true)) {
             return $detected;
         }
 
-        $text = $this->normalize($raw);
         $labels = [];
         foreach ($options as $option) {
             $labels[$option] = $this->normalize($option);

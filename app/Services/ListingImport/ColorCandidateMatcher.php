@@ -25,7 +25,7 @@ final class ColorCandidateMatcher
         ['desert', 'desert titanium', 'دزرت', 'تیتانیوم صحرایی', 'صحرایی'],
     ];
 
-    public function match(string $text, array $candidates, array $options): ?string
+    public function match(string $text, array $candidates, array $options, array $optionLabels = []): ?string
     {
         $text = $this->normalize($text);
         $explicit = [];
@@ -34,7 +34,10 @@ final class ColorCandidateMatcher
         $candidateLabels = array_merge([], ...array_map($this->labels(...), $candidates));
 
         foreach ($options as $option) {
-            $labels = $this->labels($option);
+            $labels = array_values(array_unique(array_merge(
+                $this->labels($option),
+                isset($optionLabels[$option]) ? $this->labels((string) $optionLabels[$option]) : [],
+            )));
             $written = array_filter($labels, fn (string $label): bool => $this->contains($text, $label));
             if ($written !== []) {
                 $explicit[$option] = $written;
@@ -47,7 +50,7 @@ final class ColorCandidateMatcher
                 }
             }
 
-            $normalizedOption = $this->normalize($option);
+            $normalizedOption = $this->normalize($option.' '.(string) ($optionLabels[$option] ?? ''));
             foreach ($candidateLabels as $label) {
                 if ($this->contains($normalizedOption, $label)) {
                     $compound[$option] = true;

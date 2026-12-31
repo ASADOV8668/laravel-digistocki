@@ -853,6 +853,58 @@ TEXT
         $this->assertSame('صورتی', $row['attributes'][$colorId]);
     }
 
+    public function test_unified_parser_recognizes_persian_and_english_model_lines_and_checkmarked_healthy_status(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $parser = ListingImportParser::where('key', 'unified_price_list')->firstOrFail();
+        $registry = app(ListingImportParserRegistry::class);
+        $rows = $registry->make($parser)->parse("آیفون 12 نرمال 128\n✅بدون توضیحات\n💵 165,000,000\niPhone 12 128GB\n✅ no description\n💵 166,000,000")['items'];
+
+        $this->assertCount(2, $rows);
+        $this->assertSame('iPhone 12', $rows[0]['model_name']);
+        $this->assertSame('iPhone 12', $rows[1]['model_name']);
+        foreach ($rows as $row) {
+            $this->assertTrue($row['registered']);
+            $this->assertSame('سالم', $row['attributes'][Attribute::where('slug', 'screen_condition')->value('id')]);
+            $this->assertSame('سالم', $row['attributes'][Attribute::where('slug', 'body_condition')->value('id')]);
+        }
+    }
+
+    public function test_persian_samsung_model_prefix_is_resolved_in_linear_import(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $parser = ListingImportParser::where('key', 'unified_price_list')->firstOrFail();
+        $rows = app(ListingImportParserRegistry::class)->make($parser)
+            ->parse("سامسونگ S24 Ultra 256\n💵 200,000,000\nگلکسی A15 128\n💵 100,000,000")['items'];
+
+        $this->assertCount(2, $rows);
+        $this->assertSame('Galaxy S24 Ultra', $rows[0]['model_name']);
+        $this->assertSame('Galaxy A15', $rows[1]['model_name']);
+    }
+
+    public function test_color_detection_uses_model_color_labels_and_configured_emoji_candidates(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $color = Attribute::where('slug', 'color')->firstOrFail();
+        $labels = $color->option_labels ?? [];
+        $labels['مشکی'] = 'مشکی فضایی';
+        $color->update(['option_labels' => $labels, 'options' => array_values(array_unique([...$color->options, 'Coral']))]);
+
+        $parser = ListingImportParser::where('key', 'unified_price_list')->firstOrFail();
+        $colorId = $color->id;
+        $registry = app(ListingImportParserRegistry::class);
+        $labelRow = $registry->make($parser)->parse("iPhone 13 Pro 256GB CH مشکی فضایی\n💵 165,000,000")['items'][0];
+        $this->assertSame('مشکی', $labelRow['attributes'][$colorId]);
+
+        $xr = PhoneModel::where('name_en', 'iPhone XR')->firstOrFail();
+        ModelAttribute::query()->where('phone_model_id', $xr->id)->where('attribute_id', $colorId)
+            ->update(['custom_options' => ['Coral']]);
+        ListingImportTerm::create(['emoji' => '🩵', 'meaning' => 'رنگ سفارشی', 'color_candidates' => ['Coral']]);
+        $emojiRow = $registry->make($parser)->parse("🩵iPhone XR 128GB\n💵 165,000,000")['items'][0];
+
+        $this->assertSame('Coral', $emojiRow['attributes'][$colorId]);
+    }
+
     public function test_import_uses_tehran_jalali_date_and_shows_errors_on_the_affected_row(): void
     {
         $this->travelTo(Carbon::parse('2026-11-24 21:00:00', 'UTC'));

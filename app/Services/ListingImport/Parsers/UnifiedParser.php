@@ -14,7 +14,7 @@ class UnifiedParser extends AbstractListingImportParser
 
     private const SYMBOL_PRICE_LINE = '/^[^\pL\pN\s]+\h*\d/u';
 
-    private const MODEL = '/^(?:'.self::EMOJI.'|\s)*(?<model>(?:apple\s+)?(?:(?:iphone|آیفون|ایفون)\s*)?(?:\d{1,2}(?!\d|[.,\/%٪])(?=\s|$|pro|plus|mini|normal|max|pm|pmax)|xs(?:\s*max)?\b|xr\b|se\b|duo\b).*|(?:galaxy|samsung|xiaomi|redmi|poco)\b.*)/iu';
+    private const MODEL = '/^(?:'.self::EMOJI.'|\s)*(?<model>(?:apple\s+)?(?:(?:iphone|آیفون|ایفون)\s*)?(?:\d{1,2}(?!\d|[.,\/%٪])(?=\s|$|pro|plus|mini|normal|max|pm|pmax)|xs(?:\s*max)?\b|xr\b|se\b|duo\b).*|(?:galaxy|samsung|xiaomi|redmi|poco)\b.*|(?:سامسونگ|گلکسی|شیائومی|شیاومی|ردمی|پوکو)(?=\s|$).*|(?:s|a)\d{1,2}(?=\s|$).*)/iu';
 
     private const PRICE = '/(?<!\d)(\d{1,4}(?:[.,٬،\/]\d{3}){1,3}|\d{5,12})(?:\s*(m|million|میلیون|هزار|تومان|تومن|ریال|rial))?(?!\d)/iu';
 
@@ -436,12 +436,17 @@ class UnifiedParser extends AbstractListingImportParser
 
         $raw = implode("\n", $record['lines']);
         $model = $record['model'];
-        $modelText = preg_match('/^(?:galaxy|samsung|xiaomi|redmi|poco)\b/iu', $model)
-            ? $model
-            : 'iphone '.strtr(preg_replace('/^(?:apple\s+)?(?:(?:iphone|آیفون|ایفون)\s*)?/iu', '', $model), [
+        $modelText = preg_match('/^(?:galaxy|samsung|xiaomi|redmi|poco|سامسونگ|گلکسی|شیائومی|شیاومی|ردمی|پوکو)(?=\s|$)/iu', $model)
+            ? preg_replace_callback('/^(سامسونگ|گلکسی|شیائومی|شیاومی|ردمی|پوکو)(?=\s|$)/iu', static fn (array $match): string => match (mb_strtolower($match[1])) {
+                'سامسونگ', 'گلکسی' => 'Galaxy',
+                'شیائومی', 'شیاومی' => 'Xiaomi',
+                'ردمی' => 'Redmi',
+                'پوکو' => 'Poco',
+            }, $model) ?? $model
+            : (preg_match('/^(?:s|a)\d{1,2}(?=\s|$)/iu', $model) ? 'Galaxy '.$model : 'iphone '.strtr(preg_replace('/^(?:apple\s+)?(?:(?:iphone|آیفون|ایفون)\s*)?/iu', '', $model), [
                 'پرو مکس' => 'Pro Max', 'پرومکس' => 'Pro Max', 'پرو' => 'Pro', 'پلاس' => 'Plus', 'مینی' => 'Mini',
-            ]);
-        $modelText = preg_replace('/\b(?:نرمال|normal)\b/iu', '', $modelText) ?? $modelText;
+            ]));
+        $modelText = preg_replace('/(?<![\pL\pN])(?:نرمال|normal)(?![\pL\pN])/iu', '', $modelText) ?? $modelText;
         $modelText = preg_replace('/\s+(?:32|64|128|256|512|1024|2048)(?:\s*(?:gb|g))?\s*$/iu', '', trim($modelText)) ?? $modelText;
         $details = str_replace(["\u{FE0E}", "\u{FE0F}"], '', $raw);
         $activation = $record['activation'] ?? null;

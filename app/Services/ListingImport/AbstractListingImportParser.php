@@ -163,11 +163,12 @@ abstract class AbstractListingImportParser implements ListingImportParser
                 }
                 $colorAttribute = ($this->termAttributes[$model->id] ?? null)?->get($id);
                 $options = $colorAttribute?->optionsForModel($model->id) ?? [];
+                $optionLabels = $colorAttribute?->option_labels ?? [];
                 $explicitColor = $extra['explicit_color'] ?? null;
                 $explicitColorIsAvailable = $explicitColor !== null && in_array($explicitColor, $options, true);
                 $writtenColor = $extra['written_color'] ?? null;
                 if (! $explicitColorIsAvailable && $writtenColor !== null && preg_match('/\p{L}/u', $writtenColor)) {
-                    $explicitColor = (new CatalogColorMatcher)->match($writtenColor, null, $options);
+                    $explicitColor = (new CatalogColorMatcher)->match($writtenColor, null, $options, optionLabels: $optionLabels);
                     $explicitColorIsAvailable = $explicitColor !== null;
                 }
                 if ($explicitColorIsAvailable) {
@@ -180,18 +181,31 @@ abstract class AbstractListingImportParser implements ListingImportParser
                     // The import terminology is authoritative per project/user
                     // configuration; built-in emoji mapping is only the fallback.
                     $directEmojiColor = $directTermColor ?? $this->emojiColor($termText, $options);
-                    $color = $directEmojiColor ?? (new ColorCandidateMatcher)->match($termText, $candidates, $options);
+                    $color = $directEmojiColor ?? (new ColorCandidateMatcher)->match($termText, $candidates, $options, $optionLabels);
                     if ($color === null && in_array($detectedColor, ['Graphite', 'مشکی', 'خاکستری'], true)) {
-                        $color = (new CatalogColorMatcher)->match($termText, $detectedColor, $options);
+                        $color = (new CatalogColorMatcher)->match($termText, $detectedColor, $options, optionLabels: $optionLabels);
                     }
                 }
                 if ($color !== null && $colorAttribute) {
-                    $color = (new CatalogColorMatcher)->match($termText, $color, $options);
+                    $color = (new CatalogColorMatcher)->match($termText, $color, $options, optionLabels: $optionLabels);
                 }
                 if ($color === null) {
                     unset($attributes[$id]);
                 } else {
                     $attributes[$id] = $color;
+                }
+            }
+            if ($this->hasHealthyNoDetailsSignal($termText ?? $raw)) {
+                foreach (['screen_condition', 'body_condition'] as $slug) {
+                    $conditionId = $this->attributeId($slug);
+                    if ($conditionId === null) {
+                        continue;
+                    }
+                    $condition = Attribute::query()->whereKey($conditionId)->where('is_active', true)
+                        ->visibleForModel($model->id)->with('optionRestrictions')->first();
+                    if ($condition && in_array('سالم', $condition->optionsForModel($model->id), true)) {
+                        $attributes[$conditionId] = 'سالم';
+                    }
                 }
             }
         }
@@ -317,6 +331,16 @@ abstract class AbstractListingImportParser implements ListingImportParser
         return null;
     }
 
+    private function hasHealthyNoDetailsSignal(string $text): bool
+    {
+        $normalized = $this->normalizeTermText($text);
+        $hasCheck = preg_match('/✅|☑|✔/u', $text) === 1;
+        $hasNoDetails = preg_match('/(?:بدون\s+توضیحات|بدون\s+توضیح|no\s+details|no\s+description)/iu', $normalized) === 1;
+        $hasContradiction = preg_match('/(?:❌|🚫|شکسته|ضربه\s*خورده|زدگی|خط\s*و\s*خش|معیوب|خراب|تعمیر\s*شده|تعویض\s*شده|damaged|broken|faulty|repaired|replaced)/iu', $normalized) === 1;
+
+        return $hasCheck && $hasNoDetails && ! $hasContradiction;
+    }
+
     private function colorCandidates(string $text): array
     {
         $normalize = fn (string $value): string => str_replace(["\u{FE0E}", "\u{FE0F}"], '', $this->normalizeTermText($value));
@@ -385,7 +409,27 @@ abstract class AbstractListingImportParser implements ListingImportParser
             return 'آبی';
         }
 
-        $map = ['blue' => 'آبی', 'black' => 'مشکی', 'white' => 'سفید', 'green' => 'سبز', 'pink' => 'صورتی', 'orange' => 'نارنجی', 'purple' => 'بنفش', 'yellow' => 'زرد', 'red' => 'قرمز', 'gray' => 'خاکستری', 'grey' => 'خاکستری', 'brown' => 'قهوه‌ای', 'graphite' => 'Graphite', 'silver' => 'نقره‌ای', 'burgundy' => 'قرمز'];
+        $persianColors = [
+            'مشکی|سیاه|میدنایت|نیمه\s*شب' => 'مشکی',
+            'سفید|استارلایت|نور\s*ستاره' => 'سفید',
+            'سبز|سیرا\s*گرین|سبز\s*آبی|سبزآبی|کله\s*غازی' => 'سبز',
+            'صورتی|رز|گلبهی' => 'صورتی',
+            'بنفش|یاسی|لاوندر' => 'بنفش',
+            'زرد' => 'زرد',
+            'نارنجی|مرجانی|کورال' => 'نارنجی',
+            'قرمز|زرشکی|شرابی|آلبالویی' => 'قرمز',
+            'خاکستری|طوسی|گرافیت|گرافیتی|دودی' => 'خاکستری',
+            'نقره\s*ای|سیلور' => 'نقره‌ای',
+            'طلایی|گلد' => 'طلایی',
+            'قهوه\s*ای' => 'قهوه‌ای',
+        ];
+        foreach ($persianColors as $pattern => $label) {
+            if (preg_match('/(?:^|[^\pL])(?:'.$pattern.')(?:$|[^\pL])/iu', $value)) {
+                return $label;
+            }
+        }
+
+        $map = ['blue' => 'آبی', 'black' => 'مشکی', 'white' => 'سفید', 'green' => 'سبز', 'pink' => 'صورتی', 'orange' => 'نارنجی', 'purple' => 'بنفش', 'yellow' => 'زرد', 'red' => 'قرمز', 'gray' => 'خاکستری', 'grey' => 'خاکستری', 'brown' => 'قهوه‌ای', 'graphite' => 'Graphite', 'silver' => 'نقره‌ای', 'burgundy' => 'قرمز', 'coral' => 'نارنجی', 'lavender' => 'بنفش', 'teal' => 'سبز', 'midnight' => 'مشکی', 'starlight' => 'سفید'];
         foreach ($map as $needle => $label) {
             if (preg_match('/(?<!\pL)'.$needle.'(?!\pL)/iu', $value)) {
                 return $label;

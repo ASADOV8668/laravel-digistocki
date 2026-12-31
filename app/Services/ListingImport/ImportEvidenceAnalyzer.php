@@ -57,13 +57,15 @@ final class ImportEvidenceAnalyzer
                 $this->colorStatus($row));
 
             $normalized = mb_strtolower($raw);
-            $hasRegistered = preg_match('/(?:رجیستر(?:ی)?\s*(?:شده|دار[د])|با\s*کد)/u', $normalized) === 1;
-            $hasUnregistered = preg_match('/(?:بدون|فاقد)\s*(?:رجیستر|کد)|رجیستر\s*نشده|رجیستر\s*ندارد/u', $normalized) === 1;
+            $hasUnregistered = preg_match('/(?:بدون|فاقد)\s*(?:رجیستر|کد)|رجیستر\s*نشده|رجیستر\s*ندارد|\bunregistered\b|\bnot\s+registered\b/iu', $normalized) === 1;
+            $hasRegistered = preg_match('/(?:رجیستر(?:ی)?\s*(?:شده|دار[د])|با\s*کد|\bregistered\b)/iu', $normalized) === 1
+                || (! $hasUnregistered && preg_match('/✅|☑|✔/u', $raw) === 1);
             if ($hasRegistered && $hasUnregistered) {
                 $issues[] = 'عبارت‌های رجیستر شده و رجیستر نشده هم‌زمان در متن دیده شد.';
                 $evidence['registration_status'] = ['value' => null, 'source' => $raw, 'source_type' => 'text', 'method' => 'تعارض عبارت‌های مثبت و منفی', 'score' => 0, 'level' => 'manual', 'status' => 'conflicting'];
             } elseif ($hasRegistered || $hasUnregistered) {
-                $evidence['registration_status'] = ['value' => $hasRegistered, 'source' => $raw, 'source_type' => 'text', 'method' => 'عبارت صریح رجیستری', 'score' => 92, 'level' => 'strong', 'status' => 'confirmed'];
+                $emojiEvidence = preg_match('/✅|☑|✔/u', $raw) === 1 && ! preg_match('/رجیستر|\bregistered\b/iu', $raw);
+                $evidence['registration_status'] = ['value' => $hasRegistered, 'source' => $raw, 'source_type' => 'text', 'method' => $emojiEvidence ? 'علامت تأیید به‌عنوان نشانهٔ رجیستر بودن' : 'عبارت صریح رجیستری', 'score' => $emojiEvidence ? 82 : 92, 'level' => $emojiEvidence ? 'review' : 'strong', 'status' => $emojiEvidence ? 'suggested' : 'confirmed'];
             }
 
             if (preg_match('/(?:سلامت\s*باتری|battery|\bbat\b)\D{0,8}(\d{1,3})/iu', $raw, $batteryMatch)
