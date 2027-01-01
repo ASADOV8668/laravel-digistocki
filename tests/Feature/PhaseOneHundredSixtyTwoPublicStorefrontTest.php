@@ -37,6 +37,7 @@ class PhaseOneHundredSixtyTwoPublicStorefrontTest extends TestCase
 
         $this->get(route('storefront.show', $store))
             ->assertOk()
+            ->assertSee('storefront-seller-glass', false)
             ->assertSee('فروشگاه موبایل')
             ->assertSee('09123334444')
             ->assertSee($listing->title)

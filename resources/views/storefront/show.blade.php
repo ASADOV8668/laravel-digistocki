@@ -80,19 +80,19 @@
         @js($priceFloor),
         @js($activeOnly)
     )" class="space-y-6 px-4 py-6">
-        <div class="relative overflow-hidden rounded-lg bg-neutral p-5 text-white shadow-xl shadow-slate-900/10">
+        <div class="storefront-seller-glass relative overflow-hidden rounded-[1.5rem] p-5 text-white">
             @if ($store->exterior_image_path)
                 <div class="absolute inset-0 bg-cover bg-center opacity-75"
                     style="background-image: url('{{ asset('storage/' . $store->exterior_image_path) }}');"></div>
-                <div class="absolute inset-0 bg-gradient-to-l from-neutral/70 via-neutral/45 to-primary/30"></div>
+                <div class="absolute inset-0 bg-gradient-to-l from-neutral/65 via-neutral/40 to-primary/25"></div>
             @endif
             <div class="relative z-10 flex items-start gap-4">
                 @if ($store->logo_path)
                     <img src="{{ asset('storage/' . $store->logo_path) }}" alt="{{ $store->name }}"
-                        class="h-20 w-20 rounded-lg bg-white object-cover p-1">
+                        class="h-20 w-20 rounded-2xl border border-white/60 bg-white/80 object-cover p-1 shadow-lg shadow-slate-950/15 backdrop-blur-md">
                 @else
                     <div
-                        class="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-primary text-3xl font-black">
+                        class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-white/50 bg-primary/75 text-3xl font-black shadow-lg backdrop-blur-md">
                         {{ mb_substr($store->name, 0, 1) }}
                     </div>
                 @endif
@@ -111,7 +111,7 @@
             <div class="relative z-10 mt-5 border-t border-white/10 pt-4">
                 <div class="flex items-center justify-between gap-3">
                 @auth
-                    <div class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-black text-white">
+                    <div class="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-white/15 px-4 py-2.5 text-xs font-black text-white shadow-sm backdrop-blur-md">
                         <x-heroicon-o-phone class="h-4 w-4" />
                         <span>اطلاعات تماس فروشگاه</span>
                     </div>
@@ -124,11 +124,11 @@
                 @endauth
                 <div x-data="shareLink(@js(route('storefront.show', ['sellerStore' => $store->slug])))" class="flex items-center gap-2">
                     <button type="button" @click="share()" aria-label="اشتراک‌گذاری فروشگاه"
-                        class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-white transition hover:bg-primary-600">
+                        class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/35 bg-primary/75 text-white shadow-sm backdrop-blur-md transition hover:bg-primary">
                         <x-heroicon-o-share class="h-5 w-5" />
                     </button>
                     <button type="button" @click="copy()" aria-label="کپی لینک فروشگاه"
-                        class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-white transition hover:bg-white/15">
+                        class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/25 bg-white/10 text-white shadow-sm backdrop-blur-md transition hover:bg-white/20">
                         <x-heroicon-o-clipboard-document class="h-5 w-5" />
                     </button>
                 </div>
