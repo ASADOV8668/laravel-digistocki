@@ -444,6 +444,48 @@ class ListingImportTest extends TestCase
         $this->assertStringContainsString('زدگی دارد', $row['raw'] ?? '');
     }
 
+    public function test_linear_listing_ignores_channel_hashtags_media_codes_and_promotional_footer_text(): void
+    {
+        $this->seed(CatalogSeeder::class);
+        $parser = app(ListingImportParserRegistry::class)->make(
+            ListingImportParser::query()->where('key', 'unified_price_list')->firstOrFail()
+        );
+        $text = <<<'TEXT'
+🔠 ۱۴ پرومکس ۲۵۶
+➖ دوسیم - CH
+🔠 باطری ۷۷
+➖طلایی
+🔠 بدون توضیح - بدون ریجستر
+
+قیمت :۲۳۵/۹۰۰
+🔗 ➡️#14Promax
+📹 ➡️ 9500
+⭕️ استـِعلام قیـمَت و ثَبـتِ سِــفـارِش ⭕️
+⭐️ موجودی کل ایفون استوکی ⭐️
+🔹 اطلاعیه مهم قبل از ثبت سفارش
+🔴 لطفاً پیش از ثبت سفارش، روی گزینه
+«استعلام قیمت» در بالای پیام کلیک کنید
+و از قیمت لحظه‌ای و به‌روز کالا مطلع شوید.
+TEXT;
+
+        $rows = $parser->parse($text)['items'];
+        $row = $rows[0] ?? [];
+        $attributes = $row['attributes'] ?? [];
+
+        $this->assertCount(1, $rows, json_encode($rows, JSON_UNESCAPED_UNICODE));
+        $this->assertSame('iPhone 14 Pro Max', $row['model_name'] ?? null);
+        $this->assertSame(235900000, $row['price'] ?? null);
+        $this->assertSame('CH', $row['part_number'] ?? null);
+        $this->assertSame('طلایی', $row['color'] ?? null);
+        $this->assertFalse($row['registered'] ?? true);
+        $this->assertSame(256, $attributes[Attribute::where('slug', 'storage')->value('id')] ?? null);
+        $this->assertSame(77, $attributes[Attribute::where('slug', 'battery_health')->value('id')] ?? null);
+        $this->assertSame('دو سیم', $attributes[Attribute::where('slug', 'sim_type')->value('id')] ?? null);
+        $this->assertStringNotContainsString('#14Promax', $row['raw'] ?? '');
+        $this->assertStringNotContainsString('9500', $row['raw'] ?? '');
+        $this->assertStringNotContainsString('استعلام قیمت', $row['raw'] ?? '');
+    }
+
     public function test_no_activation_code_heading_maps_to_unregistered_until_next_heading(): void
     {
         $this->seed(CatalogSeeder::class);

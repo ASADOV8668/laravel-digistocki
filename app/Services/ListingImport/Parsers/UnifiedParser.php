@@ -67,6 +67,13 @@ class UnifiedParser extends AbstractListingImportParser
         $inheritedRegistrationStatus = null;
 
         foreach ($lines as $line) {
+            // Telegram/WhatsApp link, media-code, hashtag, and promotional
+            // footer lines are metadata. They must not close a priced item or
+            // become a new item through a bare number such as "9500".
+            if ($this->isNonListingLine($line)) {
+                continue;
+            }
+
             // A standalone activation heading can precede the first model.
             $headingActivation = $this->activationLine($line);
             if ($headingActivation !== null) {
@@ -180,6 +187,20 @@ class UnifiedParser extends AbstractListingImportParser
         return $this->result($items, $text, $defaultDate);
     }
 
+    private function isNonListingLine(string $line): bool
+    {
+        if (preg_match('/^\h*(?:🔗|📹|🎥|🎞️|🎬)\h*(?:(?:➡️|→|➜|>)\h*)?/u', $line)) {
+            return true;
+        }
+
+        // A standalone hashtag is a channel search label, not a product row.
+        if (str_contains($line, '#') && ! preg_match(self::MODEL, $line)) {
+            return true;
+        }
+
+        return preg_match('/(?:استعلام\h*قیمت|ثبت\h*سفارش|موجودی\h*کل|اطلاعیه(?:\h+مهم)?|لطفاً\h*پیش\h+از\h+ثبت|قیمت\h*لحظه[‌\h]*ای|از\h*قیمت\h+به.?روز\h*کالا)/iu', $line) === 1;
+    }
+
     private function normalizeCompactInventory(string $text): string
     {
         $lines = preg_split('/\R/u', $text) ?: [];
@@ -221,6 +242,7 @@ class UnifiedParser extends AbstractListingImportParser
     private function registrationStatus(string $line): ?string
     {
         $text = str_replace("\u{200C}", ' ', $line);
+        $text = preg_replace('/ریجستر(ی?)/u', 'رجیستر$1', $text) ?? $text;
         $text = preg_replace('/بدونه\s+رجیستر/u', 'بدون رجیستر', $text) ?? $text;
         // In import lists, "بدون کد" is the configured shorthand for unregistered.
         if (preg_match('/(?:^|[^\p{L}\p{N}])(?:بدون|فاقد)\h*کد(?![\p{L}\p{N}])/u', $text)) {
@@ -456,6 +478,9 @@ class UnifiedParser extends AbstractListingImportParser
         $registration = $this->registrationStatus($details) ?? ($record['registration_status'] ?? RegistrationStatus::UNKNOWN);
         $part = preg_match(self::PART, $model.' '.$details, $partNumber)
             ? strtoupper($partNumber[1]) : null;
+        $simType = preg_match('/(?:دوسیم|دو[\h\x{200C}]+سیم|dual[\h-]*sim|2[\h-]*sim)/iu', $details)
+            ? 'دو سیم'
+            : (preg_match('/(?:تک[\h\x{200C}]*سیم|single[\h-]*sim|1[\h-]*sim)/iu', $details) ? 'تک‌سیم' : null);
         $storage = preg_match('/(?<!\d)(\d{1,4})\s*(گیگ(?:ابایت)?|ترابایت)(?![\pL\pN])/u', $model.' '.$details, $capacity)
             ? (int) $capacity[1] * ($capacity[2] === 'ترابایت' ? 1024 : 1)
             : $this->storage($model.' '.$details);
@@ -492,6 +517,7 @@ class UnifiedParser extends AbstractListingImportParser
                     : $this->registeredValue($registration),
                 'registration_status' => $registration,
                 'part_number' => $part,
+                'sim_type' => $simType,
                 'activation_status' => $activation,
                 'configured_color' => $color,
                 'explicit_color' => $explicitColor,
@@ -533,6 +559,11 @@ class UnifiedParser extends AbstractListingImportParser
 
     private function linePrice(string $line): ?int
     {
+        if (preg_match('/(?:سلامت\h*باتری|باتری|battery(?:\h+health)?)/iu', preg_replace('/باطری/u', 'باتری', $line) ?? $line)
+            && $this->battery($line) !== null) {
+            return null;
+        }
+
         $candidate = preg_replace('/(?:🔋\s*\d{1,3}(?:[%٪]|\s*bt)?|\d{1,3}\s*(?:[%٪]|bt|🔋))/iu', '', $line);
         if (preg_match('/(?:💵|💰|قیمت|\bprice\b)\s*[:=：-]?\s*(.+)/iu', $line, $label)) {
             if (preg_match('/^(\d{1,4}(?:[.٫]\d{1,3})?)\h*(هزار|میلیون|میلیارد)(?!\pL)/u', $label[1], $scaled)) {

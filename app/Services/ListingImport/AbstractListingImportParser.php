@@ -133,6 +133,9 @@ abstract class AbstractListingImportParser implements ListingImportParser
             if (! empty($extra['part_number']) && ($id = $this->attributeId('part_number'))) {
                 $attributes[$id] = $extra['part_number'];
             }
+            if (! empty($extra['sim_type']) && ($id = $this->attributeId('sim_type'))) {
+                $attributes[$id] = $extra['sim_type'];
+            }
             if (isset($extra['registered']) && ($id = $this->attributeId('registered'))) {
                 $attributes[$id] = $extra['registered'] ? 1 : 0;
             }
@@ -441,6 +444,7 @@ abstract class AbstractListingImportParser implements ListingImportParser
 
     protected function battery(string $value): ?int
     {
+        $value = preg_replace('/باطری/u', 'باتری', $value) ?? $value;
         $value = PersianDigits::toEnglish($value);
         $normalize = static fn (string $text): string => str_replace(["\u{FE0E}", "\u{FE0F}"], '', mb_strtolower($text));
         if ($this->batteryTerms === null) {
