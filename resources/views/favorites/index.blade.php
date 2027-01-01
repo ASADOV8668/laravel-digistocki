@@ -1,6 +1,6 @@
 <x-app-layout title="علاقه‌مندی‌ها">
     <x-slot name="header">
-        <div class="flex items-center justify-between gap-3">
+        <div class="favorites-glass-header flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
             <div>
                 <p class="text-xs font-bold text-primary">ذخیره‌شده‌ها</p>
                 <h1 class="mt-1 text-xl font-black text-neutral">علاقه‌مندی‌های من</h1>
@@ -23,7 +23,7 @@
             </div>
         </div>
     </x-slot>
-    <section class="space-y-5 px-4 py-6">
+    <section class="favorites-liquid-glass space-y-5 px-4 py-6">
         @if (session('status'))
             <x-flowbite-alert type="success">{{ session('status') }}</x-flowbite-alert>
             @endif
@@ -40,7 +40,7 @@
                 <div>{{ $favorites->links('vendor.pagination.flowbite') }}</div>
             @else
                 <div
-                    class="rounded-lg border border-dashed border-slate-200 bg-white p-10 text-center shadow-sm"><span
+                    class="favorites-glass-card rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center shadow-sm"><span
                         class="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-primary-50 text-primary"><x-heroicon-o-heart
                             class="h-7 w-7" /></span>
                     <h2 class="mt-4 font-black text-neutral">هنوز آگهی‌ای ذخیره نکرده‌اید</h2>
