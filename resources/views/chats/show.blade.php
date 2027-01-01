@@ -206,28 +206,28 @@
             </div>
 
             <form id="chat-send-form" method="POST" action="{{ route('chats.messages.store', $conversation) }}" enctype="multipart/form-data"
-                class="chat-composer chat-glass bottom-0 mt-0 rounded-none border-x-0 border-b-0 px-4 py-3 lg:px-6 lg:py-4">
+                class="chat-composer chat-glass bottom-0 mt-0 rounded-none border-x-0 border-b-0 px-3 py-2 lg:px-4 lg:py-2.5">
                 @csrf
-                <div class="flex items-end gap-2">
+                <div class="flex items-end gap-1.5">
                     <label for="chat-image" aria-label="ارسال تصویر"
-                        class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-primary-50 hover:text-primary dark:bg-slate-800 dark:text-slate-300">
-                        <x-heroicon-o-photo class="h-5 w-5" />
+                        class="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-primary-50 hover:text-primary dark:bg-slate-800 dark:text-slate-300">
+                        <x-heroicon-o-photo class="h-[18px] w-[18px]" />
                         <input id="chat-image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" class="hidden">
                     </label>
                     <div class="min-w-0 flex-1">
                         <label for="chat-body" class="sr-only">متن پیام</label>
-                        <textarea id="chat-body" name="body" rows="2" maxlength="5000" placeholder="پیام خود را بنویسید..."
-                            class="profile-glass-field block max-h-40 min-h-14 w-full resize-y overflow-y-auto rounded-xl px-4 py-3 text-sm leading-6"
+                        <textarea id="chat-body" name="body" rows="1" maxlength="5000" placeholder="پیام خود را بنویسید..."
+                            class="profile-glass-field block max-h-32 min-h-11 w-full resize-none overflow-y-auto rounded-xl px-3 py-2 text-sm leading-5"
                             dir="rtl"></textarea>
                         <p id="chat-image-name" class="mt-1 hidden text-[10px] text-slate-400"></p>
                     </div>
                     <button type="submit" aria-label="ارسال پیام"
-                        class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-sm transition hover:bg-primary-600 focus:outline-none focus:ring-4 focus:ring-primary/20">
-                        <x-heroicon-o-paper-airplane class="h-5 w-5 rotate-180" />
+                        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-sm transition hover:bg-primary-600 focus:outline-none focus:ring-4 focus:ring-primary/20">
+                        <x-heroicon-o-paper-airplane class="h-[18px] w-[18px] rotate-180" />
                     </button>
                 </div>
-                <p class="mt-2 text-[10px] text-slate-400">ارسال تصویر تا حداکثر {{ \App\Support\PersianNumber::digits(app(\App\Services\SystemOptions::class)->maxImageUploadMb()) }} مگابایت مجاز است.</p>
-                <p id="chat-error" class="mt-2 hidden text-xs font-bold text-error"></p>
+                <p class="mt-1 text-[9px] leading-4 text-slate-400">ارسال تصویر تا حداکثر {{ \App\Support\PersianNumber::digits(app(\App\Services\SystemOptions::class)->maxImageUploadMb()) }} مگابایت مجاز است.</p>
+                <p id="chat-error" class="mt-1 hidden text-xs font-bold text-error"></p>
             </form>
         </div>
         <div id="chat-conversations-backdrop" class="absolute inset-0 z-40 hidden bg-slate-950/35 backdrop-blur-sm" aria-hidden="true"></div>
