@@ -37,7 +37,7 @@
         $social['url'] = \App\Support\SocialHandle::url($social['value'], $social['platform']);
 
         return $social;
-    });
+    })->whereIn('platform', ['telegram', 'whatsapp', 'instagram', 'bale', 'website'])->values();
 @endphp
 
 @push('head')
@@ -135,28 +135,36 @@
                 </div>
 
                 @auth
-                    <div class="mt-4 grid gap-3 text-xs text-white/80 sm:grid-cols-2">
+                    @php
+                        $chatListing = $listings->getCollection()->first(
+                            fn ($listing) => (int) $listing->user_id !== (int) auth()->id(),
+                        );
+                    @endphp
+                    <div class="seller-contact-actions mt-4">
                         @if ($store->contact_phone)
                             <a href="tel:{{ $store->contact_phone }}"
-                                class="flex items-center gap-2 text-white transition hover:text-primary-100">
-                                <x-heroicon-o-phone class="h-4 w-4" />
-                                {{ $store->contact_phone }}
+                                aria-label="تماس تلفنی با فروشگاه" title="تماس تلفنی با فروشگاه"
+                                class="seller-contact-glass">
+                                <x-heroicon-o-phone class="h-5 w-5" />
                             </a>
                         @endif
-                        @if ($store->address)
-                            <p class="flex items-start gap-2">
-                                <x-heroicon-o-building-office-2 class="mt-0.5 h-4 w-4 shrink-0" />
-                                {{ $store->address }}
-                            </p>
+                        @if ($chatListing)
+                            <form method="POST" action="{{ route('chats.from-listing', $chatListing) }}">
+                                @csrf
+                                <button type="submit" aria-label="چت با فروشنده" title="چت با فروشنده"
+                                    class="seller-contact-glass">
+                                    <x-heroicon-o-chat-bubble-left-right class="h-5 w-5" />
+                                </button>
+                            </form>
                         @endif
-                        @foreach ($socialLinks as $social)
-                            <a href="{{ $social['url'] }}" target="_blank" rel="noopener noreferrer"
-                                class="flex items-center gap-2 text-white transition hover:text-primary-100">
-                                <x-social-icon :platform="$social['platform']" class="h-5 w-5 shrink-0" />
-                                <span>{{ $social['label'] }}: {{ $social['value'] }}</span>
-                            </a>
-                        @endforeach
+                        <x-seller.social-links :links="$socialLinks" />
                     </div>
+                    @if ($store->address)
+                        <p class="mt-3 flex items-start gap-2 text-xs text-white/80">
+                            <x-heroicon-o-building-office-2 class="mt-0.5 h-4 w-4 shrink-0" />
+                            {{ $store->address }}
+                        </p>
+                    @endif
                 @endauth
                 @if (config('maps.storefront_location_enabled') && $store->latitude !== null && $store->longitude !== null)
                     <div class="mt-4">

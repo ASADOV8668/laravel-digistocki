@@ -77,6 +77,35 @@ class PhaseOneHundredSixtyTwoPublicStorefrontTest extends TestCase
             ->assertSee(route('storefront.show', $store), false);
     }
 
+    public function test_storefront_uses_the_same_seller_contact_icons_as_listing_details(): void
+    {
+        $seller = User::factory()->create();
+        $buyer = User::factory()->create();
+        $store = SellerStore::create([
+            'user_id' => $seller->id,
+            'slug' => 'store-contact-icons',
+            'name' => 'فروشگاه آیکون‌ها',
+            'is_enabled' => true,
+            'approval_status' => 'approved',
+            'contact_phone' => '09123334444',
+            'instagram_url' => 'store_instagram',
+            'whatsapp_url' => '989123334444',
+            'telegram_url' => 'store_telegram',
+        ]);
+        $listing = $this->listing($seller, 'آگهی برای شروع گفتگو');
+
+        $this->actingAs($buyer)
+            ->get(route('storefront.show', $store))
+            ->assertOk()
+            ->assertSee('seller-contact-actions', false)
+            ->assertSee('seller-contact-glass', false)
+            ->assertSee('data-platform="instagram"', false)
+            ->assertSee('data-platform="whatsapp"', false)
+            ->assertSee('data-platform="telegram"', false)
+            ->assertSee('aria-label="چت با فروشنده"', false)
+            ->assertSee(route('chats.from-listing', $listing), false);
+    }
+
     private function listing(User $seller, string $title): Listing
     {
         $brand = Brand::firstOrFail();
