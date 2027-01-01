@@ -48,7 +48,10 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="public-viewport font-sans text-brandtext antialiased">
+<body @class([
+    'public-viewport font-sans text-brandtext antialiased',
+    'chat-room-page' => request()->routeIs('chats.show'),
+])>
     <div @class([
         'public-shell mobile-shell relative pb-24 dark:bg-slate-950',
     ])>

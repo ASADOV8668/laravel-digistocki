@@ -50,12 +50,54 @@
         .chat-glass { background: #fff; }
         html.dark .chat-glass { background: #0f172a; }
     }
-    .chat-page { height: calc(var(--chat-viewport-height, 100dvh) - 8rem); }
-    .chat-composer { position: sticky; bottom: 0; z-index: 20; }
-    body.chat-keyboard-open { overflow: hidden; }
-    body.chat-keyboard-open .public-shell { padding-bottom: 0 !important; }
-    body.chat-keyboard-open #public-bottom-navigation { display: none; }
-    body.chat-keyboard-open .chat-page { height: calc(var(--chat-viewport-height, 100dvh) - 4rem); }
+    /* The chat owns the available viewport. Only the message list scrolls, so the
+       composer stays attached to the visible bottom edge without page-level gaps. */
+    body.chat-room-page {
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+    }
+    body.chat-room-page .public-shell {
+        display: flex;
+        height: 100dvh;
+        min-height: 0;
+        flex-direction: column;
+        overflow: hidden;
+        padding-bottom: 0 !important;
+    }
+    body.chat-room-page .public-shell > header { flex: 0 0 auto; }
+    body.chat-room-page #main-content {
+        display: flex;
+        min-height: 0;
+        flex: 1 1 auto;
+        overflow: hidden;
+        padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    }
+    body.chat-room-page .chat-page {
+        display: flex;
+        min-height: 0;
+        height: auto;
+        flex: 1 1 auto;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    body.chat-room-page .chat-page > .chat-glass.flex {
+        min-height: 0;
+        flex: 1 1 auto;
+    }
+    body.chat-room-page .chat-composer {
+        position: relative;
+        z-index: 20;
+        flex: 0 0 auto;
+    }
+    body.chat-room-page.chat-keyboard-open {
+        height: var(--chat-viewport-height, 100dvh);
+    }
+    body.chat-room-page.chat-keyboard-open .public-shell {
+        height: var(--chat-viewport-height, 100dvh);
+    }
+    body.chat-room-page.chat-keyboard-open #main-content { padding-bottom: 0; }
+    body.chat-room-page.chat-keyboard-open #public-bottom-navigation { display: none; }
     @media (prefers-reduced-motion: reduce) { .chat-glass, .chat-page * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
 
     .store-date-dialog {

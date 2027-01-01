@@ -71,6 +71,7 @@ class ChatSystemTest extends TestCase
             ->assertSee('storage/listings/chat-test/thumb.webp')
             ->assertSee('۱۰:۱۵')
             ->assertSee('data-chat-room')
+            ->assertSee('chat-room-page')
             ->assertSee('فهرست گفتگوهای خصوصی')
             ->assertSee('chat-conversations-panel')
             ->assertSee('chat-toggle-conversations')

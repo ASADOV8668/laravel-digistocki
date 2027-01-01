@@ -24,6 +24,7 @@
             const syncChatViewport = () => {
                 const visibleHeight = visualViewport?.height ?? window.innerHeight;
                 room.style.setProperty('--chat-viewport-height', `${visibleHeight}px`);
+                document.body.style.setProperty('--chat-viewport-height', `${visibleHeight}px`);
                 const keyboardOpen = document.activeElement === body && (visualViewport
                     ? window.innerHeight - visibleHeight > 120
                     : initialViewportHeight - window.innerHeight > 120);
@@ -177,7 +178,7 @@
                 ? $conversation->seller
                 : $conversation->buyer;
         @endphp
-        <div class="chat-glass flex h-full min-h-0 flex-col overflow-hidden rounded-none border-0 bg-transparent shadow-none backdrop-blur-none">
+        <div class="chat-glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-transparent shadow-none backdrop-blur-none">
             <div class="chat-glass flex items-center gap-3 rounded-none border-x-0 border-t-0 border-b border-slate-200 bg-white/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/70 lg:px-6">
                 <button id="chat-toggle-conversations" type="button" aria-label="فهرست گفتگوها" aria-controls="chat-conversations-panel" aria-expanded="false"
                     class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-primary-50 hover:text-primary dark:bg-slate-800 dark:text-slate-300">
