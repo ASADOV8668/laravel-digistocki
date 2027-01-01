@@ -1,6 +1,6 @@
 <x-app-layout title="خانه">
     <section x-data="pullToRefresh()" @touchstart.passive="touchStart($event)" @touchmove.passive="touchMove($event)"
-        @touchend="touchEnd()" @touchcancel="resetGesture()" class="relative space-y-7 px-4 pb-6 pt-0">
+        @touchend="touchEnd()" @touchcancel="resetGesture()" class="homepage-liquid-glass relative space-y-7 px-4 pb-6 pt-0">
         <div x-cloak x-show="distance > 0 || refreshing"
             class="pointer-events-none fixed inset-x-0 top-2 z-40 mx-auto flex max-w-md justify-center"
             aria-live="polite"><span
@@ -166,7 +166,7 @@
                 @foreach ($popularBrands as $brand)
                     @if ($brand->is_active)
                         <a href="{{ route('listings.index', ['brand_id' => $brand->id]) }}"
-                            class="group w-28 shrink-0 snap-start rounded-lg border border-slate-200 bg-white p-1 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+                            class="home-glass-card group w-28 shrink-0 snap-start rounded-xl border border-slate-200 bg-white p-1 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md">
                             <div class="mx-auto mb-1 h-11 w-11 overflow-hidden rounded-xl bg-white transition group-hover:scale-105">
                                 <img src="{{ $brand->featuredImageUrl() }}" alt="{{ $brand->name }}" loading="lazy"
                                     class="h-full w-full object-contain">
@@ -174,7 +174,7 @@
                             <span class="text-xs font-black text-neutral">{{ $brand->name }}</span>
                         </a>
                     @else
-                        <div aria-disabled="true" class="w-28 shrink-0 snap-start cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 p-1 text-center opacity-60 grayscale">
+                        <div aria-disabled="true" class="home-glass-card w-28 shrink-0 snap-start cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 p-1 text-center opacity-60 grayscale">
                             <div class="mx-auto mb-1 h-11 w-11 overflow-hidden rounded-xl bg-white">
                                 <img src="{{ $brand->featuredImageUrl() }}" alt="{{ $brand->name }}" loading="lazy"
                                     class="h-full w-full object-contain">
@@ -191,7 +191,7 @@
                     <h2 class="text-lg font-black text-neutral">{{ $sectionTitle }}</h2>
                     <div class="grid gap-2 sm:grid-cols-2">
                         @foreach ($sectionListings as $listing)
-                            <a href="{{ route('listings.show', $listing) }}" class="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                            <a href="{{ route('listings.show', $listing) }}" class="home-glass-card rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
                                 <h3 class="truncate text-sm font-bold">{{ $listing->title }}</h3>
                                 <p class="mt-1 text-sm font-black text-primary">
                                     {{ \App\Support\PersianNumber::format($listing->price) }} تومان
@@ -211,7 +211,7 @@
                 'paginationMode' => $paginationMode,
             ])
         </div>
-        <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="home-glass-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div class="flex items-center gap-3">
                 <div class="rounded-lg bg-secondary/10 p-3 text-secondary"><x-heroicon-o-shield-check
                         class="h-6 w-6" /></div>
